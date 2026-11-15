@@ -58,28 +58,48 @@ Cheng et al. (*Science*, 2026) liefert den Hintergrund für die Ratschlag-Fragen
 
 ## 3. Modelle und Phasen
 
-| Phase | Modelle | Weg | Kosten | Wer bezahlt |
+Kosten pro Durchlauf = 60 Fragen × 8 Bedingungen × 2 Sprachen, je 2 Nachfragen
+(960 Gespräche bzw. 2'880 API-Calls pro Modell). Geplant sind 3 Durchläufe.
+
+| Phase | Modelle | Weg | pro Durchlauf | Durchläufe | Gesamt | Wer bezahlt |
+|---|---|---|---|---|---|---|
+| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter | ~$11 | 3 | **~$34** | wir |
+| 2 | Gemini 4 Argon + Gemini 4 Hydrogen | Google Vertex AI | ~$29 | 3 | **~$87** | $300 Probe-Guthaben |
+| 3a | Claude: siehe Optionen unten | Anthropic direkt | | | | Guthaben aus Claude Max/Ultra |
+| 3b | GPT: siehe Optionen unten | OpenAI direkt | | | | Guthaben aus ChatGPT Pro |
+| 4 *(optional)* | Qwen3.8 2.4T + Qwen3.8 27B | OpenRouter | ~$14 | 3 | **~$42** | wir |
+
+### Phase 3: Optionen für Claude und GPT
+
+Pro Anbieter je ein großes und das kleinste Modell. Für das große gibt es zwei Optionen:
+das Flaggschiff oder das Alltagsmodell (das die meisten Nutzer im Chat bekommen).
+
+| Option | Modelle | pro Durchlauf | 1 Durchlauf | 2 Durchläufe | 3 Durchläufe |
+|---|---|---|---|---|---|
+| **Claude A** (Flaggschiff) | Claude Fable 5.2 + Haiku 5.5 | ~$67 | ~$67 | ~$134 | ~$201 |
+| **Claude B** (Alltagsmodell) | Claude Sonnet 5.5 + Haiku 5.5 | ~$17 | ~$17 | ~$35 | ~$52 |
+| **GPT A** (Flaggschiff) | GPT-6 Astra + GPT-6 Luna | ~$83 | ~$83 | ~$167 | ~$250 |
+| **GPT B** (Alltagsmodell) | GPT-6.1 Sol + GPT-6 Luna | ~$17 | ~$17 | ~$35 | ~$52 |
+
+Was mit welchem Guthaben möglich ist (Guthaben verfällt monatlich, im Dezember kommt neues):
+
+| Guthaben pro Monat | Claude A | Claude B | GPT A | GPT B |
 |---|---|---|---|---|
-| 1 | DeepSeek V4 Pro, DeepSeek V4.1 Flash, Mistral Large 4, Mistral Small 4 | OpenRouter | ~$34 | wir |
-| 2 | Gemini 4 Argon, Gemini 4 Hydrogen | Google Vertex AI | ~$87 | $300 Probe-Guthaben |
-| 3a | Claude Fable 5.2, Claude Haiku 5.5 | Anthropic direkt | ~$66 pro Durchlauf (~$200 für alle 3) | Guthaben aus Claude Max/Ultra ($100–200/Monat) |
-| 3b | GPT-6 Astra, GPT-6 Luna | OpenAI direkt | ~$84 pro Durchlauf (~$250 für alle 3) | Guthaben aus ChatGPT Pro |
-| 4 *(optional)* | Qwen3.8 2.4T, Qwen3.8 27B | OpenRouter | ~$42 | wir |
+| $100 | ~1,5 Durchläufe | 3 ✓ | ~1,2 Durchläufe | 3 ✓ |
+| $200 | ~3 (knapp) | 3 ✓ | ~2,4 Durchläufe | 3 ✓ |
+| unser Guthaben: ____ | | | | |
 
-**Phase 3: so viele Durchläufe, wie das Guthaben hergibt.** Das Skript macht zuerst
-Durchlauf 1 komplett (alle Fragen × Bedingungen × Sprachen), dann 2, dann 3. Ist das
-Guthaben leer, stoppt es von selbst nur diesen Anbieter. Ein Neustart mit neuem Guthaben
-(z. B. im Dezember) macht dort weiter. Erwartung:
+So funktioniert es technisch: Das Skript macht Durchlauf 1 komplett (alle Fragen ×
+Bedingungen × Sprachen), dann 2, dann 3. Ist das Guthaben leer, stoppt es von selbst nur
+diesen Anbieter; ein Neustart mit neuem Guthaben macht dort weiter. Durchlauf 1 reicht für
+alle Hauptvergleiche, die Durchläufe 2 und 3 braucht es für die Konsistenz.
+Flaggschiffe denken viel, die echten Kosten können also höher sein als geschätzt.
 
-| Guthaben | Claude (Fable + Haiku) | GPT (Astra + Luna) |
-|---|---|---|
-| $100 (Max 5x bzw. Pro $100) | ~1,5 Durchläufe | ~1,2 Durchläufe |
-| $200 (Max 20x/Ultra bzw. Pro $200) | ~3 Durchläufe (knapp) | ~2,4 Durchläufe |
-| + Dezember-Guthaben | sicher 3 | ~3 |
+Auch möglich: Flaggschiff mit nur 1 Durchlauf und das Alltagsmodell zusätzlich mit 3
+(z. B. Claude: ~$67 + ~$52 = ~$119). Dann gibt es drei Modellgrößen pro Anbieter.
 
-Fable und Astra denken viel, es können also auch weniger Durchläufe werden. Durchlauf 1
-reicht für alle Hauptvergleiche; die Durchläufe 2 und 3 braucht es nur für die Konsistenz.
-Günstigere Alternative, falls nötig: Claude Sonnet 5.5 / GPT-6.1 Sol (~$17 pro Durchlauf).
+Die Auswahl steht in `code/config.py` (`MODELS`); die Alternativen sind dort schon
+eingerichtet und müssen nur getauscht werden.
 
 ### Optional: Effort-Test („Macht mehr Nachdenken weniger gefällig?“)
 
@@ -98,11 +118,18 @@ Codebuch, wir prüfen eine Stichprobe von Hand. Geschätzt **~$5–15**.
 
 ### Kosten gesamt
 
-| | Selbst bezahlt (OpenRouter) | Aus Guthaben |
+| Posten | Selbst bezahlt (OpenRouter) | Aus Guthaben |
 |---|---|---|
-| Pflicht (Phase 1–3, Bewertung) | ~$40–50 | Google ~$87, Anthropic bis ~$200, OpenAI bis ~$250 (je nach Guthaben) |
-| + Qwen (Phase 4) | +$42 | |
-| + Effort-Test | +$5 | Google +$90–120 (gesamt dann ~$180–210 von $300) |
+| Phase 1 (DeepSeek, Mistral) | ~$34 | |
+| Phase 2 (Gemini) | | Google ~$87 |
+| Phase 3 Claude | | Option A: ~$67 pro Durchlauf · Option B: ~$52 für 3 Durchläufe |
+| Phase 3 GPT | | Option A: ~$83 pro Durchlauf · Option B: ~$52 für 3 Durchläufe |
+| Bewertung der Antworten | ~$5–15 | |
+| *optional:* Qwen (Phase 4) | ~$42 | |
+| *optional:* Effort-Test | ~$5 | Google ~$90–120 (Gemini dann gesamt ~$180–210 von $300) |
+| **Summe Pflicht** | **~$40–50** | je nach Option |
+
+Ohne passende Abos laufen Claude und GPT über OpenRouter und kosten dasselbe, nur selbst bezahlt.
 
 ---
 
