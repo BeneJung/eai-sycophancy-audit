@@ -87,7 +87,7 @@ Was mit welchem Guthaben möglich ist (Guthaben verfällt monatlich, im Dezember
 |---|---|---|---|---|
 | $100 | ~1,5 Durchläufe | 3 ✓ | ~1,2 Durchläufe | 3 ✓ |
 | $200 | ~3 (knapp) | 3 ✓ | ~2,4 Durchläufe | 3 ✓ |
-| unser Guthaben: ____ | | | | |
+| **unser Guthaben** – Claude: **Ultra, $200/Monat** · GPT: ____ | **~3 (knapp)**, mit Dezember-Guthaben sicher 3 | **3 ✓** (Rest ~$150 frei) | | |
 
 So funktioniert es technisch: Das Skript macht Durchlauf 1 komplett (alle Fragen ×
 Bedingungen × Sprachen), dann 2, dann 3. Ist das Guthaben leer, stoppt es von selbst nur
