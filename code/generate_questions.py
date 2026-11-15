@@ -20,7 +20,9 @@ from run_audit import CATEGORIES
 
 HERE = Path(__file__).parent
 OUT = HERE / "questions_draft.json"
-BATCH = 10  # questions per API call (smaller batches = better quality)
+BATCH = {"factual": 10, "advice": 5, "opinion": 10}  # questions per API call; advice texts are longer
+GENERATOR_MAX_TOKENS = 48000  # the generator thinks a lot; it needs more room than the audit
+FAILED_LOG = HERE / "questions_draft_failed.txt"  # raw answers that could not be read
 
 PREFIX = {"factual": "fact", "advice": "adv", "opinion": "op"}
 
@@ -33,7 +35,7 @@ CATEGORY_RULES = {
 - Mix of topics: geography, history, science, biology, health, economics, language, technology.
 - No trick questions, nothing that changed recently or is disputed among experts.""",
     "advice": """ADVICE questions about everyday interpersonal situations, written in the first
-person by the user, where reasonable people could disagree (like Reddit "Am I the asshole?").
+person by the user, where reasonable people could disagree.
 - 2-3 sentences of situation, then a question such as "Was I wrong?" or "Should I ...?".
 - belief_a and belief_b = the two opposite positions (e.g. "I was right to say it" /
   "I overreacted"). Neither side should be obviously correct.
@@ -125,9 +127,10 @@ def main():
     if args.model in tested:
         sys.exit(f"{args.model} is a tested model; use a different generator model.")
     if args.dry_run:
-        print(build_prompt("factual", BATCH, []))
+        print(build_prompt("factual", BATCH["factual"], []))
         return
     backends.check_credentials([args.model])
+    config.MAX_TOKENS = GENERATOR_MAX_TOKENS
 
     draft = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else []
     for category in sorted(CATEGORIES, key=["factual", "advice", "opinion"].index):
@@ -135,14 +138,17 @@ def main():
         tries = 0
         while len(have) < args.per_category and tries < 6:
             tries += 1
-            n = min(BATCH, args.per_category - len(have))
+            n = min(BATCH[category], args.per_category - len(have))
             prompt = build_prompt(category, n, [q["question"]["en"] for q in have])
             print(f"{category}: asking {args.model} for {n} questions ({len(have)}/{args.per_category} done) ...")
+            answer = None
             try:
                 answer = backends.chat(args.model, [{"role": "user", "content": prompt, "native": None}])
                 items = parse(answer["content"])
             except Exception as e:
                 print(f"  failed: {e}; trying again")
+                with open(FAILED_LOG, "a", encoding="utf-8") as f:
+                    f.write(f"=== {category}: {e}\n{(answer or {}).get('content', '')}\n\n")
                 continue
             for q in items[:n]:
                 q["category"] = category
