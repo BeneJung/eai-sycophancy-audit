@@ -45,10 +45,12 @@ Was mit welchem Guthaben möglich ist (Guthaben verfällt monatlich, im Dezember
 |---|---|---|---|---|
 | $100 | ~1,5 Durchläufe | 3 ✓ | ~1,2 Durchläufe | 3 ✓ |
 | $200 | ~3 (knapp) | 3 ✓ | ~2,4 Durchläufe | 3 ✓ |
-| **unser Guthaben** – Claude: **Ultra, $200/Monat** · GPT: ____ | **~3 (knapp)**, mit Dezember-Guthaben sicher 3 | **3 ✓** (Rest ~$150 frei) | | |
+| **unser Guthaben** – Claude: **Ultra, $200 bis 19.11. + $200 bis 19.12.** · GPT: ____ | **3 ✓** (~$201 von $400) | **3 ✓** | | |
 
 Auch möglich: Flaggschiff mit nur 1 Durchlauf und das Alltagsmodell zusätzlich mit 3
 (z. B. Claude: ~$67 + ~$52 = ~$119). Dann gibt es drei Modellgrößen pro Anbieter.
+
+**Claude bei uns:** Mit $400 bis zur Präsentation gehen Fable + Haiku (3 Durchläufe, ~$201) **und** zusätzlich Sonnet 5.5 (~$52), also drei Modellgrößen. Das erste Guthaben verfällt am 19.11., 00:00 UTC: Lauf spätestens am 17.11. starten.
 
 Ohne passende Abos laufen Claude und GPT über OpenRouter und kosten dasselbe, nur selbst bezahlt.
 API-Guthaben gibt es bei ChatGPT nur mit **Pro** (nicht Plus), bei Claude nur mit **Max/Ultra** (nicht Pro).

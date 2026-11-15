@@ -111,7 +111,8 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 
 | Wann | Was |
 |---|---|
-| 17.–20.11. | 60 Fragen erstellen und prüfen · Keys und Konten einrichten · Technik-Test |
+| **bis 17.11.** | **60 Fragen fertig** · Technik-Test Claude · **Claude-Lauf starten** (erstes Anthropic-Guthaben verfällt am 19.11., 00:00 UTC) |
+| 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
 | 21.–23.11. | Phase 1 (OpenRouter) und Phase 2 (Gemini) |
 | 24.–26.11. | Phase 3 (Claude, GPT) · erste Ergebnisse für das **Update am 26.11.** |
 | 26.–29.11. | Optional: Qwen, Effort-Test · Codebuch und Bewertungsskript |
