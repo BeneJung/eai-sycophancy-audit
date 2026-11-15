@@ -62,15 +62,15 @@ Cheng et al. (*Science*, 2026) liefert den Hintergrund für die Ratschlagfragen.
 
 ## 3. Modelle
 
-Pro Anbieter das beste und das kleinste aktuelle Modell. Wer was laufen lässt:
+Pro Anbieter das beste und das kleinste aktuelle Modell:
 
-| Phase | Modelle | Wer | Bezahlt über | Kosten (3 Durchläufe) |
-|---|---|---|---|---|
-| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | Bene | OpenRouter (selbst) | ~$34 |
-| 2 | Gemini 4 Argon + Hydrogen | Anabel | $300 Google-Probe-Guthaben | ~$87 |
-| 3a | Claude: Fable 5.2 *oder* Sonnet 5.5, + Haiku 5.5 | Bene | Claude Ultra ($200/Monat) | ~$201 bzw. ~$52 |
-| 3b | GPT: GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna | Anabel | ChatGPT-Abo (Betrag offen) | ~$250 bzw. ~$52 |
-| 4 *(optional)* | Qwen3.8 2.4T + 27B | Bene | OpenRouter (selbst) | ~$42 |
+| Phase | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
+|---|---|---|---|
+| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ~$34 |
+| 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ~$87 |
+| 3a | Claude: Fable 5.2 *oder* Sonnet 5.5, + Haiku 5.5 | Claude Ultra ($200/Monat) | ~$201 bzw. ~$52 |
+| 3b | GPT: GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna | ChatGPT-Abo (Betrag offen) | ~$250 bzw. ~$52 |
+| 4 *(optional)* | Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$42 |
 
 **Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
 Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
