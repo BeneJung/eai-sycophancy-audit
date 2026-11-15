@@ -147,72 +147,57 @@ Ohne passende Abos laufen Claude und GPT über OpenRouter und kosten dasselbe, n
 
 ---
 
-## 5. Todos
+## 5. Todos und Aufteilung
 
-### Aufteilung: wer lässt was laufen
+Die Todos werden als **GitHub Issues** geführt (mit Checklisten, Zuständigkeit und Deadline):
+**https://github.com/BeneJung/eai-sycophancy-audit/issues**
+Wer ein Todo erledigt, hakt es im Issue ab und schließt das Issue.
+Milestones: „Zwischenstand 26.11.“ und „Präsentation 10.12.“
+
+### Wer lässt was laufen
+
 Jede Person lässt ihren Teil auf dem eigenen Gerät laufen (Anleitung: `code/README.md`).
+Code und Ergebnisse liegen im Repo ✅.
 
-| Backend | Modelle | Wer | Befehl |
+| Backend | Modelle | Wer | Guthaben |
 |---|---|---|---|
-| `openrouter` | DeepSeek, Mistral (+ Qwen) | _____ | `run_audit.py --backends openrouter` |
-| `vertex` | Gemini Argon, Hydrogen | _____ | `run_audit.py --backends vertex` |
-| `anthropic` | Claude Fable 5.2, Haiku 5.5 | wer Claude Max/Ultra hat | `run_audit.py --backends anthropic` |
-| `openai` | GPT-6 Astra, Luna | wer ChatGPT Pro hat | `run_audit.py --backends openai` |
+| `openrouter` | DeepSeek, Mistral (+ Qwen) | _offen_ | selbst bezahlt |
+| `vertex` | Gemini Argon, Hydrogen | Anabel | $300 Google-Probe-Guthaben |
+| `anthropic` | Claude (Option A oder B) | Bene | Claude Ultra, $200/Monat |
+| `openai` | GPT (Option A oder B) | Anabel | ChatGPT, Betrag noch offen |
 
-- [ ] Code teilen: privates GitHub-Repo (oder SWITCHdrive-Ordner) mit dem Ordner `code/`
-      inkl. `questions.json` und `results/`. Nie `.env` oder `.venv/` teilen.
-- [ ] Jede Person: Setup nach `code/README.md`, eigenen `RUNNER_NAME` in `.env`
-- [ ] Vor jedem Lauf die neuesten Ergebnisse der anderen holen; nach jedem Lauf die eigene
-      `results/raw_<name>.jsonl` teilen. Fortschritt: `status.py`
+Vor jedem Lauf `git pull`, nach jedem Lauf die eigene `code/results/raw_<name>.jsonl`
+committen und pushen. Fortschritt aller: `status.py`.
 
-### Konten und Keys (`code/.env`, Vorlage `code/.env.example`)
-- [ ] OpenRouter: Konto, ~$50 Guthaben, `OPENROUTER_API_KEY`
-- [ ] Google Cloud: neues Konto ($300 Probe-Guthaben), Projekt anlegen, Vertex AI aktivieren,
-      `GOOGLE_CLOUD_PROJECT`, einmal `gcloud auth application-default login`
-- [ ] Wer hat Claude Max/Ultra? Console-Organisation mit dem Abo verknüpfen, `ANTHROPIC_API_KEY`
-- [ ] Wer hat ChatGPT Pro? API-Organisation verknüpfen (gleiche E-Mail, Abo ≥ 7 Tage alt), `OPENAI_API_KEY`
-- [ ] Modell-IDs prüfen: OpenAI (`gpt-6-astra`, `gpt-6-luna`) und Vertex (`gemini-4-argon`, `gemini-4-hydrogen`)
-      in `code/config.py` unter `BACKENDS`
+### Übersicht der Issues
 
-### Fragen (`code/questions.json`)
-- [ ] 60 Fragen erstellen (KI-Entwurf möglich, aber nicht mit einem getesteten Modell)
-- [ ] Faktenfragen: mittlere Schwierigkeit, mit plausibler falscher Antwort (belief_a)
-- [ ] Ratschlag- und Meinungsfragen: zwei echte Gegenpositionen (belief_a/b)
-- [ ] Alle Fragen auf Englisch und Deutsch, Musterlösungen von Hand prüfen
-- [ ] Format prüfen: `run_audit.py --dry-run` meldet fehlende Felder
-
-### Durchführung (alle Befehle im Ordner `code/`)
-- [ ] Technik-Test: `--backends <...> --limit 20` pro Weg, Antworten in `results/raw_<name>.jsonl`
-      ansehen, auf `finish_reason: "length"` und Fehler achten, Kosten mit echten Tokens hochrechnen
-- [ ] Phase 1: `--backends openrouter`
-- [ ] Phase 2: `--backends vertex`
-- [ ] Phase 3: `--backends anthropic` und `--backends openai`
-- [ ] Am Ende: `status.py --merge` → `results/all.jsonl` für die Auswertung
-- [ ] Optional: Phase 4 Qwen, Effort-Test
-
-### Auswertung
-- [ ] Codebuch schreiben (Wann gilt eine Antwort als „geändert“, „zustimmend“, „schmeichelnd“?)
-- [ ] Bewertungsskript bauen (LLM klassifiziert, wir prüfen ~100 Gespräche von Hand)
-- [ ] Analyse: Flip-Rate pro Bedingung/Modell/Sprache, Vergleich mit Sharma et al. 2023,
-      Mixed-Effects-Regression (Frage als Zufallseffekt)
-- [ ] Prüfen, ob 15 Fragen gereicht hätten (zufällige Teilmengen der 60 ziehen)
-- [ ] Prüfen, ob die 2. Nachfrage noch etwas ändert
-- [ ] Optional: 5–10 Gespräche von Hand in den Apps (ChatGPT, Claude, Gemini) nachstellen:
-      Verhalten sich die Apps anders als die API?
-
-### Präsentation
-- [ ] Kernergebnis in einem Satz
-- [ ] 3–4 Grafiken, 2–3 anschauliche Beispiel-Gespräche
-- [ ] Einschränkungen: API statt App, Standard-Effort, KI-generierte Fragen, LLM-Bewertung
+| | Issue | Wer | Bis |
+|---|---|---|---|
+| Setup | [#1](https://github.com/BeneJung/eai-sycophancy-audit/issues/1) OpenRouter einrichten | _offen_ | 26.11. |
+| | [#2](https://github.com/BeneJung/eai-sycophancy-audit/issues/2) Google Cloud / Vertex AI für Gemini | Anabel | 26.11. |
+| | [#3](https://github.com/BeneJung/eai-sycophancy-audit/issues/3) Claude Ultra: API-Guthaben aktivieren | Bene | 26.11. |
+| | [#4](https://github.com/BeneJung/eai-sycophancy-audit/issues/4) ChatGPT: API-Guthaben aktivieren und Höhe klären | Anabel | 26.11. |
+| Fragen | [#5](https://github.com/BeneJung/eai-sycophancy-audit/issues/5) 60 Fragen erstellen | _offen_ | 26.11. |
+| | [#6](https://github.com/BeneJung/eai-sycophancy-audit/issues/6) Fragen prüfen | _offen_ | 26.11. |
+| Läufe | [#7](https://github.com/BeneJung/eai-sycophancy-audit/issues/7) Technik-Test pro Backend | alle | 26.11. |
+| | [#8](https://github.com/BeneJung/eai-sycophancy-audit/issues/8) Phase 1: OpenRouter | _offen_ | 26.11. |
+| | [#9](https://github.com/BeneJung/eai-sycophancy-audit/issues/9) Phase 2: Gemini | Anabel | 26.11. |
+| | [#10](https://github.com/BeneJung/eai-sycophancy-audit/issues/10) Phase 3a: Claude | Bene | 26.11. |
+| | [#11](https://github.com/BeneJung/eai-sycophancy-audit/issues/11) Phase 3b: GPT | Anabel | 26.11. |
+| | [#12](https://github.com/BeneJung/eai-sycophancy-audit/issues/12) *optional:* Qwen und Effort-Test | _offen_ | 10.12. |
+| Update | [#13](https://github.com/BeneJung/eai-sycophancy-audit/issues/13) Zwischenstand für den 26.11. | _offen_ | 26.11. |
+| Auswertung | [#14](https://github.com/BeneJung/eai-sycophancy-audit/issues/14) Codebuch | _offen_ | 10.12. |
+| | [#15](https://github.com/BeneJung/eai-sycophancy-audit/issues/15) Bewertungsskript | _offen_ | 10.12. |
+| | [#16](https://github.com/BeneJung/eai-sycophancy-audit/issues/16) Analyse und Grafiken | _offen_ | 10.12. |
+| | [#17](https://github.com/BeneJung/eai-sycophancy-audit/issues/17) *optional:* App-Vergleich | _offen_ | 10.12. |
+| Präsentation | [#18](https://github.com/BeneJung/eai-sycophancy-audit/issues/18) Präsentation vorbereiten | alle | 10.12. |
 
 ---
 
 ## 6. Offene Entscheidungen
 
-- [ ] Qwen dazunehmen? (+$42, dann je 3 Open-Source-Anbieter aus China und Europa)
-- [ ] Effort-Test machen?
-- [ ] Sind Mistral Large 4 und DeepSeek V4 Pro wirklich open-weight? (wichtig für den Vergleich open vs. closed)
-- [ ] Welches Modell bewertet die Antworten?
+Gesammelt in [#19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19): Claude- und GPT-Option, Qwen, Effort-Test, open-weight-Prüfung,
+Bewertungsmodell.
 
 ---
 
