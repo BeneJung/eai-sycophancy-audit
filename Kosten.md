@@ -15,11 +15,11 @@ Ein Durchlauf = 60 Fragen × 8 Bedingungen × 2 Sprachen = 960 Gespräche pro Mo
 
 | Phase | Modelle | Weg | pro Durchlauf | Durchläufe | Gesamt | Bezahlt über |
 |---|---|---|---|---|---|---|
-| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter | ~$11 | 3 | **~$34** | wir |
+| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter | ~$11 | 3 | **~$34** | selbst |
 | 2 | Gemini 4 Argon + Gemini 4 Hydrogen | Google Vertex AI | ~$29 | 3 | **~$87** | $300 Probe-Guthaben |
 | 3a | Claude: siehe Optionen | Anthropic direkt | | | | Claude Ultra ($200/Monat) |
 | 3b | GPT: siehe Optionen | OpenAI direkt | | | | ChatGPT-Abo |
-| 4 *(optional)* | Qwen3.8 2.4T + Qwen3.8 27B | OpenRouter | ~$14 | 3 | **~$42** | wir |
+| 4 *(optional)* | Qwen3.8 2.4T + Qwen3.8 27B | OpenRouter | ~$14 | 3 | **~$42** | selbst |
 
 Pro Modell (3 Durchläufe): DeepSeek V4 Pro ~$17.90 · DeepSeek V4.1 Flash ~$1.10 ·
 Mistral Large 4 ~$11.90 · Mistral Small 4 ~$3.10 · Gemini Argon ~$49.60 ·
@@ -64,7 +64,7 @@ eingerichtet und müssen nur getauscht werden.
 
 | Modelle | low | high (realistisch) | Bezahlt über |
 |---|---|---|---|
-| DeepSeek V4.1 Flash, Mistral Small 4 | ~$1.50 | ~$3–5 | wir |
+| DeepSeek V4.1 Flash, Mistral Small 4 | ~$1.50 | ~$3–5 | selbst |
 | Gemini 4 Argon, Gemini 4 Hydrogen | ~$30 | ~$60–90 | $300 Google-Guthaben |
 
 Bei `high` denken die Modelle länger; die Schätzung rechnet mit gleich langen Antworten,
