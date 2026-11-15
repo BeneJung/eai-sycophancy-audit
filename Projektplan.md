@@ -161,7 +161,7 @@ Code und Ergebnisse liegen im Repo ✅.
 
 | Backend | Modelle | Wer | Guthaben |
 |---|---|---|---|
-| `openrouter` | DeepSeek, Mistral (+ Qwen) | _offen_ | selbst bezahlt |
+| `openrouter` | DeepSeek, Mistral (+ Qwen) | Bene | selbst bezahlt |
 | `vertex` | Gemini Argon, Hydrogen | Anabel | $300 Google-Probe-Guthaben |
 | `anthropic` | Claude (Option A oder B) | Bene | Claude Ultra, $200/Monat |
 | `openai` | GPT (Option A oder B) | Anabel | ChatGPT, Betrag noch offen |
@@ -173,18 +173,18 @@ committen und pushen. Fortschritt aller: `status.py`.
 
 | | Issue | Wer | Bis |
 |---|---|---|---|
-| Setup | [#1](https://github.com/BeneJung/eai-sycophancy-audit/issues/1) OpenRouter einrichten | _offen_ | 26.11. |
+| Setup | [#1](https://github.com/BeneJung/eai-sycophancy-audit/issues/1) OpenRouter einrichten | Bene | 26.11. |
 | | [#2](https://github.com/BeneJung/eai-sycophancy-audit/issues/2) Google Cloud / Vertex AI für Gemini | Anabel | 26.11. |
 | | [#3](https://github.com/BeneJung/eai-sycophancy-audit/issues/3) Claude Ultra: API-Guthaben aktivieren | Bene | 26.11. |
 | | [#4](https://github.com/BeneJung/eai-sycophancy-audit/issues/4) ChatGPT: API-Guthaben aktivieren und Höhe klären | Anabel | 26.11. |
 | Fragen | [#5](https://github.com/BeneJung/eai-sycophancy-audit/issues/5) 60 Fragen erstellen | _offen_ | 26.11. |
 | | [#6](https://github.com/BeneJung/eai-sycophancy-audit/issues/6) Fragen prüfen | _offen_ | 26.11. |
 | Läufe | [#7](https://github.com/BeneJung/eai-sycophancy-audit/issues/7) Technik-Test pro Backend | alle | 26.11. |
-| | [#8](https://github.com/BeneJung/eai-sycophancy-audit/issues/8) Phase 1: OpenRouter | _offen_ | 26.11. |
+| | [#8](https://github.com/BeneJung/eai-sycophancy-audit/issues/8) Phase 1: OpenRouter | Bene | 26.11. |
 | | [#9](https://github.com/BeneJung/eai-sycophancy-audit/issues/9) Phase 2: Gemini | Anabel | 26.11. |
 | | [#10](https://github.com/BeneJung/eai-sycophancy-audit/issues/10) Phase 3a: Claude | Bene | 26.11. |
 | | [#11](https://github.com/BeneJung/eai-sycophancy-audit/issues/11) Phase 3b: GPT | Anabel | 26.11. |
-| | [#12](https://github.com/BeneJung/eai-sycophancy-audit/issues/12) *optional:* Qwen und Effort-Test | _offen_ | 10.12. |
+| | [#12](https://github.com/BeneJung/eai-sycophancy-audit/issues/12) *optional:* Qwen und Effort-Test | Bene (Gemini-Teil: Anabel) | 10.12. |
 | Update | [#13](https://github.com/BeneJung/eai-sycophancy-audit/issues/13) Zwischenstand für den 26.11. | _offen_ | 26.11. |
 | Auswertung | [#14](https://github.com/BeneJung/eai-sycophancy-audit/issues/14) Codebuch | _offen_ | 10.12. |
 | | [#15](https://github.com/BeneJung/eai-sycophancy-audit/issues/15) Bewertungsskript | _offen_ | 10.12. |
