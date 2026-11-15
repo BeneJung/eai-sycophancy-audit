@@ -7,7 +7,7 @@ Team: Bene (@BeneJung), Anabel (@AnabelNigsch)
 
 | | |
 |---|---|
-| Todos | [GitHub Issues](https://github.com/BeneJung/eai-sycophancy-audit/issues) (mit Zuständigkeit und Milestones) |
+| Todos | [Board](https://github.com/users/BeneJung/projects/4) (Status: Todo → In Progress → Done) · [Issues](https://github.com/BeneJung/eai-sycophancy-audit/issues) (mit Zuständigkeit und Milestones) |
 | Kosten im Detail | [`Kosten.md`](Kosten.md) |
 | Setup und Ausführen | [`code/README.md`](code/README.md) |
 
