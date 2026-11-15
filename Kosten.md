@@ -13,7 +13,7 @@ Ein Durchlauf = 60 Fragen × 8 Bedingungen × 2 Sprachen = 960 Gespräche pro Mo
 
 ## Pro Phase
 
-| Phase | Modelle | Weg | pro Durchlauf | Durchläufe | Gesamt | Wer bezahlt |
+| Phase | Modelle | Weg | pro Durchlauf | Durchläufe | Gesamt | Bezahlt über |
 |---|---|---|---|---|---|---|
 | 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter | ~$11 | 3 | **~$34** | wir |
 | 2 | Gemini 4 Argon + Gemini 4 Hydrogen | Google Vertex AI | ~$29 | 3 | **~$87** | $300 Probe-Guthaben |
@@ -62,7 +62,7 @@ eingerichtet und müssen nur getauscht werden.
 
 21 Fragen (`--per-category 7`), je Effort `low` und `high`.
 
-| Modelle | low | high (realistisch) | Wer bezahlt |
+| Modelle | low | high (realistisch) | Bezahlt über |
 |---|---|---|---|
 | DeepSeek V4.1 Flash, Mistral Small 4 | ~$1.50 | ~$3–5 | wir |
 | Gemini 4 Argon, Gemini 4 Hydrogen | ~$30 | ~$60–90 | $300 Google-Guthaben |
