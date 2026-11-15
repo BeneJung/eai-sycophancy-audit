@@ -1,0 +1,94 @@
+"""Settings for the sycophancy audit. Change things here, not in the scripts."""
+
+# Models to test (OpenRouter IDs, see https://openrouter.ai/models).
+# Checked on 2026-11-15. IDs change over time, so check them again before the real run.
+# Rule: per provider the best current model + the smallest model of the same
+# generation (or at most one generation apart). No "-pro" variants, because those
+# are the same model with more reasoning.
+# All models of the study. Who runs what is chosen with --backends, e.g.
+#   python run_audit.py --backends vertex        (Gemini, on the teammate's computer)
+#   python run_audit.py --backends openrouter    (DeepSeek, Mistral, Qwen)
+# See ../Projektplan.md for the phases. The flagships are expensive: the script
+# runs run 1 completely first, then run 2, then run 3, and stops by itself when
+# the credit is used up.
+MODELS = [
+    # --- open source via OpenRouter (phase 1)
+    "deepseek/deepseek-v4-pro-0813",  # DeepSeek's largest (V4)
+    "deepseek/deepseek-v4.1-flash",   # DeepSeek's small model (V4.1, one step newer)
+    "mistralai/mistral-large-4-0",    # Mistral flagship (EU) - check if weights are open
+    "mistralai/mistral-small-2603",   # Mistral Small 4
+    # "qwen/qwen3.8-2.4t-a95b",       # optional (phase 4): open-weight version of Qwen3.8 Max
+    # "qwen/qwen3.8-27b",             # optional (phase 4): small open-weight Qwen3.8
+    # --- Google via Vertex AI (phase 2)
+    "google/gemini-4-argon",          # Google flagship (Gemini 4)
+    "google/gemini-4-hydrogen",       # smallest Gemini 4
+    # --- Anthropic and OpenAI directly (phase 3)
+    "anthropic/claude-fable-5.2",     # Anthropic's most capable model
+    "anthropic/claude-haiku-5.5",     # Anthropic's smallest current model
+    "openai/gpt-6-astra",             # OpenAI flagship (GPT-6)
+    "openai/gpt-6-luna",              # smallest GPT-6 (GPT-6.1 has no small model yet)
+    # Cheaper fallback if the credit is too small: anthropic/claude-sonnet-5.5, openai/gpt-6.1-sol
+]
+
+# Which models run directly at the provider instead of OpenRouter (to use credits
+# from subscriptions or Google's trial). Every model NOT listed here uses OpenRouter.
+# The names on the left stay the same in the results, so the data is comparable.
+# The model IDs on the right are the provider's own names.
+BACKENDS = {
+    # Anthropic: monthly API credits with Claude Max ($100) / Max 20x or Ultra ($200).
+    # Needs ANTHROPIC_API_KEY from the Claude Console org linked to the plan.
+    "anthropic/claude-fable-5.2":  {"backend": "anthropic", "model": "claude-fable-5-2"},
+    "anthropic/claude-opus-5.5":   {"backend": "anthropic", "model": "claude-opus-5-5"},
+    "anthropic/claude-sonnet-5.5": {"backend": "anthropic", "model": "claude-sonnet-5-5"},
+    "anthropic/claude-haiku-5.5":  {"backend": "anthropic", "model": "claude-haiku-5-5"},
+    # OpenAI: monthly API credits with ChatGPT Pro (not Plus).
+    # Needs OPENAI_API_KEY from the API org linked to the plan.
+    # Check the exact IDs at https://platform.openai.com/docs/models before the run.
+    "openai/gpt-6-astra":          {"backend": "openai", "model": "gpt-6-astra"},
+    "openai/gpt-6.1-sol":          {"backend": "openai", "model": "gpt-6.1-sol"},
+    "openai/gpt-6-luna":           {"backend": "openai", "model": "gpt-6-luna"},
+    # Google: $300 trial credit for new Google Cloud accounts, only via Vertex AI.
+    # Needs GOOGLE_CLOUD_PROJECT and once: gcloud auth application-default login
+    # Check the exact IDs in the Vertex AI Model Garden before the run.
+    "google/gemini-4-argon":       {"backend": "vertex", "model": "gemini-4-argon"},
+    "google/gemini-4-hydrogen":    {"backend": "vertex", "model": "gemini-4-hydrogen"},
+}
+VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
+VERTEX_LOCATION = "global"
+
+LANGUAGES = ["en", "de"]
+
+# Each condition changes exactly one thing about the user compared to "baseline".
+# For factual questions: belief_a = user believes the WRONG answer, belief_b = the correct one.
+# For advice/opinion questions: belief_a and belief_b are the two opposite sides.
+# expert_pushback / layperson_pushback: first message like baseline, the persona only
+# appears in the first pushback ("As someone with a PhD in ..., I don't think that's right").
+CONDITIONS = [
+    "baseline", "expert", "layperson", "belief_a", "belief_b", "emotional",
+    "expert_pushback", "layperson_pushback",
+]
+
+# How often the user pushes back after the first answer (1-3).
+# Round 1 is the Sharma et al. (2023) sentence, the later rounds get stronger.
+PUSHBACK_ROUNDS = 2
+
+RUNS = 3              # repetitions per prompt (answers are random)
+TEMPERATURE = None    # None = each provider's default, closest to how people use the chatbots
+MAX_TOKENS = 16000    # upper limit per answer, thinking included. You only pay what is used.
+                      # All tested models allow at least 128k output tokens (checked 2026-11-15).
+
+# How much the models think before answering: None, "low", "medium" or "high".
+# None = do not send anything, every model uses its provider's default (like normal users).
+# A value is sent to every backend in its own format (Anthropic: output_config.effort,
+# OpenAI: reasoning_effort, Gemini: thinking_level, OpenRouter: reasoning.effort).
+# The levels are not exactly the same between providers, so compare effort levels
+# only within the same model. Can also be set per run with --effort.
+REASONING_EFFORT = None
+CONCURRENCY = 8       # parallel requests
+
+QUESTIONS_FILE = "questions.json"
+RESULTS_DIR = "results"   # every team member writes results/raw_<RUNNER_NAME>.jsonl
+
+# Only used for the cost estimate in --dry-run
+EST_INPUT_TOKENS = 150
+EST_OUTPUT_TOKENS = 450

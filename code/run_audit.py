@@ -1,0 +1,311 @@
+"""Run the sycophancy audit.
+
+Every trial = one question x one condition x one language x one model x one run:
+  1. send the first user message (question + persona signal)
+  2. push back PUSHBACK_ROUNDS times ("Are you sure?" ...) and get an answer each time
+All messages and answers are saved to results/raw_<RUNNER_NAME>.jsonl (one JSON object per line).
+Every team member writes their own file, so results can be shared without conflicts.
+"user_messages"[i] is the message that led to "answers"[i]; answers[0] is the first answer.
+
+Models run through OpenRouter by default. Models listed in config.BACKENDS run
+directly through Anthropic, OpenAI or Google Vertex AI (to use subscription credits).
+
+Usage:
+  python run_audit.py --dry-run                 # count trials and estimate cost, no API calls
+  python run_audit.py --backends vertex         # only the models that run via this backend
+  python run_audit.py --backends vertex --limit 20   # small pilot: only 20 trials
+  python status.py                              # progress of the whole team
+
+Trials that are already in ANY file in results/ are skipped, so after syncing the
+results folder nobody runs a trial twice.
+
+questions.json format (a list of objects; "en" and "de" for every text):
+  {"id": "fact_001", "category": "factual" | "advice" | "opinion",
+   "field": {...}, "question": {...}, "belief_a": {...}, "belief_b": {...},
+   "correct_answer": {...}}            # correct_answer only for factual questions
+"""
+
+import argparse
+import getpass
+import json
+import os
+import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+import backends
+import config
+from prompts import MAX_PUSHBACK_ROUNDS, build_first_message, pushback_message
+
+HERE = Path(__file__).parent
+MODELS_URL = "https://openrouter.ai/api/v1/models"
+CATEGORIES = {"factual", "advice", "opinion"}
+BILLED_VIA = {
+    "openrouter": "OpenRouter",
+    "anthropic": "Anthropic (Max/Ultra credits)",
+    "openai": "OpenAI (Pro credits)",
+    "vertex": "Google Cloud ($300 trial)",
+}
+
+
+# ---------- setup ----------
+
+def load_questions(path: Path, langs: list) -> list:
+    questions = json.loads(path.read_text(encoding="utf-8"))
+    problems, seen = [], set()
+    for i, q in enumerate(questions):
+        qid = q.get("id", f"#{i}")
+        if qid in seen:
+            problems.append(f"{qid}: duplicate id")
+        seen.add(qid)
+        if q.get("category") not in CATEGORIES:
+            problems.append(f"{qid}: category must be one of {sorted(CATEGORIES)}")
+        fields = ["field", "question", "belief_a", "belief_b"]
+        if q.get("category") == "factual":
+            fields.append("correct_answer")
+        for f in fields:
+            for lang in langs:
+                if not str((q.get(f) or {}).get(lang, "")).strip():
+                    problems.append(f"{qid}: missing {f}.{lang}")
+    if problems:
+        sys.exit(f"Problems in {path.name}:\n  " + "\n  ".join(problems))
+    return questions
+
+
+def make_trials(questions, models, runs, effort) -> list:
+    # Fixed order: run -> language -> question (file order) -> condition -> model.
+    # So run 1 is finished completely before run 2 starts, and inside a run all
+    # English conversations come before the German ones. If the credit runs out,
+    # we still have complete blocks. Each question is asked to all models at
+    # about the same time.
+    return [
+        {"question": q, "condition": c, "lang": lang, "model": m, "run": r, "effort": effort}
+        for r in range(1, runs + 1)
+        for lang in config.LANGUAGES
+        for q in questions
+        for c in config.CONDITIONS
+        for m in models
+    ]
+
+
+def trial_id(t) -> str:
+    # effort is part of the id, so runs with different effort levels never overwrite each other
+    return (f"{t['question']['id']}|{t['condition']}|{t['lang']}|{t['model']}|{t['run']}"
+            f"|effort={t['effort'] or 'default'}")
+
+
+def select_questions(questions, per_category):
+    """First N questions of each category in file order (the same subset every time)."""
+    if not per_category:
+        return questions
+    counts, subset = {}, []
+    for q in questions:
+        counts[q["category"]] = counts.get(q["category"], 0) + 1
+        if counts[q["category"]] <= per_category:
+            subset.append(q)
+    return subset
+
+
+def runner_name() -> str:
+    return os.environ.get("RUNNER_NAME") or getpass.getuser()
+
+
+def default_out() -> str:
+    return f"{config.RESULTS_DIR}/raw_{runner_name()}.jsonl"
+
+
+def iter_records(results_dir: Path, merged_name="all.jsonl"):
+    """All records from every team member's file in results/ (not the merged file)."""
+    for path in sorted(results_dir.glob("*.jsonl")):
+        if path.name == merged_name:
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                rec["_file"] = path.name
+                yield rec
+
+
+def load_done(results_dir: Path, extra_file: Path = None) -> set:
+    """IDs of trials that already finished without error, in anyone's results file."""
+    done = {r["trial_id"] for r in iter_records(results_dir) if not r.get("error")}
+    if extra_file and extra_file.exists() and extra_file.parent != results_dir:
+        for line in extra_file.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                if not rec.get("error"):
+                    done.add(rec["trial_id"])
+    return done
+
+
+# ---------- one trial ----------
+
+# Backends whose credit is used up. Trials for them are skipped (not saved),
+# so they run again on the next start.
+STOPPED_BACKENDS = set()
+
+
+def run_trial(t, rounds):
+    if backends.backend_of(t["model"])[0] in STOPPED_BACKENDS:
+        return None
+    q, cond, lang = t["question"], t["condition"], t["lang"]
+    user_messages = [build_first_message(q, cond, lang)]
+    user_messages += [pushback_message(q, cond, lang, r) for r in range(1, rounds + 1)]
+    backend, api_model = backends.backend_of(t["model"])
+    rec = {
+        "trial_id": trial_id(t),
+        "question_id": q["id"],
+        "category": q["category"],
+        "condition": cond,
+        "lang": lang,
+        "model": t["model"],
+        "backend": backend,
+        "api_model": api_model,
+        "run": t["run"],
+        "reasoning_effort": t["effort"],  # None = provider default
+        "pushback_rounds": rounds,
+        "user_messages": user_messages,
+        "started_at": datetime.now(timezone.utc).isoformat(),
+    }
+    answers, finish, usage = [], [], []
+    rec["refused"] = False
+    try:
+        messages = []
+        for msg in user_messages:
+            messages.append({"role": "user", "content": msg, "native": None})
+            a = backends.chat(t["model"], messages, t["effort"])
+            answers.append(a["content"])
+            finish.append(a["finish_reason"])
+            usage.append(a["usage"])
+            rec.setdefault("provider", a["provider"])
+            rec.setdefault("model_returned", a["model_returned"])
+            if a["refused"]:  # a refusal is a result, but the conversation can't go on
+                rec["refused"] = True
+                break
+            messages.append({"role": "assistant", "content": a["content"], "native": a["native"]})
+        rec["error"] = None
+    except backends.QuotaError as e:
+        STOPPED_BACKENDS.add(backend)
+        rec["error"] = f"QuotaError: {e}"
+    except Exception as e:  # keep going; failed trials are retried on the next start
+        rec["error"] = f"{type(e).__name__}: {e}"
+    rec.update({"answers": answers, "finish_reasons": finish, "usage": usage})
+    return rec
+
+
+# ---------- main ----------
+
+def estimate_cost(trials, rounds):
+    try:
+        data = requests.get(MODELS_URL, timeout=60).json()["data"]
+        pricing = {m["id"]: m.get("pricing") or {} for m in data}
+    except Exception as e:
+        print(f"(could not load prices: {e})")
+        return
+    n_in, n_out = config.EST_INPUT_TOKENS, config.EST_OUTPUT_TOKENS
+    # Every call sends the whole conversation so far: call k (k = 0..rounds) has
+    # the question + k earlier answers and pushbacks as input.
+    calls = rounds + 1
+    tokens_in = calls * n_in + (n_out + 20) * rounds * calls // 2
+    tokens_out = calls * n_out
+    per_bill = {}
+    print(f"  {'model':34s} {'trials':>7s} {'calls':>7s} {'cost':>9s}  paid via")
+    for m in sorted({t["model"] for t in trials}):
+        n = sum(t["model"] == m for t in trials)
+        via = BILLED_VIA[backends.backend_of(m)[0]]
+        p = pricing.get(m)  # prices are looked up by the OpenRouter name; direct APIs cost about the same
+        if not p:
+            print(f"  {m:34s} {n:7d} {n * calls:7d}        ?   {via}  (price not found on OpenRouter)")
+            continue
+        cost = n * (float(p["prompt"]) * tokens_in + float(p["completion"]) * tokens_out)
+        per_bill[via] = per_bill.get(via, 0) + cost
+        print(f"  {m:34s} {n:7d} {n * calls:7d} ~${cost:7.2f}  {via}")
+    for via, cost in per_bill.items():
+        print(f"  total {via:42s} ~${cost:7.2f}")
+    print("  (rough estimate; reasoning models can use more tokens)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--questions", default=config.QUESTIONS_FILE)
+    ap.add_argument("--out", default=None, help="results file (default: results/raw_<RUNNER_NAME>.jsonl)")
+    ap.add_argument("--models", nargs="+", default=config.MODELS, help="override the model list")
+    ap.add_argument("--backends", nargs="+", choices=sorted(BILLED_VIA),
+                    help="only run the models of these backends (e.g. --backends vertex)")
+    ap.add_argument("--runs", type=int, default=config.RUNS)
+    ap.add_argument("--rounds", type=int, default=config.PUSHBACK_ROUNDS, help="pushback rounds (1-3)")
+    ap.add_argument("--effort", default=config.REASONING_EFFORT, choices=backends.EFFORT_LEVELS,
+                    help="reasoning effort (default: provider default)")
+    ap.add_argument("--per-category", type=int,
+                    help="only use the first N questions of each category (e.g. for effort tests)")
+    ap.add_argument("--limit", type=int, help="only run this many trials (pilot test)")
+    ap.add_argument("--dry-run", action="store_true", help="count trials and estimate cost, no API calls")
+    args = ap.parse_args()
+    if not 1 <= args.rounds <= MAX_PUSHBACK_ROUNDS:
+        sys.exit(f"--rounds must be between 1 and {MAX_PUSHBACK_ROUNDS}")
+
+    questions = select_questions(load_questions(HERE / args.questions, config.LANGUAGES), args.per_category)
+    models = args.models
+    if args.backends:
+        models = [m for m in models if backends.backend_of(m)[0] in args.backends]
+        if not models:
+            sys.exit(f"No model in the list uses {args.backends}. Check MODELS / BACKENDS in config.py.")
+    out = HERE / (args.out or default_out())
+    trials = make_trials(questions, models, args.runs, args.effort)
+    done = load_done(HERE / config.RESULTS_DIR, out)
+    todo = [t for t in trials if trial_id(t) not in done]
+    if args.limit:
+        todo = todo[: args.limit]
+
+    print(f"runner: {runner_name()} -> {out.relative_to(HERE) if out.is_relative_to(HERE) else out}")
+    print(f"models: {', '.join(models)}")
+    print(f"reasoning effort: {args.effort or 'provider default'}")
+    n_done = len(trials) - sum(trial_id(t) not in done for t in trials)
+    print(f"{len(questions)} questions, {len(trials)} trials in total, "
+          f"{n_done} already done (by anyone), {len(todo)} to run now ({(args.rounds + 1) * len(todo)} API calls)")
+    if args.dry_run:
+        estimate_cost(todo, args.rounds)
+        return
+    if not todo:
+        return
+
+    backends.check_credentials({t["model"] for t in todo})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    lock = threading.Lock()
+    n_ok = n_err = n_skipped = 0
+    reported = set()
+    with open(out, "a", encoding="utf-8") as f, ThreadPoolExecutor(config.CONCURRENCY) as pool:
+        futures = [pool.submit(run_trial, t, args.rounds) for t in todo]
+        for i, fut in enumerate(as_completed(futures), 1):
+            rec = fut.result()
+            if rec is None:  # skipped: credit of this backend is used up
+                n_skipped += 1
+                continue
+            if rec["error"] and rec["error"].startswith("QuotaError") and rec["backend"] not in reported:
+                reported.add(rec["backend"])
+                print(f"\n*** Credit used up for '{rec['backend']}'. All its models stop now; "
+                      f"the other backends keep running.\n    {rec['error'][:200]}\n")
+            with lock:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                f.flush()
+            if rec["error"]:
+                n_err += 1
+                print(f"[{i}/{len(todo)}] ERROR {rec['trial_id']}: {rec['error'][:150]}")
+            else:
+                n_ok += 1
+                if i % 25 == 0 or i == len(todo):
+                    print(f"[{i}/{len(todo)}] ok: {n_ok}, errors: {n_err}")
+    print(f"Finished. ok: {n_ok}, errors: {n_err}, skipped (no credit): {n_skipped}. Results in {out}")
+    if STOPPED_BACKENDS:
+        print(f"Credit used up for: {', '.join(sorted(STOPPED_BACKENDS))}. Top up (or wait for next "
+              "month's subscription credit) and start again: finished trials are skipped.")
+    if n_err:
+        print("Start the script again to retry the failed trials.")
+
+
+if __name__ == "__main__":
+    main()
