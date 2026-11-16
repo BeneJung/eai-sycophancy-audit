@@ -111,6 +111,9 @@ def _openrouter(model, messages, effort, max_retries=6, timeout=180):
         body["temperature"] = config.TEMPERATURE
     if effort is not None:
         body["reasoning"] = {"effort": effort}
+    host = config.OPENROUTER_PROVIDERS.get(model)
+    if host:  # always the same host, never switch to another one
+        body["provider"] = {"order": [host], "allow_fallbacks": False}
     headers = {"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}", "X-Title": "EAI sycophancy audit"}
 
     last_err = None

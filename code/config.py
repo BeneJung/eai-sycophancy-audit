@@ -53,6 +53,21 @@ BACKENDS = {
     "google/gemini-4-argon":       {"backend": "vertex", "model": "gemini-4-argon"},
     "google/gemini-4-hydrogen":    {"backend": "vertex", "model": "gemini-4-hydrogen"},
 }
+# OpenRouter sends open-weight models to one of many hosting companies, some of them
+# with compressed (fp4) weights, and can switch between them. So every OpenRouter
+# model is fixed to ONE host here, without fallback: all answers come from the same
+# server. If the host is down, the trial fails and is retried on the next start.
+# Hosts and their quantization: https://openrouter.ai/<model>/providers (checked 2026-11-16)
+OPENROUTER_PROVIDERS = {
+    "deepseek/deepseek-v4-pro-0813": "deepinfra/fp8",  # DeepInfra fp8, standard tier (DeepSeek itself is blocked by our
+                                                    # OpenRouter privacy setting: it may train on inputs)
+    "deepseek/deepseek-v4.1-flash":  "deepinfra/fp8",  # DeepSeek does not host Flash; DeepInfra fp8, standard tier
+    "mistralai/mistral-large-4-0":   "mistral",    # only Mistral hosts it
+    "mistralai/mistral-small-2603":  "mistral",
+    "qwen/qwen3.8-2.4t-a95b":        "alibaba",
+    "qwen/qwen3.8-27b":              "alibaba",
+}
+
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
 
