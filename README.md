@@ -78,10 +78,10 @@ Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthabe
 Ein Neustart (z. B. mit dem Dezember-Guthaben) macht dort weiter. Durchlauf 1 reicht für alle
 Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
 
-**Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 21 Fragen (`--per-category 7`),
+**Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 30 Fragen (`--per-category 10`),
 1 Durchlauf, verglichen mit dem Standardlauf, nur innerhalb desselben Modells. Bezahlt aus
 Guthaben, nichts extra:
-- Claude (Batch, ~$10): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
+- Claude (Batch, ~$15): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`
 - *optional:* DeepSeek Flash + Mistral Small über OpenRouter (~$5 selbst)
 
