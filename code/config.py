@@ -72,7 +72,7 @@ VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
 
 # Model that writes the question drafts (generate_questions.py). Must not be a tested
-# model and not one of the planned judges (GLM), so no model rates "its own" questions.
+# model, so no tested model answers "its own" questions.
 GENERATOR_MODEL = "moonshotai/kimi-k3.1-pro"
 QUESTIONS_PER_CATEGORY = 20
 
