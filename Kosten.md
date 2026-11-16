@@ -5,15 +5,19 @@
 | Posten | Kosten |
 |---|---|
 | Phase 1: DeepSeek + Mistral, 3 Durchläufe | ~$34 |
-| Bewertung (2 LLM-Bewerter, der Google-Teil aus dem Google-Guthaben) | ~$5–15 |
+| Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
 | *optional:* Qwen, 3 Durchläufe | ~$50 |
 | *optional:* Effort-Test mit DeepSeek/Mistral (Claude und Gemini laufen über Guthaben) | ~$5 |
-| **Summe Pflicht** | **~$40–50** |
+| **Summe Pflicht** | **~$35–45** (mit Puffer) |
 
 Bisher ausgegeben: ~$4 (Fragen erstellen + Tests). OpenRouter-Guthaben: $60 aufgeladen, ~$56 übrig.
 Damit ist die Pflicht gedeckt; für Qwen müssten wir ~$40 nachladen.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
+
+Google-Guthaben ($300): Gemini-Lauf ~$104 + Effort-Test ~$25–40 + Bewertung mit Hydrogen
+(Batch) ~$60–80 = ~$190–225. Claude-Guthaben: November-$200 für Lauf + Effort-Test (~$105),
+Dezember-$200 für die Bewertung mit Haiku (~$5).
 
 ---
 

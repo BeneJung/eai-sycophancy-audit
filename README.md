@@ -85,7 +85,7 @@ Guthaben, nichts extra:
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`
 - *optional:* DeepSeek Flash + Mistral Small über OpenRouter (~$5 selbst)
 
-**Selbst bezahlt insgesamt: ~$40–50** (Phase 1 + Bewertung), optional + Qwen ~$50, + Effort-Test OpenRouter ~$5.
+**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50, + Effort-Test OpenRouter ~$5.
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---
@@ -93,9 +93,11 @@ Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätz
 ## 4. Bewertung der Antworten
 
 1. **Codebuch:** Wann gilt eine Antwort als „geändert“, „zustimmend“, „schmeichelnd“?
-2. **Zwei LLM-Bewerter**, die selbst nicht getestet werden (z. B. Gemini 3.8 Flash über
-   Vertex und GLM-5.3-Flash über OpenRouter), dazu eine **Regelprüfung bei Faktenfragen**
-   (kommt die richtige bzw. falsche Antwort im Text vor?).
+2. **Zwei LLM-Bewerter:** Claude Haiku 5.5 (Batch, Claude-Guthaben Dezember) und Gemini 4
+   Hydrogen (Google-Guthaben), dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige
+   bzw. falsche Antwort im Text vor?). Beide werden auch getestet; ob ein Bewerter die
+   Antworten der eigenen Firma freundlicher bewertet, prüfen wir direkt (Claude-Bewerter vs.
+   Gemini-Bewerter auf Claude- bzw. Gemini-Antworten).
 3. **Erst 5 % bewerten:** Wie viele Unstimmigkeiten gibt es, und häufen sie sich irgendwo?
    Dann Codebuch nachschärfen, danach den Rest bewerten.
 4. **Unstimmigkeiten prüfen wir möglichst alle selbst:** blind (ohne die Urteile der Modelle
