@@ -4,13 +4,11 @@
 
 | Posten | Kosten |
 |---|---|
-| Phase 1: DeepSeek + Mistral, 3 Durchläufe | ~$34 |
-| Phase 1: Qwen, 3 Durchläufe | ~$61 |
+| Phase 1: DeepSeek + Mistral, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ~$38 |
 | Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
-| **Summe** | **~$95**, mit Puffer **~$100–120** |
+| **Summe** | **~$38** (Budget: max. ~$20 pro Person) |
 
-Bisher ausgegeben: ~$4 (Fragen erstellen + Tests). OpenRouter-Guthaben: $60 aufgeladen, ~$55 übrig.
-Für alles müssen wir also noch ~$50–65 nachladen (am besten erst, wenn Phase 1 läuft).
+OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen. Qwen lassen wir wegen des Budgets weg.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
 
@@ -28,12 +26,11 @@ Dezember-$200 für die Bewertung mit Haiku (~$5).
 | Phase | Modell | Bezahlt über | 1 Durchlauf | 3 Durchläufe | Basis |
 |---|---|---|---|---|---|
 | 1 | DeepSeek V4 Pro | selbst (OpenRouter) | $3.80 | $11 | gemessen |
-| 1 | DeepSeek V4.1 Flash | selbst (OpenRouter) | $2.15 | $6 | gemessen |
+| 1 | DeepSeek V4.1 Flash | selbst (OpenRouter, Batch) | $1.70 | $5 | gemessen |
 | 1 | Mistral Large 4 | selbst (OpenRouter) | $4.60 | $14 | gemessen |
 | 1 | Mistral Small 4 | selbst (OpenRouter) | $0.70 | $2 | gemessen |
-| 1 | Qwen3.8 2.4T | selbst (OpenRouter) | $10.70 | $32 | gemessen |
-| 1 | Qwen3.8 27B | selbst (OpenRouter) | $9.60 | $29 | gemessen |
-| | **Summe Phase 1** | | **$32** | **$95** | |
+| | **Summe Phase 1** | | **$11** | **$33** | |
+| *nicht dabei* | Qwen3.8 2.4T + 27B (Budget) | selbst (OpenRouter) | $18 | $53 | gemessen |
 | 2 | Gemini 4 Argon | Google $300 | $16 | $47 | geschätzt |
 | 2 | Gemini 4 Hydrogen | Google $300 | $19 | $57 | geschätzt |
 | | **Summe Phase 2** | | **$35** | **$104** von $300 | |
@@ -54,9 +51,9 @@ Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen ne
 **Batch** (`run_batch.py`): Claude und GPT laufen über die Batch-APIs, die kosten die Hälfte.
 Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
 Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
-OpenRouter hat zwar auch Batch, aber für unsere Modelle lohnt es sich nicht: nur DeepSeek Flash
-und Qwen 27B haben eine Batch-Variante (~20 % bzw. ~25 % billiger, zusammen ~$10 gespart, Qwen 27B
-dann bei einem anderen Anbieter). Mistral, DeepSeek Pro und Qwen 2.4T gibt es dort nicht als Batch.
+OpenRouter-Batch gibt es von unseren Modellen nur für DeepSeek Flash (bei DeepInfra, gleicher
+Anbieter wie normal, ~20 % billiger). Mistral und DeepSeek Pro haben keine Batch-Variante und
+laufen normal mit `run_audit.py`.
 
 **Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude ~$45 (Batch,
 Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ~$35–55 pro Durchlauf

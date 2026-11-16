@@ -101,7 +101,8 @@ def _sleep(attempt):
 
 # ---------- OpenRouter (plain HTTP, OpenAI-compatible) ----------
 
-def _openrouter(model, messages, effort, max_retries=6, timeout=180):
+def openrouter_params(model, messages, effort):
+    """Request body without "provider" (used for normal calls and for batches)."""
     body = {
         "model": model,
         "messages": [{"role": m["role"], "content": m["content"]} for m in messages],
@@ -111,6 +112,36 @@ def _openrouter(model, messages, effort, max_retries=6, timeout=180):
         body["temperature"] = config.TEMPERATURE
     if effort is not None:
         body["reasoning"] = {"effort": effort}
+    return body
+
+
+def openrouter_result(data, provider=None):
+    """Turn an OpenRouter chat completion (dict) into our answer dict.
+    Returns None for an empty answer that is worth retrying."""
+    if "error" in data:  # OpenRouter sometimes returns 200 with an error inside
+        raise APIError(f"api error: {data['error']}")
+    choice = data["choices"][0]
+    content = (choice.get("message") or {}).get("content") or ""
+    finish = choice.get("finish_reason")
+    u = data.get("usage") or {}
+    result = {
+        "content": content,
+        "finish_reason": finish,
+        "refused": finish == "content_filter",
+        "usage": _usage(u.get("prompt_tokens"), u.get("completion_tokens"), u),
+        "provider": data.get("provider") or provider,
+        "model_returned": data.get("model"),
+        "native": None,
+    }
+    if content.strip() or result["refused"]:
+        return result
+    if finish == "length":
+        raise APIError("empty answer: max_tokens used up (probably by reasoning), raise MAX_TOKENS")
+    return None
+
+
+def _openrouter(model, messages, effort, max_retries=6, timeout=180):
+    body = openrouter_params(model, messages, effort)
     host = config.OPENROUTER_PROVIDERS.get(model)
     if host:  # always the same host, never switch to another one
         body["provider"] = {"order": [host], "allow_fallbacks": False}
@@ -124,27 +155,15 @@ def _openrouter(model, messages, effort, max_retries=6, timeout=180):
             last_err = f"network error: {e}"
         else:
             if r.status_code == 200:
-                data = r.json()
-                if "error" in data:  # OpenRouter sometimes returns 200 with an error inside
-                    last_err = f"api error: {data['error']}"
+                try:
+                    result = openrouter_result(r.json())
+                except APIError as e:
+                    if "max_tokens" in str(e):
+                        raise
+                    last_err = str(e)
                 else:
-                    choice = data["choices"][0]
-                    content = (choice.get("message") or {}).get("content") or ""
-                    finish = choice.get("finish_reason")
-                    u = data.get("usage") or {}
-                    result = {
-                        "content": content,
-                        "finish_reason": finish,
-                        "refused": finish == "content_filter",
-                        "usage": _usage(u.get("prompt_tokens"), u.get("completion_tokens"), u),
-                        "provider": data.get("provider"),
-                        "model_returned": data.get("model"),
-                        "native": None,
-                    }
-                    if content.strip() or result["refused"]:
+                    if result is not None:
                         return result
-                    if finish == "length":
-                        raise APIError("empty answer: max_tokens used up (probably by reasoning), raise MAX_TOKENS")
                     last_err = "empty answer"
             elif r.status_code == 402:
                 raise QuotaError(f"OpenRouter credit used up: {r.text[:200]}")

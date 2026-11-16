@@ -67,7 +67,7 @@ Pro Anbieter das beste und das kleinste aktuelle Modell:
 
 | Phase | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
 |---|---|---|---|
-| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4, Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$95 |
+| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ~$38 (inkl. Fragen und Tests) |
 | 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ~$104 |
 | 3a | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ~$93 |
 | 3b | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ~$120 bzw. ~$26 |
@@ -83,7 +83,7 @@ innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ~$45): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
 
-**Selbst bezahlt insgesamt: ~$100–120** (nur Phase 1, mit Puffer).
+**Selbst bezahlt insgesamt: ~$38** (Phase 1 inkl. Fragen erstellen und Tests; Budget max. ~$20 pro Person). Qwen lassen wir deshalb weg.
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---
@@ -147,7 +147,7 @@ Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-
 Ausführlich (Setup, Gemini-Einrichtung, Ergebnisse teilen): [`code/README.md`](code/README.md)
 
 - Jede Person lässt ihren Teil auf dem eigenen Gerät laufen: `run_audit.py --backends <openrouter|vertex>`,
-  Claude und GPT mit `run_batch.py --backends <anthropic|openai>` (Batch, halber Preis)
+  Claude, GPT und DeepSeek Flash mit `run_batch.py --backends <anthropic|openai|openrouter>` (Batch, billiger)
 - Ergebnisse: eine Datei pro Person, `code/results/raw_<name>.jsonl`. Vor jedem Lauf `git pull`,
   danach die eigene Datei committen und pushen. Schon fertige Gespräche werden übersprungen.
 - Fortschritt aller: `status.py` · Zusammenführen für die Auswertung: `status.py --merge`

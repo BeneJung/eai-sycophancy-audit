@@ -251,6 +251,8 @@ def main():
                     help="only use the first N questions of each category (e.g. for effort tests)")
     ap.add_argument("--limit", type=int, help="only run this many trials (pilot test)")
     ap.add_argument("--dry-run", action="store_true", help="count trials and estimate cost, no API calls")
+    ap.add_argument("--include-batch-models", action="store_true",
+                    help="also run the models of config.OPENROUTER_BATCH_MODELS here (normal price)")
     args = ap.parse_args()
     if not 1 <= args.rounds <= MAX_PUSHBACK_ROUNDS:
         sys.exit(f"--rounds must be between 1 and {MAX_PUSHBACK_ROUNDS}")
@@ -261,6 +263,12 @@ def main():
         models = [m for m in models if backends.backend_of(m)[0] in args.backends]
         if not models:
             sys.exit(f"No model in the list uses {args.backends}. Check MODELS / BACKENDS in config.py.")
+    batch_models = [m for m in models if m in config.OPENROUTER_BATCH_MODELS]
+    if batch_models and not args.include_batch_models:
+        models = [m for m in models if m not in batch_models]
+        print(f"skipped (cheaper with run_batch.py --backends openrouter): {', '.join(batch_models)}")
+        if not models:
+            sys.exit("Nothing left to run here.")
     out = HERE / (args.out or default_out())
     trials = make_trials(questions, models, args.runs, args.effort)
     done = load_done(HERE / config.RESULTS_DIR, out)

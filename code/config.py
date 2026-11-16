@@ -7,7 +7,7 @@
 # are the same model with more reasoning.
 # All models of the study. Who runs what is chosen with --backends, e.g.
 #   python run_audit.py --backends vertex        (Gemini, on the teammate's computer)
-#   python run_audit.py --backends openrouter    (DeepSeek, Mistral, Qwen)
+#   python run_audit.py --backends openrouter    (DeepSeek, Mistral)
 # See ../README.md for the phases and ../Kosten.md for the costs. The flagships are expensive: the script
 # runs run 1 completely first, then run 2, then run 3, and stops by itself when
 # the credit is used up.
@@ -17,8 +17,8 @@ MODELS = [
     "deepseek/deepseek-v4.1-flash",   # DeepSeek's small model (V4.1, one step newer)
     "mistralai/mistral-large-4-0",    # Mistral flagship (EU) - check if weights are open
     "mistralai/mistral-small-2603",   # Mistral Small 4
-    "qwen/qwen3.8-2.4t-a95b",         # Qwen flagship (open-weight version of Qwen3.8 Max)
-    "qwen/qwen3.8-27b",               # small open-weight Qwen3.8
+    # "qwen/qwen3.8-2.4t-a95b",       # not used (budget): Qwen flagship (open-weight Qwen3.8 Max)
+    # "qwen/qwen3.8-27b",             # not used (budget): small open-weight Qwen3.8
     # --- Google via Vertex AI (phase 2)
     "google/gemini-4-argon",          # Google flagship (Gemini 4)
     "google/gemini-4-hydrogen",       # smallest Gemini 4
@@ -65,8 +65,11 @@ OPENROUTER_PROVIDERS = {
     "mistralai/mistral-large-4-0":   "mistral",    # only Mistral hosts it
     "mistralai/mistral-small-2603":  "mistral",
     "qwen/qwen3.8-2.4t-a95b":        "alibaba",
-    "qwen/qwen3.8-27b":              "alibaba",
+    "qwen/qwen3.8-27b":              "deepinfra/bf16",  # full precision; DeepInfra also runs its batches
 }
+# OpenRouter models that run with run_batch.py (cheaper batch price at the SAME host as
+# above). run_audit.py skips them. The others have no batch variant on OpenRouter.
+OPENROUTER_BATCH_MODELS = {"deepseek/deepseek-v4.1-flash", "qwen/qwen3.8-27b"}
 
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"

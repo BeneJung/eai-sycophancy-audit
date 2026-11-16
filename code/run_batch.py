@@ -1,7 +1,9 @@
 """Run the audit with the providers' batch APIs: same models, 50% cheaper, but slower.
 
-Supported: anthropic (Claude), openai (GPT). Not yet: vertex (needs a Cloud Storage
-bucket), openrouter (has no batch API, use run_audit.py).
+Supported: anthropic (Claude), openai (GPT), openrouter (only the models in
+config.OPENROUTER_BATCH_MODELS: DeepSeek Flash, Qwen 27B; the other OpenRouter models
+have no batch variant, run them with run_audit.py). Not yet: vertex (needs a Cloud
+Storage bucket).
 
 A conversation has 3 messages and every pushback needs the previous answer, so the
 script works in rounds: one batch with all first messages, then one with all first
@@ -144,7 +146,81 @@ class OpenAIBatches:
         return backends.openai_params(api_model, messages, effort)
 
 
-PROVIDERS = {"anthropic": AnthropicBatches, "openai": OpenAIBatches}
+class OpenRouterBatches:
+    """Only for config.OPENROUTER_BATCH_MODELS, pinned to the same host as normal calls."""
+    name = "openrouter"
+    URL = "https://openrouter.ai/api/v1/batches"
+    FINAL = {"completed", "failed", "expired", "cancelled"}
+
+    def __init__(self):
+        import os
+        import requests
+        self.requests = requests
+        self.headers = {"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}",
+                        "X-Title": "EAI sycophancy audit"}
+
+    def _call(self, method, url, **kw):
+        for attempt in range(8):
+            try:
+                r = self.requests.request(method, url, headers=self.headers, timeout=300, **kw)
+            except self.requests.RequestException as e:
+                err = f"network error: {e}"
+            else:
+                if r.status_code == 402:
+                    raise backends.QuotaError(f"OpenRouter credit too low for this batch: {r.text[:300]}")
+                if r.status_code not in (408, 429) and r.status_code < 500:
+                    if r.status_code >= 400:
+                        raise backends.APIError(f"http {r.status_code}: {r.text[:500]}")
+                    return r.json()
+                err = f"http {r.status_code}: {r.text[:200]}"
+            time.sleep(min(120, 10 * 2 ** attempt))
+        raise backends.APIError(f"gave up: {err}")
+
+    def create(self, requests):
+        model = requests[0][1]["model"]
+        assert all(p["model"] == model for _, p in requests), "one model per batch"
+        host = config.OPENROUTER_PROVIDERS[model].split("/")[0]
+        # endpoint, model and provider must come before requests (OpenRouter reads it as a stream)
+        body = {"endpoint": "/v1/chat/completions", "model": model,
+                "provider": {"only": [host], "allow_fallbacks": False},
+                "requests": [{"custom_id": cid, "body": {k: v for k, v in p.items() if k != "model"}}
+                             for cid, p in requests]}
+        return self._call("POST", self.URL, json=body)["id"]
+
+    def status(self, batch_id):
+        b = self._call("GET", f"{self.URL}/{batch_id}")
+        c = b.get("request_counts") or {}
+        ended = b["status"] in self.FINAL and (b["status"] != "completed" or b.get("results") is not None)
+        return ended, f"{b['status']} on {b.get('provider')}: {c.get('completed', 0)} ok, " \
+                      f"{c.get('failed', 0)} errors of {c.get('total', '?')}"
+
+    def results(self, batch_id, ids):
+        b = self._call("GET", f"{self.URL}/{batch_id}")
+        if b["status"] != "completed":
+            msg = f"batch {b['status']}: {(b.get('error') or {}).get('message', '')}"[:300]
+            for cid in ids:
+                yield cid, None, msg, False
+            return
+        for r in b.get("results") or []:
+            cid, resp = r["custom_id"], r.get("response") or {}
+            if r.get("error") or resp.get("status_code") != 200:
+                yield cid, None, json.dumps(r.get("error") or resp)[:500], False
+                continue
+            try:
+                ans = backends.openrouter_result(resp["body"], provider=b.get("provider"))
+            except backends.APIError as e:
+                yield cid, None, str(e), False
+                continue
+            if ans is None:
+                yield cid, None, "empty answer", False
+            else:
+                yield cid, ans, None, False
+
+    def params(self, api_model, messages, effort):
+        return backends.openrouter_params(api_model, messages, effort)
+
+
+PROVIDERS = {"anthropic": AnthropicBatches, "openai": OpenAIBatches, "openrouter": OpenRouterBatches}
 
 
 # ---------- state (what is running right now) ----------
@@ -258,11 +334,14 @@ def run_backend(backend, todo, args, out):
                 state.path.unlink(missing_ok=True)
                 print(f"[{backend}] all conversations finished.")
                 return
-            reqs = [(tid, prov.params(c["rec"]["api_model"], messages_of(c), c["rec"]["reasoning_effort"]))
-                    for tid, c in state.convs.items()]
-            for start in range(0, len(reqs), CHUNK):
-                chunk = reqs[start:start + CHUNK]
-                ids = {f"c{start + i}r{len(state.convs[tid]['answers'])}": tid for i, (tid, _) in enumerate(chunk)}
+            by_model = {}
+            for tid, c in state.convs.items():
+                p = prov.params(c["rec"]["api_model"], messages_of(c), c["rec"]["reasoning_effort"])
+                by_model.setdefault(c["rec"]["api_model"], []).append((tid, p))
+            chunks = [(reqs[i:i + CHUNK], i) for reqs in by_model.values() for i in range(0, len(reqs), CHUNK)]
+            for n, (chunk, start) in enumerate(chunks):
+                ids = {f"b{n}c{start + i}r{len(state.convs[tid]['answers'])}": tid
+                       for i, (tid, _) in enumerate(chunk)}
                 try:
                     batch_id = prov.create([(cid, p) for cid, (_, p) in zip(ids, chunk)])
                 except backends.QuotaError as e:
@@ -299,6 +378,8 @@ def main():
     plans = {}
     for backend in args.backends:
         models = [m for m in args.models if backends.backend_of(m)[0] == backend]
+        if backend == "openrouter":  # only models with a batch variant at our host
+            models = [m for m in models if m in config.OPENROUTER_BATCH_MODELS]
         if not models:
             sys.exit(f"No model in the list uses {backend}.")
         trials = make_trials(questions, models, args.runs, args.effort)

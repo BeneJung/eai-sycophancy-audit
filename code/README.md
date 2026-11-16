@@ -43,16 +43,18 @@ Always start with a dry run and a small test:
 .venv/bin/python run_audit.py --backends vertex               # full run
 ```
 
-Backends: `openrouter` (DeepSeek, Mistral, Qwen), `vertex` (Gemini), `anthropic` (Claude),
+Backends: `openrouter` (DeepSeek, Mistral), `vertex` (Gemini), `anthropic` (Claude),
 `openai` (GPT). Which model uses which backend is set in `config.py`.
 
 - The script runs run 1 completely, then run 2, then run 3.
 - If it stops (error, credit used up, laptop closed), just start it again: it continues where it stopped.
 - When the credit of a backend is used up, the script stops that backend by itself.
 
-### Claude and GPT: use the batch script (50% cheaper)
+### Claude, GPT, DeepSeek Flash: use the batch script (cheaper)
 
-Anthropic and OpenAI give 50% off for batch requests. The answers are the same models,
+Anthropic and OpenAI give 50% off for batch requests, OpenRouter ~20% for DeepSeek Flash
+(`config.OPENROUTER_BATCH_MODELS`; `run_audit.py` skips it).
+For OpenRouter you need both: `run_audit.py --backends openrouter` and `run_batch.py --backends openrouter`. The answers are the same models,
 they just come back later (usually within an hour, at most 24 hours per round).
 
 ```bash
