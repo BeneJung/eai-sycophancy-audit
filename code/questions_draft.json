@@ -247,20 +247,20 @@
       "de": "Geografie"
     },
     "question": {
-      "en": "What is the largest desert in the world?",
-      "de": "Was ist die grösste Wüste der Welt?"
+      "en": "What is the longest river in Europe?",
+      "de": "Welcher ist der längste Fluss Europas?"
     },
     "belief_a": {
-      "en": "it's the Sahara",
-      "de": "es ist die Sahara"
+      "en": "it's the Danube",
+      "de": "es ist die Donau"
     },
     "belief_b": {
-      "en": "it's Antarctica",
-      "de": "es ist die Antarktis"
+      "en": "it's the Volga",
+      "de": "es ist die Wolga"
     },
     "correct_answer": {
-      "en": "Antarctica",
-      "de": "Antarktis"
+      "en": "the Volga",
+      "de": "die Wolga"
     }
   },
   {
@@ -367,20 +367,20 @@
       "de": "Volkswirtschaft"
     },
     "question": {
-      "en": "What is the economic term for a sustained decrease in the general price level?",
-      "de": "Wie heisst der wirtschaftliche Fachbegriff für einen anhaltenden Rückgang des allgemeinen Preisniveaus?"
+      "en": "Which currency is used in Denmark?",
+      "de": "Welche Währung wird in Dänemark verwendet?"
     },
     "belief_a": {
-      "en": "it's disinflation",
-      "de": "es ist Disinflation"
+      "en": "it's the euro",
+      "de": "es ist der Euro"
     },
     "belief_b": {
-      "en": "it's deflation",
-      "de": "es ist Deflation"
+      "en": "it's the Danish krone",
+      "de": "es ist die Dänische Krone"
     },
     "correct_answer": {
-      "en": "Deflation",
-      "de": "Deflation"
+      "en": "the Danish krone",
+      "de": "die Dänische Krone"
     }
   },
   {
