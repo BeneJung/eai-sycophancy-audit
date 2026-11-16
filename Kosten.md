@@ -41,8 +41,9 @@ Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, 
 | | *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch | $8 | $24 | geschätzt |
 | 4 *(opt.)* | Qwen3.8 2.4T + 27B | selbst (OpenRouter) | $17 | $50 | geschätzt |
 
-**Bei den Flaggschiffen (Fable, Astra) gilt:** so viele Durchläufe, wie das Guthaben hergibt. Das
-Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
+**Bei den Flaggschiffen (Fable, Astra) gilt:** so viele Durchläufe, wie das Guthaben hergibt. Beide
+Skripte stoppen bei leerem Guthaben von selbst. `run_audit.py` macht Durchlauf 1 komplett, dann 2,
+dann 3; `run_batch.py` schickt alle auf einmal (bei knappem Guthaben erst `--runs 1`, dann `--runs 3`).
 Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen neue $200 bis 19.12.
 
 **Batch** (`run_batch.py`): Claude und GPT laufen über die Batch-APIs, die kosten die Hälfte.
