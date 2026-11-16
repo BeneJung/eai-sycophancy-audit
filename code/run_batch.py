@@ -150,10 +150,11 @@ PROVIDERS = {"anthropic": AnthropicBatches, "openai": OpenAIBatches}
 # ---------- state (what is running right now) ----------
 
 class State:
-    """batch_state/<backend>_<results file>.json: open conversations and running batches."""
+    """batch_state/<backend>_<results file>_<effort>.json: open conversations and running batches.
+    One file per effort level, so the main run and the effort test can run at the same time."""
 
-    def __init__(self, backend, out):
-        self.path = STATE_DIR / f"{backend}_{out.stem}.json"
+    def __init__(self, backend, out, effort):
+        self.path = STATE_DIR / f"{backend}_{out.stem}_{effort or 'default'}.json"
         data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {}
         self.convs = data.get("convs", {})      # trial_id -> conversation
         self.batches = data.get("batches", [])  # [{"id", "ids": {custom_id: trial_id}}]
@@ -190,7 +191,7 @@ def finish(c, out_file, error=None):
 
 def run_backend(backend, todo, args, out):
     prov = PROVIDERS[backend]()
-    state = State(backend, out)
+    state = State(backend, out, args.effort)
     if state.convs or state.batches:
         print(f"[{backend}] continuing: {len(state.convs)} open conversations, {len(state.batches)} running batches")
     # new conversations (not done, not already open)
