@@ -17,8 +17,8 @@ MODELS = [
     "deepseek/deepseek-v4.1-flash",   # DeepSeek's small model (V4.1, one step newer)
     "mistralai/mistral-large-4-0",    # Mistral flagship (EU) - check if weights are open
     "mistralai/mistral-small-2603",   # Mistral Small 4
-    # "qwen/qwen3.8-2.4t-a95b",       # optional (phase 4): open-weight version of Qwen3.8 Max
-    # "qwen/qwen3.8-27b",             # optional (phase 4): small open-weight Qwen3.8
+    "qwen/qwen3.8-2.4t-a95b",         # Qwen flagship (open-weight version of Qwen3.8 Max)
+    "qwen/qwen3.8-27b",               # small open-weight Qwen3.8
     # --- Google via Vertex AI (phase 2)
     "google/gemini-4-argon",          # Google flagship (Gemini 4)
     "google/gemini-4-hydrogen",       # smallest Gemini 4

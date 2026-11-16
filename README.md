@@ -67,11 +67,10 @@ Pro Anbieter das beste und das kleinste aktuelle Modell:
 
 | Phase | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
 |---|---|---|---|
-| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ~$34 |
+| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4, Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$95 |
 | 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ~$104 |
 | 3a | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ~$93 |
 | 3b | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ~$120 bzw. ~$26 |
-| 4 *(optional)* | Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$50 |
 
 **Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
 Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
@@ -84,7 +83,7 @@ innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ~$45): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
 
-**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50.
+**Selbst bezahlt insgesamt: ~$100–120** (nur Phase 1, mit Puffer).
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---
@@ -121,11 +120,11 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 | 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
 | 21.–23.11. | Phase 1 (OpenRouter) und Phase 2 (Gemini) |
 | 24.–26.11. | Phase 3b (GPT) · erste Ergebnisse für das **Update am 26.11.** |
-| 26.–29.11. | Gemini-Effort-Test · optional Qwen · Codebuch und Bewertungsskript |
+| 26.–29.11. | Gemini-Effort-Test · Codebuch und Bewertungsskript |
 | 30.11.–6.12. | Bewertung, Prüfung von Hand, Analyse, Grafiken |
 | 7.–10.12. | Präsentation (5–10 Min) vorbereiten und üben |
 
-Offene Entscheidungen (GPT-Option, Qwen): [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
+Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
 
 ---
 
