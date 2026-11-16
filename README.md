@@ -83,9 +83,8 @@ Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
 innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ~$45): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
-- *optional:* DeepSeek Flash + Mistral Small über OpenRouter (~$20 selbst)
 
-**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50, + Effort-Test OpenRouter ~$20.
+**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50.
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---
