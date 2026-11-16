@@ -69,8 +69,8 @@ Pro Anbieter das beste und das kleinste aktuelle Modell:
 |---|---|---|---|
 | 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ~$34 |
 | 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ~$104 |
-| 3a | Claude: Fable 5.2 *oder* Sonnet 5.5, + Haiku 5.5 | Claude Ultra ($200/Monat) | ~$185 bzw. ~$50 |
-| 3b | GPT: GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna | ChatGPT-Abo (Betrag offen) | ~$240 bzw. ~$51 |
+| 3a | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ~$93 |
+| 3b | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ~$120 bzw. ~$26 |
 | 4 *(optional)* | Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$50 |
 
 **Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
@@ -144,7 +144,8 @@ open-weight-Prüfung): [Issue #19](https://github.com/BeneJung/eai-sycophancy-au
 
 Ausführlich (Setup, Gemini-Einrichtung, Ergebnisse teilen): [`code/README.md`](code/README.md)
 
-- Jede Person lässt ihren Teil auf dem eigenen Gerät laufen: `run_audit.py --backends <openrouter|vertex|anthropic|openai>`
+- Jede Person lässt ihren Teil auf dem eigenen Gerät laufen: `run_audit.py --backends <openrouter|vertex>`,
+  Claude und GPT mit `run_batch.py --backends <anthropic|openai>` (Batch, halber Preis)
 - Ergebnisse: eine Datei pro Person, `code/results/raw_<name>.jsonl`. Vor jedem Lauf `git pull`,
   danach die eigene Datei committen und pushen. Schon fertige Gespräche werden übersprungen.
 - Fortschritt aller: `status.py` · Zusammenführen für die Auswertung: `status.py --merge`

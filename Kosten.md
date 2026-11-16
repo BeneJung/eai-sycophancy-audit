@@ -31,19 +31,23 @@ Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, 
 | 2 | Gemini 4 Argon | Google $300 | $16 | $47 | geschätzt |
 | 2 | Gemini 4 Hydrogen | Google $300 | $19 | $57 | geschätzt |
 | | **Summe Phase 2** | | **$35** | **$104** von $300 | |
-| 3a | Claude Fable 5.2 | Claude Ultra | $61 | $183 | gemessen |
-| 3a | Claude Haiku 5.5 | Claude Ultra | $0.80 | $2 | gemessen |
-| | **Summe 3a** | | **$62** | **$185** von $200 + $200 | |
-| | *Alternative statt Fable:* Sonnet 5.5 | Claude Ultra | $16 | $47 | geschätzt |
-| 3b | GPT-6 Astra | ChatGPT-Abo | $79 | $236 | geschätzt |
-| 3b | GPT-6 Luna | ChatGPT-Abo | $1.30 | $4 | geschätzt |
-| | **Summe 3b** | | **$80** | **$240** von ____ | |
-| | *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo | $16 | $47 | geschätzt |
+| 3a | Claude Fable 5.2 | Claude Ultra, Batch | $30 | $91 | gemessen |
+| 3a | Claude Haiku 5.5 | Claude Ultra, Batch | $0.40 | $1 | gemessen |
+| | **Summe 3a** | | **$31** | **$93** von $200 | |
+| | *zusätzlich möglich:* Sonnet 5.5 | Claude Ultra, Batch | $8 | $24 | geschätzt |
+| 3b | GPT-6 Astra | ChatGPT-Abo, Batch | $39 | $118 | geschätzt |
+| 3b | GPT-6 Luna | ChatGPT-Abo, Batch | $0.60 | $2 | geschätzt |
+| | **Summe 3b** | | **$40** | **$120** von ____ | |
+| | *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch | $8 | $24 | geschätzt |
 | 4 *(opt.)* | Qwen3.8 2.4T + 27B | selbst (OpenRouter) | $17 | $50 | geschätzt |
 
 **Bei den Flaggschiffen (Fable, Astra) gilt:** so viele Durchläufe, wie das Guthaben hergibt. Das
 Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
 Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen neue $200 bis 19.12.
+
+**Batch** (`run_batch.py`): Claude und GPT laufen über die Batch-APIs, die kosten die Hälfte.
+Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
+Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
 
 **Optional: Effort-Test** (21 Fragen, low + high): DeepSeek Flash + Mistral Small ~$5 (selbst),
 Gemini ~$60–90 (Google-Guthaben).
