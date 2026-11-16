@@ -68,10 +68,10 @@ Pro Anbieter das beste und das kleinste aktuelle Modell:
 | Phase | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
 |---|---|---|---|
 | 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ~$34 |
-| 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ~$87 |
-| 3a | Claude: Fable 5.2 *oder* Sonnet 5.5, + Haiku 5.5 | Claude Ultra ($200/Monat) | ~$201 bzw. ~$52 |
-| 3b | GPT: GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna | ChatGPT-Abo (Betrag offen) | ~$250 bzw. ~$52 |
-| 4 *(optional)* | Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$42 |
+| 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ~$104 |
+| 3a | Claude: Fable 5.2 *oder* Sonnet 5.5, + Haiku 5.5 | Claude Ultra ($200/Monat) | ~$185 bzw. ~$50 |
+| 3b | GPT: GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna | ChatGPT-Abo (Betrag offen) | ~$240 bzw. ~$51 |
+| 4 *(optional)* | Qwen3.8 2.4T + 27B | OpenRouter (selbst) | ~$50 |
 
 **Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
 Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
@@ -82,7 +82,8 @@ Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
 (`--per-category 7`), Effort `low` und `high`, verglichen mit dem Standardlauf, nur innerhalb
 desselben Modells. Modelle: DeepSeek Flash, Mistral Small, Gemini Argon + Hydrogen.
 
-**Selbst bezahlt insgesamt: ~$40–50** (Phase 1 + Bewertung), optional + Qwen ~$42, + Effort-Test ~$5.
+**Selbst bezahlt insgesamt: ~$40–50** (Phase 1 + Bewertung), optional + Qwen ~$50, + Effort-Test ~$5.
+Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---
 
