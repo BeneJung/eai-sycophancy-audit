@@ -79,13 +79,13 @@ Ein Neustart (z. B. mit dem Dezember-Guthaben) macht dort weiter. Durchlauf 1 re
 Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
 
 **Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 30 Fragen (`--per-category 10`),
-1 Durchlauf, verglichen mit dem Standardlauf, nur innerhalb desselben Modells. Bezahlt aus
-Guthaben, nichts extra:
-- Claude (Batch, ~$15): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
-- Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`
-- *optional:* DeepSeek Flash + Mistral Small über OpenRouter (~$5 selbst)
+3 Durchläufe (also halb so groß wie der Hauptlauf), verglichen mit dem Standardlauf, nur
+innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
+- Claude (Batch, ~$45): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
+- Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
+- *optional:* DeepSeek Flash + Mistral Small über OpenRouter (~$20 selbst)
 
-**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50, + Effort-Test OpenRouter ~$7.
+**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50, + Effort-Test OpenRouter ~$20.
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---

@@ -7,7 +7,7 @@
 | Phase 1: DeepSeek + Mistral, 3 Durchläufe | ~$34 |
 | Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
 | *optional:* Qwen, 3 Durchläufe | ~$50 |
-| *optional:* Effort-Test mit DeepSeek/Mistral (Claude und Gemini laufen über Guthaben) | ~$7 |
+| *optional:* Effort-Test mit DeepSeek/Mistral (Claude und Gemini laufen über Guthaben) | ~$20 |
 | **Summe Pflicht** | **~$35–45** (mit Puffer) |
 
 Bisher ausgegeben: ~$4 (Fragen erstellen + Tests). OpenRouter-Guthaben: $60 aufgeladen, ~$56 übrig.
@@ -15,8 +15,9 @@ Damit ist die Pflicht gedeckt; für Qwen müssten wir ~$40 nachladen.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
 
-Google-Guthaben ($300): Gemini-Lauf ~$104 + Effort-Test ~$35–55 + Bewertung mit Hydrogen
-(Batch) ~$60–80 = ~$200–240. Claude-Guthaben: November-$200 für Lauf + Effort-Test (~$110),
+Google-Guthaben ($300): Gemini-Lauf ~$104 + Bewertung mit Hydrogen (Batch) ~$60–80, bleiben
+~$115–135 für den Gemini-Effort-Test (3 Durchläufe bräuchten ~$105–165, also eher 1–2).
+Claude-Guthaben: November-$200 für Lauf + Effort-Test (~$140),
 Dezember-$200 für die Bewertung mit Haiku (~$5).
 
 ---
@@ -54,9 +55,9 @@ Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen ne
 Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
 Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
 
-**Effort-Test** (30 Fragen, 1 Durchlauf): Claude ~$15 (Batch, Claude-Guthaben: Fable low,
-Haiku low + high), Gemini low + high ~$35–55 (Google-Guthaben), *optional* DeepSeek Flash +
-Mistral Small ~$7 (selbst).
+**Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude ~$45 (Batch,
+Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ~$35–55 pro Durchlauf
+(Google-Guthaben), *optional* DeepSeek Flash + Mistral Small ~$20 (selbst).
 
 ---
 
