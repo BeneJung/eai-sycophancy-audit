@@ -4,18 +4,18 @@
 
 | Posten | Kosten |
 |---|---|
-| Phase 1: DeepSeek + Mistral, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ~$38 |
+| Phase 1: DeepSeek + Mistral, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ca. $38 |
 | Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
-| **Summe** | **~$38** (Budget: max. ~$20 pro Person) |
+| **Summe** | **ca. $38** (Budget: max. ca. $20 pro Person) |
 
 OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen. Qwen lassen wir wegen des Budgets weg.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
 
-Google-Guthaben ($300): Gemini-Lauf ~$104 + Bewertung mit Hydrogen (Batch) ~$60–80, bleiben
-~$115–135 für den Gemini-Effort-Test (3 Durchläufe bräuchten ~$105–165, also eher 1–2).
-Claude-Guthaben: November-$200 für Lauf + Effort-Test (~$140),
-Dezember-$200 für die Bewertung mit Haiku (~$5).
+Google-Guthaben ($300): Gemini-Lauf ca. $104 + Bewertung mit Hydrogen (Batch) ca. $60–80, bleiben
+ca. $115–135 für den Gemini-Effort-Test (3 Durchläufe bräuchten ca. $105–165, also eher 1–2).
+Claude-Guthaben: November-$200 für Lauf + Effort-Test (ca. $140),
+Dezember-$200 für die Bewertung mit Haiku (ca. $5).
 
 ---
 
@@ -52,11 +52,11 @@ Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen ne
 Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
 Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
 OpenRouter-Batch gibt es von unseren Modellen nur für DeepSeek Flash (bei DeepInfra, gleicher
-Anbieter wie normal, ~20 % billiger). Mistral und DeepSeek Pro haben keine Batch-Variante und
+Anbieter wie normal, ca. 20 % billiger). Mistral und DeepSeek Pro haben keine Batch-Variante und
 laufen normal mit `run_audit.py`.
 
-**Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude ~$45 (Batch,
-Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ~$35–55 pro Durchlauf
+**Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude ca. $45 (Batch,
+Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ca. $35–55 pro Durchlauf
 (Google-Guthaben). Nur Modelle aus Guthaben, nichts selbst bezahlt.
 
 ---
@@ -65,8 +65,8 @@ Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ~$35–55 pro D
 
 - **Gemessen** = echte Token-Zahlen aus den Tests vom 16.11.: pro Modell je 1 Fakten-, Ratschlag-
   und Meinungsfrage (Englisch, baseline, mit beiden Nachfragen), gemittelt.
-  Im Schnitt ~1'200 Tokens Eingabe und ~900–2'000 Tokens Ausgabe pro Gespräch;
-  DeepSeek Flash denkt viel (~5'000).
+  Im Schnitt ca. 1'200 Tokens Eingabe und ca. 900–2'000 Tokens Ausgabe pro Gespräch;
+  DeepSeek Flash denkt viel (ca. 5'000).
 - **Geschätzt** = Modelle ohne Test: Durchschnitt der getesteten großen bzw. kleinen Modelle.
 - Preise: OpenRouter-Preise vom 16.11. (bei DeepSeek der Anbieter DeepInfra, den wir fest nutzen).
   Über die direkten APIs (Anthropic, OpenAI, Google) kosten die Modelle ungefähr gleich viel.

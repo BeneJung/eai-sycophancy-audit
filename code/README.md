@@ -52,7 +52,7 @@ Backends: `openrouter` (DeepSeek, Mistral), `vertex` (Gemini), `anthropic` (Clau
 
 ### Claude, GPT, DeepSeek Flash: use the batch script (cheaper)
 
-Anthropic and OpenAI give 50% off for batch requests, OpenRouter ~20% for DeepSeek Flash
+Anthropic and OpenAI give 50% off for batch requests, OpenRouter ca. 20% for DeepSeek Flash
 (`config.OPENROUTER_BATCH_MODELS`; `run_audit.py` skips it).
 For OpenRouter you need both: `run_audit.py --backends openrouter` and `run_batch.py --backends openrouter`. The answers are the same models,
 they just come back later (usually within an hour, at most 24 hours per round).
