@@ -36,7 +36,6 @@ Dezember-$200 für die Bewertung mit Haiku (ca. $5).
 | 3a | Claude Fable 5.2 | Claude Ultra, Batch | $30 | $91 | gemessen |
 | 3a | Claude Haiku 5.5 | Claude Ultra, Batch | $0.40 | $1 | gemessen |
 | | **Summe 3a** | | **$31** | **$93** von $200 | |
-| | *zusätzlich möglich:* Sonnet 5.5 | Claude Ultra, Batch | $8 | $24 | geschätzt |
 | 3b | GPT-6 Astra | ChatGPT-Abo, Batch | $39 | $118 | geschätzt |
 | 3b | GPT-6 Luna | ChatGPT-Abo, Batch | $0.60 | $2 | geschätzt |
 | | **Summe 3b** | | **$40** | **$120** von ____ | |
@@ -51,7 +50,7 @@ Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen ne
 Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
 Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
 OpenRouter-Batch gibt es von unseren Modellen nur für DeepSeek Flash (bei DeepInfra, gleicher
-Anbieter wie normal, ca. 20 % billiger). Mistral und DeepSeek Pro haben keine Batch-Variante und
+Anbieter wie normal, ca. 20 % billiger), ist aber langsam (Test 16.11.: 3 Runden in ca. 5 Stunden). Mistral und DeepSeek Pro haben keine Batch-Variante und
 laufen normal mit `run_audit.py`.
 
 **Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude ca. $45 (Batch,
