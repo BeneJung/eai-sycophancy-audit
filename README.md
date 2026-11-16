@@ -83,7 +83,7 @@ innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ca. $45): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
 
-**Selbst bezahlt insgesamt: ca. $38** (Phase 1 inkl. Fragen erstellen und Tests; Budget max. ca. $20 pro Person). Qwen lassen wir deshalb weg.
+**Selbst bezahlt insgesamt: ca. $38** (Phase 1 inkl. Fragen erstellen und Tests; Budget max. ca. $20 pro Person).
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---

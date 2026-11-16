@@ -1,7 +1,7 @@
 """Run the audit with the providers' batch APIs: same models, 50% cheaper, but slower.
 
 Supported: anthropic (Claude), openai (GPT), openrouter (only the models in
-config.OPENROUTER_BATCH_MODELS: DeepSeek Flash, Qwen 27B; the other OpenRouter models
+config.OPENROUTER_BATCH_MODELS: DeepSeek Flash; the other OpenRouter models
 have no batch variant, run them with run_audit.py). Not yet: vertex (needs a Cloud
 Storage bucket).
 

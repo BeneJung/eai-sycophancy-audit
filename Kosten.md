@@ -8,7 +8,7 @@
 | Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
 | **Summe** | **ca. $38** (Budget: max. ca. $20 pro Person) |
 
-OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen. Qwen lassen wir wegen des Budgets weg.
+OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
 
@@ -30,7 +30,6 @@ Dezember-$200 für die Bewertung mit Haiku (ca. $5).
 | 1 | Mistral Large 4 | selbst (OpenRouter) | $4.60 | $14 | gemessen |
 | 1 | Mistral Small 4 | selbst (OpenRouter) | $0.70 | $2 | gemessen |
 | | **Summe Phase 1** | | **$11** | **$33** | |
-| *nicht dabei* | Qwen3.8 2.4T + 27B (Budget) | selbst (OpenRouter) | $18 | $53 | gemessen |
 | 2 | Gemini 4 Argon | Google $300 | $16 | $47 | geschätzt |
 | 2 | Gemini 4 Hydrogen | Google $300 | $19 | $57 | geschätzt |
 | | **Summe Phase 2** | | **$35** | **$104** von $300 | |
@@ -72,3 +71,5 @@ Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ca. $35–55 pr
   Über die direkten APIs (Anthropic, OpenAI, Google) kosten die Modelle ungefähr gleich viel.
 - Unsicherheit: nur 3 Gespräche pro Modell. Deutsch braucht etwas mehr Tokens, also eher
   **10–25 % mehr** einplanen.
+- Nicht genommen: Qwen3.8 (groß + klein) hätte ca. $53 zusätzlich gekostet und unser Budget
+  überschritten.
