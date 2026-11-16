@@ -85,7 +85,7 @@ Guthaben, nichts extra:
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`
 - *optional:* DeepSeek Flash + Mistral Small über OpenRouter (~$5 selbst)
 
-**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50, + Effort-Test OpenRouter ~$5.
+**Selbst bezahlt insgesamt: ~$35–45** (nur Phase 1, mit Puffer), optional + Qwen ~$50, + Effort-Test OpenRouter ~$7.
 Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
 
 ---
