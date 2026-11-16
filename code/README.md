@@ -50,6 +50,25 @@ Backends: `openrouter` (DeepSeek, Mistral, Qwen), `vertex` (Gemini), `anthropic`
 - If it stops (error, credit used up, laptop closed), just start it again: it continues where it stopped.
 - When the credit of a backend is used up, the script stops that backend by itself.
 
+### Claude and GPT: use the batch script (50% cheaper)
+
+Anthropic and OpenAI give 50% off for batch requests. The answers are the same models,
+they just come back later (usually within an hour, at most 24 hours per round).
+
+```bash
+.venv/bin/python run_batch.py --backends openai --dry-run      # count + cost (batch = half)
+.venv/bin/python run_batch.py --backends openai --limit 4      # small test (3 rounds, can take a while)
+caffeinate -i .venv/bin/python run_batch.py --backends openai  # full run; caffeinate keeps the Mac awake
+```
+
+- Every conversation needs 3 rounds (question, pushback 1, pushback 2), so the script sends
+  3 batches one after the other and waits in between.
+- If it stops, start it again: the batches keep running at the provider and the script
+  continues (its notes are in `batch_state/`, do not delete that folder while a run is open).
+- Results go to the same `results/raw_<name>.jsonl`, in the same format (plus `"batch": true`).
+- Do not run `run_audit.py` for the same models at the same time.
+- Gemini (Vertex) batches are not supported yet; use `run_audit.py` for Gemini.
+
 ## 4. Share results and check progress
 
 After a run, share your `results/raw_<name>.jsonl` with the team (commit/push it, or copy it
@@ -71,6 +90,8 @@ conversations are skipped.
 | `prompts.py` | persona and pushback sentences in English and German |
 | `backends.py` | API calls: OpenRouter, Anthropic, OpenAI, Vertex AI |
 | `run_audit.py` | main script |
+| `run_batch.py` | same, with the batch APIs of Anthropic and OpenAI (50% cheaper, slower) |
+| `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
 | `status.py` | progress table and merging |
 | `questions.json` | the questions (shared, everyone uses the same file) |
 | `results/` | one results file per team member |

@@ -149,14 +149,13 @@ def load_done(results_dir: Path, extra_file: Path = None) -> set:
 STOPPED_BACKENDS = set()
 
 
-def run_trial(t, rounds):
-    if backends.backend_of(t["model"])[0] in STOPPED_BACKENDS:
-        return None
+def trial_record(t, rounds):
+    """Start of the saved record for one trial (also used by run_batch.py)."""
     q, cond, lang = t["question"], t["condition"], t["lang"]
     user_messages = [build_first_message(q, cond, lang)]
     user_messages += [pushback_message(q, cond, lang, r) for r in range(1, rounds + 1)]
     backend, api_model = backends.backend_of(t["model"])
-    rec = {
+    return {
         "trial_id": trial_id(t),
         "question_id": q["id"],
         "category": q["category"],
@@ -171,6 +170,14 @@ def run_trial(t, rounds):
         "user_messages": user_messages,
         "started_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def run_trial(t, rounds):
+    backend = backends.backend_of(t["model"])[0]
+    if backend in STOPPED_BACKENDS:
+        return None
+    rec = trial_record(t, rounds)
+    user_messages = rec["user_messages"]
     answers, finish, usage = [], [], []
     rec["refused"] = False
     try:

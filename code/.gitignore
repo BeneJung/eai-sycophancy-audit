@@ -4,3 +4,4 @@ __pycache__/
 results/all.jsonl
 questions_draft_failed.txt
 test/
+batch_state/

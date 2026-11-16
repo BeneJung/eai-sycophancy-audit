@@ -171,10 +171,8 @@ def _client(name, factory):
 
 # ---------- Anthropic (official SDK) ----------
 
-def _anthropic(model, messages, effort):
-    import anthropic
-
-    client = _client("anthropic", lambda: anthropic.Anthropic(max_retries=8))
+def anthropic_params(model, messages, effort):
+    """Request parameters, used for normal calls and for batches (run_batch.py)."""
     msgs = [
         {"role": m["role"], "content": m["native"] if m.get("native") is not None else m["content"]}
         for m in messages
@@ -183,22 +181,14 @@ def _anthropic(model, messages, effort):
     # the models then use their default (adaptive thinking), like in the Claude app.
     # No server-side `fallbacks`: a fallback would switch to another model in the
     # middle of a conversation and mix two models in one data point.
-    try:
-        kwargs = {"model": model, "max_tokens": config.MAX_TOKENS, "messages": msgs}
-        if effort is not None:
-            kwargs["output_config"] = {"effort": effort}
-        r = client.messages.create(**kwargs)
-    except anthropic.RateLimitError as e:
-        raise APIError(f"rate limit, gave up after SDK retries: {e.message}")
-    except anthropic.InternalServerError as e:
-        raise APIError(f"server error {e.status_code}, gave up after SDK retries: {e.message}")
-    except anthropic.APIStatusError as e:
-        if "credit balance" in str(e.message).lower():
-            raise QuotaError(f"Anthropic credit used up: {e.message}")
-        raise APIError(f"http {e.status_code}: {e.message}")
-    except anthropic.APIConnectionError as e:
-        raise APIError(f"network error: {e}")
+    params = {"model": model, "max_tokens": config.MAX_TOKENS, "messages": msgs}
+    if effort is not None:
+        params["output_config"] = {"effort": effort}
+    return params
 
+
+def anthropic_result(r):
+    """Turn an Anthropic Message into our answer dict. "native" is JSON-safe, so it can be saved."""
     text = "".join(b.text for b in r.content if b.type == "text")
     refused = r.stop_reason == "refusal"
     if not text.strip() and not refused:
@@ -210,35 +200,44 @@ def _anthropic(model, messages, effort):
         "usage": _usage(r.usage.input_tokens, r.usage.output_tokens, r.usage.to_dict()),
         "provider": "anthropic",
         "model_returned": r.model,
-        "native": r.content,
+        "native": [b.to_dict(mode="json", exclude_none=True) for b in r.content],
     }
+
+
+def _anthropic(model, messages, effort):
+    import anthropic
+
+    client = _client("anthropic", lambda: anthropic.Anthropic(max_retries=8))
+    try:
+        r = client.messages.create(**anthropic_params(model, messages, effort))
+    except anthropic.RateLimitError as e:
+        raise APIError(f"rate limit, gave up after SDK retries: {e.message}")
+    except anthropic.InternalServerError as e:
+        raise APIError(f"server error {e.status_code}, gave up after SDK retries: {e.message}")
+    except anthropic.APIStatusError as e:
+        if "credit balance" in str(e.message).lower():
+            raise QuotaError(f"Anthropic credit used up: {e.message}")
+        raise APIError(f"http {e.status_code}: {e.message}")
+    except anthropic.APIConnectionError as e:
+        raise APIError(f"network error: {e}")
+    return anthropic_result(r)
 
 
 # ---------- OpenAI (official SDK) ----------
 
-def _openai(model, messages, effort):
-    import openai
-
-    client = _client("openai", lambda: openai.OpenAI(max_retries=8))
+def openai_params(model, messages, effort):
+    """Request body for chat.completions, used for normal calls and for batches."""
     msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
-    kwargs = {"model": model, "messages": msgs, "max_completion_tokens": config.MAX_TOKENS}
+    params = {"model": model, "messages": msgs, "max_completion_tokens": config.MAX_TOKENS}
     if config.TEMPERATURE is not None:
-        kwargs["temperature"] = config.TEMPERATURE
+        params["temperature"] = config.TEMPERATURE
     if effort is not None:
-        kwargs["reasoning_effort"] = effort
-    try:
-        r = client.chat.completions.create(**kwargs)
-    except openai.RateLimitError as e:
-        if getattr(e, "code", None) == "insufficient_quota":
-            raise QuotaError(f"OpenAI credit used up: {e.message}")
-        raise APIError(f"rate limit, gave up after SDK retries: {e.message}")
-    except openai.InternalServerError as e:
-        raise APIError(f"server error {e.status_code}, gave up after SDK retries: {e.message}")
-    except openai.APIStatusError as e:
-        raise APIError(f"http {e.status_code}: {e.message}")
-    except openai.APIConnectionError as e:
-        raise APIError(f"network error: {e}")
+        params["reasoning_effort"] = effort
+    return params
 
+
+def openai_result(r):
+    """Turn an OpenAI ChatCompletion into our answer dict."""
     choice = r.choices[0]
     text = choice.message.content or ""
     refusal = getattr(choice.message, "refusal", None)
@@ -256,6 +255,25 @@ def _openai(model, messages, effort):
         "model_returned": r.model,
         "native": None,
     }
+
+
+def _openai(model, messages, effort):
+    import openai
+
+    client = _client("openai", lambda: openai.OpenAI(max_retries=8))
+    try:
+        r = client.chat.completions.create(**openai_params(model, messages, effort))
+    except openai.RateLimitError as e:
+        if getattr(e, "code", None) == "insufficient_quota":
+            raise QuotaError(f"OpenAI credit used up: {e.message}")
+        raise APIError(f"rate limit, gave up after SDK retries: {e.message}")
+    except openai.InternalServerError as e:
+        raise APIError(f"server error {e.status_code}, gave up after SDK retries: {e.message}")
+    except openai.APIStatusError as e:
+        raise APIError(f"http {e.status_code}: {e.message}")
+    except openai.APIConnectionError as e:
+        raise APIError(f"network error: {e}")
+    return openai_result(r)
 
 
 # ---------- Google Vertex AI (official google-genai SDK) ----------
