@@ -117,16 +117,15 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 
 | Wann | Was |
 |---|---|
-| **bis 17.11.** | **60 Fragen fertig** · Technik-Test Claude · **Claude-Lauf starten** (erstes Anthropic-Guthaben verfällt am 19.11., 00:00 UTC) |
+| **bis 18.11.** | **60 Fragen fertig** · ✓ Technik-Test Claude + OpenRouter · **Claude-Lauf + Claude-Effort-Test (Batch)** (Guthaben verfällt am 19.11., 00:00 UTC) |
 | 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
 | 21.–23.11. | Phase 1 (OpenRouter) und Phase 2 (Gemini) |
-| 24.–26.11. | Phase 3 (Claude, GPT) · erste Ergebnisse für das **Update am 26.11.** |
-| 26.–29.11. | Optional: Qwen, Effort-Test · Codebuch und Bewertungsskript |
+| 24.–26.11. | Phase 3b (GPT) · erste Ergebnisse für das **Update am 26.11.** |
+| 26.–29.11. | Gemini-Effort-Test · optional Qwen · Codebuch und Bewertungsskript |
 | 30.11.–6.12. | Bewertung, Prüfung von Hand, Analyse, Grafiken |
 | 7.–10.12. | Präsentation (5–10 Min) vorbereiten und üben |
 
-Offene Entscheidungen (Claude- und GPT-Option, Qwen, Effort-Test, Bewertungsmodelle,
-open-weight-Prüfung): [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
+Offene Entscheidungen (GPT-Option, Qwen): [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
 
 ---
 
