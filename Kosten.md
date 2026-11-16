@@ -7,7 +7,7 @@
 | Phase 1: DeepSeek + Mistral, 3 Durchläufe | ~$34 |
 | Bewertung (2 LLM-Bewerter, der Google-Teil aus dem Google-Guthaben) | ~$5–15 |
 | *optional:* Qwen, 3 Durchläufe | ~$50 |
-| *optional:* Effort-Test (nur der OpenRouter-Teil) | ~$5 |
+| *optional:* Effort-Test mit DeepSeek/Mistral (Claude und Gemini laufen über Guthaben) | ~$5 |
 | **Summe Pflicht** | **~$40–50** |
 
 Bisher ausgegeben: ~$4 (Fragen erstellen + Tests). OpenRouter-Guthaben: $60 aufgeladen, ~$56 übrig.
@@ -50,8 +50,9 @@ Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen ne
 Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
 Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
 
-**Optional: Effort-Test** (21 Fragen, low + high): DeepSeek Flash + Mistral Small ~$5 (selbst),
-Gemini ~$60–90 (Google-Guthaben).
+**Effort-Test** (21 Fragen, 1 Durchlauf): Claude ~$10 (Batch, Claude-Guthaben: Fable low,
+Haiku low + high), Gemini low + high ~$25–40 (Google-Guthaben), *optional* DeepSeek Flash +
+Mistral Small ~$5 (selbst).
 
 ---
 
