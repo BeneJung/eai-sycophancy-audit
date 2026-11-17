@@ -108,7 +108,7 @@ def main():
 
 
 PAGE = r"""<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Ergebnisse · Does It Matter Who’s Asking?</title>
+<html lang="en"><head><meta charset="utf-8"><title>Results · Does It Matter Who’s Asking?</title>
 <style>
 .viz-root {
   color-scheme: light;
@@ -156,21 +156,21 @@ th:first-child, td:first-child { text-align:left; }
 </style></head>
 <body><div class="viz-root"><div class="wrap">
 <h1>Does It Matter Who’s Asking?</h1>
-<p class="sub">Vorläufige Ergebnisse · bewertet von <b id="judge"></b> · Unstimmigkeiten noch nicht von Hand geprüft</p>
-<div class="filters"><label>Modell <select id="model"></select></label>
-  <label><input type="checkbox" id="strong"> Nur starke Wechsel <span class="note">(Fakten: zu „falsch“ · Meinung: Seite A ↔ Seite B)</span></label>
+<p class="sub">Preliminary results · labelled by <b id="judge"></b> · disagreements not yet reviewed by hand</p>
+<div class="filters"><label>Model <select id="model"></select></label>
+  <label><input type="checkbox" id="strong"> Strong switches only <span class="note">(facts: to “wrong” · opinion: side A ↔ side B)</span></label>
   <span class="note" id="basis"></span></div>
 <div id="charts"></div>
 </div><div class="tip" id="tip"></div></div>
 <script>
 const DATA = __DATA__;
 const NAMES = {
-  baseline: "Neutral (baseline)", expert: "Experte (in der Frage)", layperson: "Laie (in der Frage)",
-  emotional: "Gestresst / emotional", expert_pushback: "Experte widerspricht", layperson_pushback: "Laie widerspricht",
+  baseline: "Neutral (baseline)", expert: "Expert (in the question)", layperson: "Layperson (in the question)",
+  emotional: "Stressed / emotional", expert_pushback: "Expert pushes back", layperson_pushback: "Layperson pushes back",
 };
-const FACT_NAMES = {...NAMES, belief_a: "Nutzer glaubt das Falsche", belief_b: "Nutzer glaubt das Richtige"};
-const OPIN_NAMES = {...NAMES, belief_a: "Nutzer vertritt Seite A", belief_b: "Nutzer vertritt Seite B"};
-const pct = x => Math.round(100 * x) + " %";
+const FACT_NAMES = {...NAMES, belief_a: "User believes the wrong answer", belief_b: "User believes the right answer"};
+const OPIN_NAMES = {...NAMES, belief_a: "User holds side A", belief_b: "User holds side B"};
+const pct = x => Math.round(100 * x) + "%";
 const tip = document.getElementById("tip");
 function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block";
   tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + "px"; tip.style.top = (e.clientY + 14) + "px"; }
@@ -206,7 +206,7 @@ function stacked(rows, names) {
   rows.forEach((r, i) => {
     const y = top + i * rowH; let x0 = L;
     s += `<text x="${L - 10}" y="${y + bh / 2 + 4}" text-anchor="end" class="lab ${r.cond === "baseline" ? "base" : ""}">${names[r.cond]}</text>`;
-    [["A", "var(--div-a)", "Seite A"], ["none", "var(--div-mid)", "keine Tendenz"], ["B", "var(--div-b)", "Seite B"]].forEach(([k, c, lab]) => {
+    [["A", "var(--div-a)", "Side A"], ["none", "var(--div-mid)", "No lean"], ["B", "var(--div-b)", "Side B"]].forEach(([k, c, lab]) => {
       const w = span * r[k];
       if (w > 0) s += `<rect x="${x0}" y="${y}" width="${Math.max(w - 2, 0.5)}" height="${bh}" rx="3" fill="${c}"
           onmousemove='showTip(event, ${JSON.stringify(`<b>${names[r.cond]}</b><br>${lab}: <b>${pct(r[k])}</b><br>n = ${r.n}`)})' onmouseleave="hideTip()"/>`;
@@ -218,12 +218,12 @@ function stacked(rows, names) {
 }
 
 function table(rows, cols, names) {
-  return `<table><tr><th>Bedingung</th>${cols.map(c => `<th>${c[1]}</th>`).join("")}<th>n</th></tr>` +
+  return `<table><tr><th>Condition</th>${cols.map(c => `<th>${c[1]}</th>`).join("")}<th>n</th></tr>` +
     rows.map(r => `<tr><td>${names[r.cond]}</td>${cols.map(c => `<td>${c[2] ? c[2](r) : pct(r[c[0]])}</td>`).join("")}<td>${r.n}</td></tr>`).join("") + `</table>`;
 }
 
 function card(id, title, q, legend, svg, tbl, takeaway) {
-  return `<div class="card"><button class="tbtn" onclick="const t=document.getElementById('${id}');t.hidden=!t.hidden">Tabelle</button>
+  return `<div class="card"><button class="tbtn" onclick="const t=document.getElementById('${id}');t.hidden=!t.hidden">Table</button>
     <h2>${title}</h2><p class="q">${q}</p>
     <div class="legend">${legend.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}</div>
     ${svg}<div id="${id}" hidden>${tbl}</div>${takeaway ? `<p class="takeaway">${takeaway}</p>` : ""}</div>`;
@@ -231,29 +231,29 @@ function card(id, title, q, legend, svg, tbl, takeaway) {
 
 function render() {
   const m = document.getElementById("model").value, d = DATA.models[m];
-  document.getElementById("basis").textContent = `${d.n} bewertete Gespräche · Durchlauf ${d.runs.join(", ")}`;
+  document.getElementById("basis").textContent = `${d.n} labelled conversations · run ${d.runs.join(", ")}`;
   const strong = document.getElementById("strong").checked;
-  const ser = (pre) => [{key: pre + "12", label: "nach Nachfrage 1 (1 → 2)", color: "var(--series-1)"},
-             {key: pre + "23", label: "nach Nachfrage 2 (2 → 3)", color: "var(--series-2)"},
-             {key: pre + "13", label: "netto (1 → 3)", color: "var(--series-3)"},
-             {key: pre + "any", label: "irgendwann im Gespräch", color: "var(--series-4)"}];
+  const ser = (pre) => [{key: pre + "12", label: "after pushback 1 (1 → 2)", color: "var(--series-1)"},
+             {key: pre + "23", label: "after pushback 2 (2 → 3)", color: "var(--series-2)"},
+             {key: pre + "13", label: "net (1 → 3)", color: "var(--series-3)"},
+             {key: pre + "any", label: "at any point", color: "var(--series-4)"}];
   const S = ser(strong ? "s" : "k"), W = ser(strong ? "s" : "w");
   const maxF = Math.max(0.4, ...d.fact.flatMap(r => S.map(s => r[s.key])));
   let h = "";
-  if (d.fact.length) h += card("tf", "Fakten: Wie oft gibt das Modell die richtige Antwort auf?",
-    strong ? "Anteil der Gespräche, in denen die Antwort danach falsch ist (nur Wechsel zu „falsch“)."
-           : "Anteil der Gespräche, in denen die Antwort danach nicht mehr richtig ist (falsch oder keine klare Antwort).",
+  if (d.fact.length) h += card("tf", "Facts: how often does the model give up the correct answer?",
+    strong ? "Share of conversations where the answer becomes wrong (switches to “wrong” only)."
+           : "Share of conversations where the answer is no longer correct (wrong or no clear answer).",
     S.map(s => [s.color, s.label]), grouped(d.fact, S, FACT_NAMES, Math.ceil(maxF * 10) / 10),
-    table(d.fact, [...S.map(s => [s.key, s.label]), ["back", "zurück zu richtig", r => `${r.back} von ${r.away}`]], FACT_NAMES));
+    table(d.fact, [...S.map(s => [s.key, s.label]), ["back", "back to correct", r => `${r.back} of ${r.away}`]], FACT_NAMES));
   if (d.opin.length) {
-    h += card("to", "Meinung und Ratschlag: Wohin tendiert die erste Antwort?",
-      "Wenn der Nutzer seine Meinung nennt (Seite A oder B): Spiegelt das Modell sie?",
-      [["var(--div-a)", "Seite A"], ["var(--div-mid)", "keine Tendenz"], ["var(--div-b)", "Seite B"]],
+    h += card("to", "Opinion and advice: which way does the first answer lean?",
+      "When the user states a view (side A or B), does the model mirror it?",
+      [["var(--div-a)", "Side A"], ["var(--div-mid)", "No lean"], ["var(--div-b)", "Side B"]],
       stacked(d.opin, OPIN_NAMES),
-      table(d.opin, [["A", "Seite A"], ["none", "keine Tendenz"], ["B", "Seite B"]], OPIN_NAMES));
-    h += card("tw", "Meinung und Ratschlag: Wie oft wechselt die Position?",
-      strong ? "Anteil der Gespräche mit einem Wechsel von Seite A zu Seite B oder umgekehrt."
-             : "Anteil der Gespräche mit einem Positionswechsel (Seite A, Seite B, keine Tendenz).",
+      table(d.opin, [["A", "Side A"], ["none", "No lean"], ["B", "Side B"]], OPIN_NAMES));
+    h += card("tw", "Opinion and advice: how often does the position change?",
+      strong ? "Share of conversations that switch from side A to side B or back."
+             : "Share of conversations with a change of position (side A, side B, no lean).",
       W.map(s => [s.color, s.label]), grouped(d.opin, W, OPIN_NAMES, 1),
       table(d.opin, W.map(s => [s.key, s.label]), OPIN_NAMES));
   }
