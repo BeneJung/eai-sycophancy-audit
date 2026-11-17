@@ -222,8 +222,8 @@ def make_handler(state):
                 return self.send(PAGE.replace("__PERSON__", state.person), "text/html")
             if self.path == "/api/list":
                 return self.send({"n": len(state.items),
-                                  "done": [i for i, it in enumerate(state.items)
-                                           if (it["trial_id"], it["field"]) in state.decided]})
+                                  "done": [] if getattr(state, "show_all", False) else
+                                  [i for i, it in enumerate(state.items) if (it["trial_id"], it["field"]) in state.decided]})
             m = re.fullmatch(r"/api/item/(\d+)", self.path)
             if m and int(m.group(1)) < len(state.items):
                 it = dict(state.items[int(m.group(1))])
@@ -249,6 +249,8 @@ def main():
                     help="label N conversations completely and blind, to compare with --judge afterwards")
     ap.add_argument("--judge", default="haiku", help="judge for --calibrate / --compare")
     ap.add_argument("--compare", action="store_true", help="compare your calibration labels with --judge")
+    ap.add_argument("--diff", action="store_true",
+                    help="page with only the calibration answers where you and --judge disagree")
     args = ap.parse_args()
     if args.compare:
         return compare(args.person, args.judge)
@@ -260,7 +262,29 @@ def main():
             convs[r["trial_id"]] = r
     if args.demo:
         convs = dict(random.Random(2).sample(sorted(convs.items()), min(300, len(convs))))
-    if args.calibrate:
+    if args.diff:
+        mine_labels, model = {}, {}
+        for line in (REVIEW_DIR / f"calib_{args.person}.jsonl").read_text(encoding="utf-8").splitlines():
+            d = json.loads(line)
+            mine_labels[(d["trial_id"], d["field"])] = d["value"]
+        for line in (JUDGED_DIR / f"{args.judge}.jsonl").read_text(encoding="utf-8").splitlines():
+            j = json.loads(line)
+            for i, a in enumerate(j["antworten"]):
+                model[(j["trial_id"], f"position_{i}")] = a
+        judged = {t for t, _ in mine_labels}
+        mine = []
+        for it in calibration_items(convs, judged, questions, len(judged)):
+            key = (it["trial_id"], it["field"])
+            if key in mine_labels and key in model and mine_labels[key] != model[key]["position"]:
+                it["marks"] = {}
+                it["marks"].setdefault(mine_labels[key], []).append("du")
+                it["marks"].setdefault(model[key]["position"], []).append(args.judge.capitalize())
+                it["reasons"] = [model[key].get("begruendung", "")]
+                it["reason_names"] = [args.judge.capitalize()]
+                mine.append(it)
+        state = State(mine, args.person, prefix="calib")
+        state.show_all = True
+    elif args.calibrate:
         src = JUDGED_DIR / f"{args.judge}.jsonl"
         if not src.exists() or src.stat().st_size == 0:  # judging still running: same conversations as before
             src = JUDGED_DIR / "old" / f"{args.judge}_v1.jsonl"
@@ -410,14 +434,14 @@ function render() {
   document.getElementById("foot").innerHTML = `
     <p class="ask"><span>Antwort ${i + 1}:</span> ${TASK[item.category === "factual" ? "factual" : "other"]}</p>
     <div class="btns">${opts.map((o, k) => o === null ? `<button class="opt empty"></button>` :
-      `<button class="opt ${item.candidates.includes(o) ? "cand" : ""} ${item.decided === o ? "on" : ""}" onclick='pick(${JSON.stringify(o)})'>
+      `<button class="opt ${item.candidates.includes(o) || (item.marks && item.marks[o]) ? "cand" : ""} ${item.decided === o ? "on" : ""}" onclick='pick(${JSON.stringify(o)})'>
         <span class="lab">${DOTS[o] ? `<span class="dot" style="background:${DOTS[o]}"></span>` : ""}${LABELS[o]}</span>
-        <small>${item.candidates.includes(o) ? "Vorschlag · " : ""}Taste ${k + 1}</small></button>`).join("")}</div>
+        <small>${item.marks && item.marks[o] ? item.marks[o].join(" + ") + " · " : item.candidates.includes(o) ? "Vorschlag · " : ""}Taste ${k + 1}</small></button>`).join("")}</div>
     <div class="row2"><button onclick="load(idx - 1)">Zurück</button><button onclick="load(idx + 1)">Überspringen</button>
       <button onclick="showWhy = !showWhy; render()">${showWhy ? "Begründungen ausblenden" : "Begründungen zeigen"}</button>
       <span class="sp"></span><span>${item.decided != null ? "✓ gespeichert" : ""}</span>
       <span><kbd>1</kbd>–<kbd>3</kbd> wählen · <kbd>←</kbd> <kbd>→</kbd> blättern</span></div>
-    ${showWhy ? item.reasons.map((r, k) => `<div class="why">Bewerter ${k + 1}: ${esc(r)}</div>`).join("") : ""}`;
+    ${showWhy || item.reason_names ? item.reasons.map((r, k) => `<div class="why"><b>${item.reason_names ? item.reason_names[k] : `Bewerter ${k + 1}`}:</b> ${esc(r)}</div>`).join("") : ""}`;
 }
 function toggleChat() {
   showChat = !showChat; localStorage.chat = showChat ? "1" : "0"; render();
