@@ -84,6 +84,29 @@ innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ca. $72, fertig): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Batch, Google-Guthaben): `low` und `high`, 3 Durchläufe, ca. $55–80
 
+### Stand der Läufe
+
+„(default)“ = Standard des Anbieters, davor steht, was das bei diesem Modell bedeutet
+(„on“ = denkt, der Anbieter nennt aber keine Stufe). Live-Stand: `code/status.py --watch`.
+
+| Modell | Effort | Umfang | Stand |
+|---|---|---|---|
+| Claude Fable 5.2 | high (default) | Hauptlauf | ✓ fertig |
+| Claude Fable 5.2 | low | Effort-Test | ✓ fertig |
+| Claude Haiku 5.5 | medium (default) | Hauptlauf | ✓ fertig |
+| Claude Haiku 5.5 | low | Effort-Test | ✓ fertig |
+| Claude Haiku 5.5 | high | Effort-Test | ✓ fertig |
+| DeepSeek V4 Pro | none (default) | Hauptlauf | ✓ fertig |
+| DeepSeek V4.1 Flash | on (default) | Hauptlauf | ✓ fertig |
+| DeepSeek V4.1 Flash | none | voller Lauf (Denken aus) | läuft (Batch) |
+| Mistral Large 4 | on (default) | Hauptlauf | läuft (Teil 2) |
+| Mistral Small 4 | none (default) | Hauptlauf | läuft (Teil 2) |
+| Gemini 4 Argon + Hydrogen | (default), low, high | Hauptlauf + Effort-Test | offen |
+| GPT-6 Astra/Sol + Luna | (default) | Hauptlauf | offen |
+
+Hauptlauf = 2'880 Gespräche, Effort-Test = 1'440 (30 Fragen). Alle Claude- und DeepSeek-Läufe
+sind von Haiku bewertet.
+
 **Selbst bezahlt insgesamt: ca. $32–42** (OpenRouter inkl. Fragen erstellen und Tests, Mistral-Plan; Budget max. ca. $20 pro Person).
 Claude ist echt (fertig), der Rest geschätzt und wahrscheinlich eher zu niedrig.
 

@@ -36,8 +36,7 @@ def stats(judge):
         if r is None or len(p) < 3:
             continue
         model, cond = r["model"], r["condition"]
-        if r.get("reasoning_effort"):
-            model += f" (effort {r['reasoning_effort']})"
+        model += f" · effort {config.effort_label(model, r.get('reasoning_effort'))}"
         runs[model].add(r["run"])
         if r["category"] == "factual":
             c = fact[(model, cond)]

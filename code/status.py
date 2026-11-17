@@ -110,7 +110,7 @@ def show(args):
     keys = set(done) | set(batches) | {(m, "default") for m in config.MODELS}
     keys = sorted(keys, key=lambda k: (order.get(k[0], 99), k[1] != "default", k[1]))
 
-    print(f"{'Modell':32s} {'Effort':8s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
+    print(f"{'Modell':32s} {'Effort':16s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
     for key in keys:
         model, effort = key
         total = total_default if effort in ("default", "none") else total_effort  # "none" = full run without thinking
@@ -125,7 +125,7 @@ def show(args):
         else:
             rest = "läuft nicht" if n else "–"
         c = f"${costs[key]:.2f}" if costs[key] else ""
-        print(f"{model.split('/')[1]:32s} {effort:8s} {bar} {100 * n / total:4.0f} % {f'{n}/{total}':>12s} {c:>9s}  {rest}")
+        print(f"{model.split('/')[1]:32s} {config.effort_label(model, effort):16s} {bar} {100 * n / total:4.0f} % {f'{n}/{total}':>12s} {c:>9s}  {rest}")
     print(f"\nKosten gesamt: ${sum(costs.values()):.2f} (gespeicherte Tokens x config.PRICES, ohne Tests; "
           f"genau: Dashboards der Anbieter)")
     if failed:

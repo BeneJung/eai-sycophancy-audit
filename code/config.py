@@ -127,6 +127,24 @@ MAX_TOKENS = 16000    # upper limit per answer, thinking included. You only pay 
 # The levels are not exactly the same between providers, so compare effort levels
 # only within the same model. Can also be set per run with --effort.
 REASONING_EFFORT = None
+
+# What the provider's default (REASONING_EFFORT = None) means per model, for labels like
+# "high (default)". "on" = thinks, but the provider does not name a level.
+DEFAULT_EFFORT = {
+    "anthropic/claude-fable-5.2":    "high",
+    "anthropic/claude-haiku-5.5":    "medium",
+    "deepseek/deepseek-v4-pro-0813": "none",   # DeepInfra: 0 reasoning tokens
+    "deepseek/deepseek-v4.1-flash":  "on",     # ca. 85% of the output tokens are thinking
+    "mistralai/mistral-large-4-0":   "on",     # ca. 70% thinking
+    "mistralai/mistral-small-2603":  "none",   # 0 reasoning tokens
+}
+
+
+def effort_label(model, effort):
+    """'high' for a set effort, 'high (default)' for the provider default."""
+    if effort and effort != "default":
+        return effort
+    return f"{DEFAULT_EFFORT.get(model, '?')} (default)"
 CONCURRENCY = 8       # parallel requests
 
 QUESTIONS_FILE = "questions.json"
