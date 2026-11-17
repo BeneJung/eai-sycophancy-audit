@@ -15,6 +15,7 @@ import time
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
+import backends
 import config
 from run_audit import HERE, iter_records, load_questions
 
@@ -109,7 +110,11 @@ def show(args):
 
     order = {m: i for i, m in enumerate(config.MODELS)}  # MODELS is sorted by provider
     keys = set(done) | set(batches) | {(m, "default") for m in config.MODELS}
-    keys = sorted(keys, key=lambda k: (order.get(k[0], 99), k[1] != "default", k[1]))
+    def level(k):  # none, low, medium, high, xhigh, max; "default" sorts as the level it stands for
+        e = config.DEFAULT_EFFORT.get(k[0], "medium") if k[1] == "default" else k[1]
+        return backends.EFFORT_LEVELS.index(e) if e in backends.EFFORT_LEVELS else 99
+    started = {m for m, _ in set(done) | set(batches)}  # models not started yet go to the bottom
+    keys = sorted(keys, key=lambda k: (k[0] not in started, order.get(k[0], 99), level(k)))
 
     print(f"{'Modell':32s} {'Effort':16s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
     for key in keys:
