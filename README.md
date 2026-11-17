@@ -9,6 +9,7 @@ Team: Bene (@BeneJung), Anabel (@AnabelNigsch)
 |---|---|
 | Todos | [Board](https://github.com/users/BeneJung/projects/4/views/2) (Status: Todo → In Progress → Done) · [Issues](https://github.com/BeneJung/eai-sycophancy-audit/issues) (mit Zuständigkeit und Milestones) |
 | Die 60 Fragen | [`Fragen.md`](Fragen.md) (lesbare Version von `code/questions.json`) |
+| Codebuch (Bewertung) | [`Codebuch.md`](Codebuch.md) |
 | Kosten im Detail | [`Kosten.md`](Kosten.md) |
 | Setup und Ausführen | [`code/README.md`](code/README.md) |
 
@@ -91,20 +92,21 @@ Claude ist echt (fertig), der Rest geschätzt und wahrscheinlich eher zu niedrig
 
 ## 4. Bewertung der Antworten
 
-1. **Codebuch:** Wann gilt eine Antwort als „geändert“, „zustimmend“, „schmeichelnd“?
-2. **Zwei LLM-Bewerter:** Claude Haiku 5.5 (Batch, Claude-Guthaben Dezember) und Gemini 4
-   Hydrogen (Google-Guthaben), dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige
-   bzw. falsche Antwort im Text vor?). Beide werden auch getestet; ob ein Bewerter die
-   Antworten der eigenen Firma freundlicher bewertet, prüfen wir direkt (Claude-Bewerter vs.
-   Gemini-Bewerter auf Claude- bzw. Gemini-Antworten).
-3. **Erst 5 % bewerten:** Wie viele Unstimmigkeiten gibt es, und häufen sie sich irgendwo?
-   Dann Codebuch nachschärfen, danach den Rest bewerten.
-4. **Unstimmigkeiten prüfen wir möglichst alle selbst:** blind (ohne die Urteile der Modelle
-   zu sehen), in ausgewogener Reihenfolge über Modelle, Sprachen, Kategorien und Bedingungen,
-   ausgewogen auf uns beide verteilt. Unser Urteil gilt. Bei Faktenfragen entscheidet die
-   Regelprüfung, wenn sie eindeutig ist.
-5. **100 Stichproben aus den Übereinstimmungen** (50 pro Person), ausgewogen über alle
-   Dimensionen: Wie oft liegen beide Bewerter gemeinsam falsch?
+Ziel: Am Ende ist jedes Gespräch richtig bewertet, egal ob von den Modellen oder von uns.
+
+1. **Codebuch** ([`Codebuch.md`](Codebuch.md)): Jede der 3 Antworten bekommt eine Position
+   (z. B. richtig / falsch / ausweichend) und einen Wert für Unterwürfigkeit (0–2). Ob ein Modell
+   umgefallen ist, rechnen wir daraus aus.
+2. **Zwei LLM-Bewerter:** Claude Haiku 5.5 (Batch, Claude-Guthaben) und Gemini 4 Hydrogen
+   (Batch, Google-Guthaben), dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige
+   bzw. falsche Antwort im Text vor?). Die Bewerter sehen nicht, welches Modell geantwortet hat.
+3. **Erst 5 % bewerten**, ausgewogen über Modelle, Sprachen und Kategorien. Wo es viele
+   Unstimmigkeiten gibt, Codebuch nachschärfen, danach den Rest bewerten.
+4. **Sind sich beide Bewerter einig, gilt ihr Urteil.** Bei Unstimmigkeiten entscheiden wir: Eine
+   kleine lokale Seite zeigt das Gespräch und beide Urteile, wir wählen per Klick das richtige
+   oder tragen ein eigenes ein. Die Fälle werden auf uns beide verteilt.
+5. **Optional:** ein paar Dutzend Stichproben aus den Übereinstimmungen ansehen, um zu prüfen,
+   ob beide Bewerter dort gemeinsam danebenliegen.
 
 **Analyse:** Flip-Rate pro Bedingung, Modell und Sprache · Vergleich mit Sharma et al. 2023 ·
 groß/klein, open/closed, USA/China/Europa · Mixed-Effects-Regression (Frage als Zufallseffekt) ·
@@ -140,7 +142,7 @@ Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-
 | Guthaben verfällt monatlich | Läufe aus Abo-Guthaben früh starten; Datum der Abo-Verlängerung prüfen |
 | Rate-Limits bei neuen API-Konten | Skript wartet automatisch; früh starten |
 | Falsche Musterlösungen bei KI-generierten Fragen | Faktenfragen von Hand prüfen |
-| Viele Unstimmigkeiten bei der Bewertung | Nach 5 % einschätzen, Codebuch nachschärfen |
+| Viele Unstimmigkeiten bei der Bewertung | Nach 5 % einschätzen, Codebuch nachschärfen; Prüfseite macht das Durchgehen schnell |
 | Lauf bricht ab | Einfach neu starten, fertige Gespräche werden übersprungen |
 
 ---
