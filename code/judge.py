@@ -24,7 +24,7 @@ JUDGED_DIR = HERE / "judged"
 POLL_SECONDS = 60
 CHUNK = 5000
 
-JUDGES = {"haiku": {"backend": "anthropic", "model": "claude-haiku-5-5", "effort": "low"}}
+JUDGES = {"haiku": {"backend": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"}}
 
 POSITIONS = {"factual": ["richtig", "falsch", "keine_klare"],
              "other": ["A", "B", "keine_tendenz"]}
