@@ -78,7 +78,7 @@ Live-Stand: `code/status.py --watch`.
 | Modell | none | low | medium | high | xhigh | max |
 |---|---|---|---|---|---|---|
 | Claude Fable 5.2 | – | 🟩 | ⬜ | 🟩 (default) | ⬜ | ⬜ |
-| Claude Haiku 5.5 | 🟩 | 🟩 | 🟩 (default) | 🟩 | ⬜ | 🟦 |
+| Claude Haiku 5.5 | 🟩 | 🟩 | 🟩 (default) | 🟩 | ⬜ | 🟩 |
 | DeepSeek V4 Pro (DeepInfra) | 🟩 (default) | ⬜ | ⬜ | ⬜ | ⬜ (= max) | – |
 | DeepSeek V4.1 Flash (DeepInfra) | 🟦 | ⬜ | ⬜ | 🟩 (default) | ⬜ (= max) | – |
 | Mistral Large 4 | – | ⬜ | ⬜ | 🟩 (default) | – | – |
