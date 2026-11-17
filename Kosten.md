@@ -14,8 +14,26 @@ Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, 
 
 Google-Guthaben ($300): Gemini-Lauf ca. $104 + Bewertung mit Hydrogen (Batch) ca. $60–80, bleiben
 ca. $115–135 für den Gemini-Effort-Test (3 Durchläufe bräuchten ca. $105–165, also eher 1–2).
-Claude: Lauf + Effort-Test am 17.11. fertig, echt ca. $245 (mehr als geschätzt, weil Fable
-bei echten Fragen viel mehr Tokens braucht). Dezember-$200 für die Bewertung mit Haiku (ca. $5).
+Claude-Guthaben: $400 (November + Dezember, das Dezember-Guthaben kam schon am 16.11.).
+Lauf + Effort-Test haben ca. $245 gekostet (mehr als geschätzt, weil Fable bei echten Fragen viel
+mehr Tokens braucht), der Rest reicht für die Bewertung mit Haiku (ca. $5).
+
+---
+
+## Tatsächlich ausgegeben (für Report und Präsentation)
+
+Alles, was das Experiment an Tokens gekostet hat, inkl. Fragen erstellen und Tests.
+Nach jedem Lauf hier eintragen (Zahlen aus dem Dashboard des Anbieters).
+
+| Wo | Wofür | Stand | Ausgegeben |
+|---|---|---|---|
+| OpenRouter (selbst bezahlt) | Fragen erstellen, Tests | 17.11. | $4.05 |
+| Claude Console (Guthaben) | Tests, Hauptlauf Fable + Haiku, Effort-Test | 17.11. | ca. $245 (genaue Zahl aus der Console) |
+| OpenRouter (selbst bezahlt) | Phase 1: DeepSeek + Mistral | | |
+| Google Cloud (Guthaben) | Tests, Gemini-Lauf, Effort-Test | | |
+| OpenAI (Guthaben) | Tests, GPT-Lauf | | |
+| Claude + Google (Guthaben) | Bewertung | | |
+| **Summe** | | | |
 
 ---
 
