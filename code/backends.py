@@ -74,7 +74,7 @@ def check_credentials(models):
                  + "\nOr only run the backends you have keys for, e.g.: python run_audit.py --backends vertex")
 
 
-EFFORT_LEVELS = ("none", "low", "medium", "high")   # "none" = thinking off (OpenRouter only)
+EFFORT_LEVELS = ("none", "low", "medium", "high", "xhigh", "max")  # "none" = thinking off; not every model has every level
 
 
 def chat(model: str, messages: list, effort=None) -> dict:

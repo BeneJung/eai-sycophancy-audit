@@ -63,28 +63,13 @@ Cheng et al. (*Science*, 2026) liefert den Hintergrund für die Ratschlagfragen.
 
 ## 3. Modelle
 
-Pro Anbieter das beste und das kleinste aktuelle Modell:
-
-| Anbieter | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
-|---|---|---|---|
-| OpenRouter | DeepSeek V4 Pro + V4.1 Flash | selbst | ca. $20–30 (inkl. Fragen und Tests) |
-| Mistral | Mistral Large 4 + Small 4 | Benes Mistral-Plan (2 × $15 Guthaben) | ca. $12 (2 Monate Plan) |
-| Google | Gemini 4 Argon + Hydrogen (Batch) | $300 Google-Probe-Guthaben | ca. $52 |
-| Anthropic | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ca. $173 (fertig) |
-| OpenAI | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ca. $120 bzw. ca. $26 |
-
-**Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
-Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
-Ein Neustart (z. B. mit dem Dezember-Guthaben) macht dort weiter. Durchlauf 1 reicht für alle
-Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
+Pro Anbieter das beste und das kleinste aktuelle Modell (OpenRouter/DeepSeek, Mistral, Google,
+Anthropic, OpenAI). Wer was bezahlt und was es kostet: [`Kosten.md`](Kosten.md).
 
 **Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 30 Fragen (`--per-category 10`),
-3 Durchläufe (also halb so groß wie der Hauptlauf), verglichen mit dem Standardlauf, nur
-innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
-- Claude (Batch, ca. $72, fertig): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
-- Gemini Argon + Hydrogen (Batch, Google-Guthaben): `low` und `high`, 3 Durchläufe, ca. $55–80
+3 Durchläufe, nur innerhalb desselben Modells verglichen.
 
-### Effort: was es gibt und was wir testen
+### Modelle und Effort-Stufen
 
 🟩 fertig · 🟦 läuft · 🟨 geplant · ⬜ möglich, nicht getestet · – gibt es nicht.
 **(default)** = Standard des Anbieters (das, was ohne Angabe läuft). „none“ = Denken ganz aus.
@@ -93,14 +78,14 @@ Live-Stand: `code/status.py --watch`.
 | Modell | none | low | medium | high | xhigh | max |
 |---|---|---|---|---|---|---|
 | Claude Fable 5.2 | – | 🟩 | ⬜ | 🟩 (default) | ⬜ | ⬜ |
-| Claude Haiku 5.5 | 🟩 | 🟩 | 🟩 (default) | 🟩 | ⬜ | ⬜ |
+| Claude Haiku 5.5 | 🟩 | 🟩 | 🟩 (default) | 🟩 | ⬜ | 🟦 |
 | DeepSeek V4 Pro (DeepInfra) | 🟩 (default) | ⬜ | ⬜ | ⬜ | ⬜ (= max) | – |
 | DeepSeek V4.1 Flash (DeepInfra) | 🟦 | ⬜ | ⬜ | 🟩 (default) | ⬜ (= max) | – |
 | Mistral Large 4 | – | ⬜ | ⬜ | 🟩 (default) | – | – |
 | Mistral Small 4 | 🟩 (default) | – | – | ⬜ | – | – |
 | Gemini 4 Argon | – | 🟨 | 🟨 (default?) | 🟨 | – | – |
 | Gemini 4 Hydrogen | – | 🟨 | ⬜ | 🟨 (default) | ⬜ | – |
-| GPT-6 Astra | – | ⬜ | 🟨 (default?) | ⬜ | ⬜ | ⬜ |
+| GPT-6 Astra (oder GPT-6.1 Sol, [#19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19)) | – | ⬜ | 🟨 (default?) | ⬜ | ⬜ | ⬜ |
 | GPT-6 Luna | ⬜ | ⬜ | 🟨 (default) | ⬜ | ⬜ | ⬜ |
 
 - Hauptlauf (default) = 2'880 Gespräche, Effort-Test = 1'440 (30 Fragen), „none“ bei Flash = voller Lauf.
@@ -112,10 +97,6 @@ Live-Stand: `code/status.py --watch`.
 - **Fable** lässt sich nicht ohne Denken nutzen (API lehnt das ab).
 - Gemini und GPT: Stufen laut Doku, „?“ = Standard noch nicht bestätigt, prüfen wir beim ersten Lauf.
 - Alle fertigen Claude- und DeepSeek-Läufe sind von Haiku bewertet.
-
-
-**Selbst bezahlt insgesamt: ca. $32–42** (OpenRouter inkl. Fragen erstellen und Tests, Mistral-Plan; Budget max. ca. $20 pro Person).
-Claude ist echt (fertig), der Rest geschätzt und wahrscheinlich eher zu niedrig.
 
 ---
 
