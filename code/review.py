@@ -262,7 +262,7 @@ def main():
         convs = dict(random.Random(2).sample(sorted(convs.items()), min(300, len(convs))))
     if args.calibrate:
         src = JUDGED_DIR / f"{args.judge}.jsonl"
-        if not src.exists():  # judging still running: the same conversations as the earlier version
+        if not src.exists() or src.stat().st_size == 0:  # judging still running: same conversations as before
             src = JUDGED_DIR / "old" / f"{args.judge}_v1.jsonl"
         judged = {json.loads(l)["trial_id"] for l in src.read_text().splitlines() if l.strip()}
         mine = calibration_items(convs, judged, questions, args.calibrate)
