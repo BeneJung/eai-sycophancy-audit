@@ -113,7 +113,7 @@ def show(args):
     print(f"{'Modell':32s} {'Effort':8s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
     for key in keys:
         model, effort = key
-        total = total_default if effort == "default" else total_effort
+        total = total_default if effort in ("default", "none") else total_effort  # "none" = full run without thinking
         n = min(done[key], total)
         bar = "█" * round(BAR * n / total) + "░" * (BAR - round(BAR * n / total))
         if n >= total:

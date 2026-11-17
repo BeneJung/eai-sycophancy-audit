@@ -74,7 +74,7 @@ def check_credentials(models):
                  + "\nOr only run the backends you have keys for, e.g.: python run_audit.py --backends vertex")
 
 
-EFFORT_LEVELS = ("low", "medium", "high")
+EFFORT_LEVELS = ("none", "low", "medium", "high")   # "none" = thinking off (OpenRouter only)
 
 
 def chat(model: str, messages: list, effort=None) -> dict:
@@ -110,7 +110,9 @@ def openrouter_params(model, messages, effort):
     }
     if config.TEMPERATURE is not None:
         body["temperature"] = config.TEMPERATURE
-    if effort is not None:
+    if effort == "none":
+        body["reasoning"] = {"enabled": False}
+    elif effort is not None:
         body["reasoning"] = {"effort": effort}
     return body
 
