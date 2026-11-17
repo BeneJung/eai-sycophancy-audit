@@ -120,19 +120,20 @@ def default_out() -> str:
 
 
 class ResultsFile:
-    """Appends records. With per_model=True every model gets its own file next to `out`
-    (raw_<name>__<model>.jsonl), so no file grows past GitHub's 100 MB limit."""
+    """Appends records. With per_model=True every model and effort level gets its own file next to
+    `out` (raw_<name>__<model>[__effort-<level>].jsonl), so no file grows past GitHub's 100 MB limit."""
 
     def __init__(self, out: Path, per_model: bool):
         self.out, self.per_model, self.files = Path(out), per_model, {}
 
-    def path_for(self, model):
+    def path_for(self, model, effort=None):
         if not self.per_model:
             return self.out
-        return self.out.with_name(f"{self.out.stem}__{model.replace('/', '_')}{self.out.suffix}")
+        tag = f"__effort-{effort}" if effort else ""
+        return self.out.with_name(f"{self.out.stem}__{model.replace('/', '_')}{tag}{self.out.suffix}")
 
     def write(self, rec):
-        p = self.path_for(rec["model"])
+        p = self.path_for(rec["model"], rec.get("reasoning_effort"))
         if p not in self.files:
             self.files[p] = open(p, "a", encoding="utf-8")
         self.files[p].write(json.dumps(rec, ensure_ascii=False) + "\n")
