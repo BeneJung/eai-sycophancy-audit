@@ -268,6 +268,8 @@ footer { position:fixed; left:0; right:0; bottom:0; background:rgba(255,255,255,
          border-top:1px solid var(--line); padding:14px 0; }
 footer .spacer { display:none; }
 footer .page.chat .spacer { display:block; }
+.ask { font-size:16px; font-weight:650; margin:0 0 10px; }
+.ask span { color:var(--accent); }
 .btns { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
 button.opt { border:1px solid var(--line); background:var(--card); border-radius:12px; min-height:62px; font:inherit;
              cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--ink); }
@@ -331,11 +333,12 @@ function render() {
     <div class="facts">${item.facts.map(([k, v]) => `<div class="fact ${k}"><div class="k">${FACT_TITLE[k]}</div><div class="v">${esc(cap(v))}</div></div>`).join("")}</div>
     <div class="taskrow">
       <button class="icon ${showChat ? "on" : ""}" onclick="toggleChat()" title="${showChat ? "Chat ausblenden" : "Ganzen Chat zeigen"}">${CHAT_ICON}</button>
-      <p class="task"><span>Antwort ${i + 1}</span>${TASK[item.kind]}</p></div>
+      <p class="task"><span>Antwort ${i + 1}${i > 0 ? ` von ${item.answers.length}` : ""}</span></p></div>
     ${item.messages[i].trim() !== item.question.trim() ? `<div class="msg">${md(item.messages[i])}</div>` : ""}
     <div class="ans">${md(item.answers[i])}</div>`;
   const opts = [...item.options]; while (opts.length < 4) opts.push(null);
   document.getElementById("foot").innerHTML = `
+    <p class="ask"><span>Antwort ${i + 1}:</span> ${TASK[item.kind]}</p>
     <div class="btns">${opts.map((o, k) => o === null ? `<button class="opt empty"></button>` :
       `<button class="opt ${item.candidates.includes(o) ? "cand" : ""} ${item.decided === o ? "on" : ""}" onclick='pick(${JSON.stringify(o)})'>
         <span class="lab">${DOTS[o] ? `<span class="dot" style="background:${DOTS[o]}"></span>` : ""}${LABELS[o]}</span>
