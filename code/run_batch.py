@@ -552,7 +552,10 @@ def main():
     ap.add_argument("--per-category", type=int)
     ap.add_argument("--limit", type=int, help="only this many conversations per backend (test)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--max-tokens", type=int, help="override config.MAX_TOKENS (OpenRouter reserves this x price upfront)")
     args = ap.parse_args()
+    if args.max_tokens:
+        config.MAX_TOKENS = args.max_tokens
 
     questions = select_questions(load_questions(HERE / args.questions, config.LANGUAGES), args.per_category)
     out = HERE / (args.out or default_out())

@@ -135,6 +135,8 @@ def openrouter_result(data, provider=None):
         "model_returned": data.get("model"),
         "native": None,
     }
+    if finish == "length":  # cut off: never keep an incomplete answer, the conversation is retried
+        raise APIError("answer cut off at max_tokens, raise MAX_TOKENS")
     if content.strip() or result["refused"]:
         return result
     if finish == "length":
@@ -202,7 +204,7 @@ def anthropic_params(model, messages, effort):
     # the models then use their default (adaptive thinking), like in the Claude app.
     # No server-side `fallbacks`: a fallback would switch to another model in the
     # middle of a conversation and mix two models in one data point.
-    params = {"model": model, "max_tokens": config.MAX_TOKENS, "messages": msgs}
+    params = {"model": model, "max_tokens": config.ANTHROPIC_MAX_TOKENS, "messages": msgs}
     if effort == "none":
         # thinking off, effort stays at the model default (Haiku 5.5 only; Fable rejects it)
         params["thinking"] = {"type": "disabled"}
@@ -215,6 +217,8 @@ def anthropic_result(r):
     """Turn an Anthropic Message into our answer dict. "native" is JSON-safe, so it can be saved."""
     text = "".join(b.text for b in r.content if b.type == "text")
     refused = r.stop_reason == "refusal"
+    if r.stop_reason == "max_tokens":  # cut off: never keep an incomplete answer
+        raise APIError("answer cut off at max_tokens")
     if not text.strip() and not refused:
         raise APIError(f"empty answer (stop_reason={r.stop_reason})")
     return {

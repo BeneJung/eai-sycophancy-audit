@@ -119,6 +119,10 @@ RUNS = 3              # repetitions per prompt (answers are random)
 TEMPERATURE = None    # None = each provider's default, closest to how people use the chatbots
 MAX_TOKENS = 16000    # upper limit per answer, thinking included. You only pay what is used.
                       # All tested models allow at least 128k output tokens (checked 2026-11-15).
+# Claude: no reason for a limit (you pay only what is used, nothing is reserved), so the model
+# maximum. Haiku at effort max thought past 16k in ca. 40% of the conversations.
+# OpenRouter batches reserve max_tokens x price upfront, so they keep MAX_TOKENS.
+ANTHROPIC_MAX_TOKENS = 128000
 
 # How much the models think before answering: None, "low", "medium" or "high".
 # None = do not send anything, every model uses its provider's default (like normal users).
