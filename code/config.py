@@ -73,6 +73,17 @@ OPENROUTER_BATCH_MODELS = {"deepseek/deepseek-v4.1-flash"}
 # run_batch.py --backends mistral) needs billing enabled in the Mistral console.
 MISTRAL_BATCH = False
 
+# What we actually pay per 1M tokens (input, output), batch discount and host tier included.
+# Only used by status.py to show the cost so far. None = not known yet.
+PRICES = {
+    "anthropic/claude-fable-5.2":    (4.00, 20.00),   # batch (half of 8 / 40)
+    "anthropic/claude-haiku-5.5":    (0.05, 0.25),    # batch
+    "deepseek/deepseek-v4-pro-0813": (1.04, 2.08),    # DeepInfra flex
+    "deepseek/deepseek-v4.1-flash":  (0.112, 0.336),  # DeepInfra batch
+    "mistralai/mistral-large-4-0":   (0.70, 2.10),    # Mistral, normal calls (checked with the console)
+    "mistralai/mistral-small-2603":  (0.15, 0.60),
+}
+
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
 # Gemini batches (run_batch.py --backends vertex) need a Cloud Storage bucket for the request
