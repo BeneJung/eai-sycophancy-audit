@@ -158,6 +158,7 @@ class OpenRouterBatches:
         self.requests = requests
         self.headers = {"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}",
                         "X-Title": "EAI sycophancy audit"}
+        self.misses = {}  # batch id -> how often it was not found yet
 
     def _call(self, method, url, **kw):
         for attempt in range(8):
@@ -188,7 +189,16 @@ class OpenRouterBatches:
         return self._call("POST", self.URL, json=body)["id"]
 
     def status(self, batch_id):
-        b = self._call("GET", f"{self.URL}/{batch_id}")
+        try:
+            b = self._call("GET", f"{self.URL}/{batch_id}")
+        except backends.APIError as e:
+            # a new batch can return 404 for a while before it shows up
+            if "http 404" not in str(e):
+                raise
+            self.misses[batch_id] = self.misses.get(batch_id, 0) + 1
+            if self.misses[batch_id] > 30:
+                raise
+            return False, "not visible yet (404), waiting"
         c = b.get("request_counts") or {}
         ended = b["status"] in self.FINAL and (b["status"] != "completed" or b.get("results") is not None)
         return ended, f"{b['status']} on {b.get('provider')}: {c.get('completed', 0)} ok, " \
