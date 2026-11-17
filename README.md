@@ -117,7 +117,7 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 
 | Wann | Was |
 |---|---|
-| **bis 18.11.** | **60 Fragen fertig** · ✓ Technik-Test Claude + OpenRouter · **Claude-Lauf + Claude-Effort-Test (Batch)** (Guthaben verfällt am 19.11., 00:00 UTC) |
+| bis 18.11. | ✓ 60 Fragen fertig · ✓ Technik-Test Claude + OpenRouter · ✓ Claude-Lauf + Claude-Effort-Test (Batch, 17.11.) |
 | 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
 | 17.11. | DeepSeek (OpenRouter) und Mistral Teil 1 gestartet |
 | 21.–23.11. | Gemini (Batch) |
