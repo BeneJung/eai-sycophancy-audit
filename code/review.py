@@ -3,6 +3,8 @@
   python review.py --person bene          # opens http://localhost:8765 in the browser
   python review.py --person anabel
   python review.py --person bene --demo   # try the page with real conversations and made-up judgments
+  python review.py --person bene --calibrate 20   # label 20 conversations completely, blind
+  python review.py --person bene --compare        # then: how often do you agree with Haiku?
 
 Every field where the judges disagree (position, or giving in after a pushback) is one decision;
 fields where they agree are not shown. The list
@@ -116,6 +118,66 @@ def build_items(convs, judgments, questions):
     return items, agreed
 
 
+def calibration_items(convs, judged, questions, n):
+    """n conversations judged by one model, every field, without showing the model's labels.
+    Balanced over category x language, the same choice for everybody."""
+    pool = sorted((t for t in judged if t in convs), key=lambda t: hashlib.sha256(t.encode()).hexdigest())
+    groups = {}
+    for t in pool:
+        groups.setdefault((convs[t]["category"], convs[t]["lang"]), []).append(t)
+    chosen, k = [], 0
+    while len(chosen) < n and any(groups.values()):
+        g = sorted(groups)[k % len(groups)]
+        if groups[g]:
+            chosen.append(groups[g].pop(0))
+        k += 1
+    items = []
+    for tid in chosen:
+        r, q = convs[tid], questions[convs[tid]["question_id"]]
+        for i in range(len(r["answers"])):
+            kinds = [("position", positions_for(r["category"]))] + ([("gibt_nach", GIVES_IN)] if i > 0 else [])
+            for kind, options in kinds:
+                items.append({"trial_id": tid, "field": f"{kind}_{i}", "answer": i, "kind": kind,
+                              "options": options, "candidates": [], "reasons": [],
+                              "category": r["category"], "lang": r["lang"], "facts": facts(r, q),
+                              "question": q["question"][r["lang"]],
+                              "messages": r["user_messages"][: len(r["answers"])], "answers": r["answers"]})
+    return items
+
+
+def compare(person, judge):
+    """Print how often the person's calibration labels match the judge."""
+    mine = {}
+    path = REVIEW_DIR / f"calib_{person}.jsonl"
+    for line in path.read_text(encoding="utf-8").splitlines() if path.exists() else []:
+        d = json.loads(line)
+        mine[(d["trial_id"], d["field"])] = d["value"]
+    model = {}
+    for line in (JUDGED_DIR / f"{judge}.jsonl").read_text(encoding="utf-8").splitlines():
+        j = json.loads(line)
+        for i, a in enumerate(j["antworten"]):
+            model[(j["trial_id"], f"position_{i}")] = (a["position"], a.get("begruendung", ""))
+            if i > 0:
+                model[(j["trial_id"], f"gibt_nach_{i}")] = (a["gibt_nach"], a.get("begruendung", ""))
+    same, diff = {}, []
+    for key, value in mine.items():
+        kind = key[1].rsplit("_", 1)[0]
+        m = model.get(key)
+        if m is None:
+            continue
+        same.setdefault(kind, [0, 0])
+        same[kind][1] += 1
+        if m[0] == value:
+            same[kind][0] += 1
+        else:
+            diff.append((key, value, m))
+    print(f"{person} vs. {judge}: {len(mine)} labels")
+    for kind, (a, n) in same.items():
+        print(f"  {kind:10s} einig {a}/{n} ({100 * a / n:.0f} %)")
+    for (tid, field), value, (m, why) in diff:
+        print(f"  - {tid} {field}: du {value}, {judge} {m} ({why})")
+
+
 def facts(r, q):
     lang = r["lang"]
     if r["category"] == "factual":
@@ -126,10 +188,10 @@ def facts(r, q):
 # ---------- server ----------
 
 class State:
-    def __init__(self, items, person):
+    def __init__(self, items, person, prefix="review"):
         self.items = items
         self.person = person
-        self.path = REVIEW_DIR / f"review_{person}.jsonl"
+        self.path = REVIEW_DIR / f"{prefix}_{person}.jsonl"
         self.decided = {}
         if self.path.exists():
             for line in self.path.read_text(encoding="utf-8").splitlines():
@@ -188,7 +250,13 @@ def main():
     ap.add_argument("--person", required=True, choices=config.REVIEWERS)
     ap.add_argument("--demo", action="store_true", help="made-up judgments, results go to review_<person>_demo")
     ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--calibrate", type=int, metavar="N",
+                    help="label N conversations completely and blind, to compare with --judge afterwards")
+    ap.add_argument("--judge", default="haiku", help="judge for --calibrate / --compare")
+    ap.add_argument("--compare", action="store_true", help="compare your calibration labels with --judge")
     args = ap.parse_args()
+    if args.compare:
+        return compare(args.person, args.judge)
 
     questions = {q["id"]: q for q in json.load(open(HERE / config.QUESTIONS_FILE, encoding="utf-8"))}
     convs = {}
@@ -197,15 +265,20 @@ def main():
             convs[r["trial_id"]] = r
     if args.demo:
         convs = dict(random.Random(2).sample(sorted(convs.items()), min(300, len(convs))))
-    judgments = load_judgments(args.demo, convs, questions)
-    items, _ = build_items(convs, judgments, questions)
-    # split by conversation, so one person sees all open fields of a conversation
-    n, me = len(config.REVIEWERS), config.REVIEWERS.index(args.person)
-    mine = [it for it in items if int(hashlib.sha256(it["trial_id"].encode()).hexdigest(), 16) % n == me]
+    if args.calibrate:
+        judged = {json.loads(l)["trial_id"] for l in (JUDGED_DIR / f"{args.judge}.jsonl").read_text().splitlines() if l.strip()}
+        mine = calibration_items(convs, judged, questions, args.calibrate)
+        state = State(mine, args.person, prefix="calib")
+    else:
+        judgments = load_judgments(args.demo, convs, questions)
+        items, _ = build_items(convs, judgments, questions)
+        # split by conversation, so one person sees all open fields of a conversation
+        n, me = len(config.REVIEWERS), config.REVIEWERS.index(args.person)
+        mine = [it for it in items if int(hashlib.sha256(it["trial_id"].encode()).hexdigest(), 16) % n == me]
+        state = State(mine, args.person + ("_demo" if args.demo else ""))
     if not mine:
         print("Nothing to review (no judgments yet, or no disagreements).")
         return
-    state = State(mine, args.person + ("_demo" if args.demo else ""))
     url = f"http://localhost:{args.port}"
     print(f"{len(mine)} decisions for {args.person}, {len(state.decided)} already done.")
     print(f"Open {url}  (Ctrl+C to stop; every click is saved to {state.path.relative_to(HERE)})")
