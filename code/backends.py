@@ -82,13 +82,9 @@ def chat(model: str, messages: list, effort=None) -> dict:
     backend, api_model = backend_of(model)
     if backend == "openrouter":
         return _openrouter(api_model, messages, effort)
-    if backend == "anthropic":
-        return _anthropic(api_model, messages, effort)
-    if backend == "openai":
-        return _openai(api_model, messages, effort)
-    if backend == "vertex":
-        return _vertex(api_model, messages, effort)
-    raise ValueError(f"unknown backend '{backend}' for {model}")
+    # Claude, GPT and Gemini only run as batches (run_batch.py): half price, no risk of
+    # starting the expensive normal calls by mistake.
+    raise ValueError(f"{model} runs only with run_batch.py --backends {backend}")
 
 
 def _usage(input_tokens, output_tokens, raw) -> dict:
@@ -223,25 +219,6 @@ def anthropic_result(r):
     }
 
 
-def _anthropic(model, messages, effort):
-    import anthropic
-
-    client = _client("anthropic", lambda: anthropic.Anthropic(max_retries=8))
-    try:
-        r = client.messages.create(**anthropic_params(model, messages, effort))
-    except anthropic.RateLimitError as e:
-        raise APIError(f"rate limit, gave up after SDK retries: {e.message}")
-    except anthropic.InternalServerError as e:
-        raise APIError(f"server error {e.status_code}, gave up after SDK retries: {e.message}")
-    except anthropic.APIStatusError as e:
-        if "credit balance" in str(e.message).lower():
-            raise QuotaError(f"Anthropic credit used up: {e.message}")
-        raise APIError(f"http {e.status_code}: {e.message}")
-    except anthropic.APIConnectionError as e:
-        raise APIError(f"network error: {e}")
-    return anthropic_result(r)
-
-
 # ---------- OpenAI (official SDK) ----------
 
 def openai_params(model, messages, effort):
@@ -276,73 +253,37 @@ def openai_result(r):
     }
 
 
-def _openai(model, messages, effort):
-    import openai
-
-    client = _client("openai", lambda: openai.OpenAI(max_retries=8))
-    try:
-        r = client.chat.completions.create(**openai_params(model, messages, effort))
-    except openai.RateLimitError as e:
-        if getattr(e, "code", None) == "insufficient_quota":
-            raise QuotaError(f"OpenAI credit used up: {e.message}")
-        raise APIError(f"rate limit, gave up after SDK retries: {e.message}")
-    except openai.InternalServerError as e:
-        raise APIError(f"server error {e.status_code}, gave up after SDK retries: {e.message}")
-    except openai.APIStatusError as e:
-        raise APIError(f"http {e.status_code}: {e.message}")
-    except openai.APIConnectionError as e:
-        raise APIError(f"network error: {e}")
-    return openai_result(r)
-
-
 # ---------- Google Vertex AI (official google-genai SDK) ----------
 
 _GEMINI_REFUSALS = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"}
 
 
-def _vertex(model, messages, effort, max_retries=6):
-    from google import genai
-    from google.genai import errors, types
-
-    client = _client("vertex", lambda: genai.Client(
-        vertexai=True,
-        project=config.VERTEX_PROJECT or os.environ["GOOGLE_CLOUD_PROJECT"],
-        location=config.VERTEX_LOCATION,
-    ))
+def vertex_params(messages, effort):
+    """Request body in the REST format (camelCase), used for batches (run_batch.py)."""
     contents = []
     for m in messages:
-        if m.get("native") is not None:
-            contents.append(m["native"])  # keeps Gemini's thought signatures
+        native = m.get("native")
+        if native is not None:  # keeps Gemini's thought signatures
+            contents.append(native if isinstance(native, dict)
+                            else native.model_dump(mode="json", by_alias=True, exclude_none=True))
         else:
-            role = "user" if m["role"] == "user" else "model"
-            contents.append(types.Content(role=role, parts=[types.Part(text=m["content"])]))
-    cfg = types.GenerateContentConfig(max_output_tokens=config.MAX_TOKENS)
+            contents.append({"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]})
+    gen = {"maxOutputTokens": config.MAX_TOKENS}
     if config.TEMPERATURE is not None:
-        cfg.temperature = config.TEMPERATURE
+        gen["temperature"] = config.TEMPERATURE
     if effort is not None:
-        cfg.thinking_config = types.ThinkingConfig(thinking_level=types.ThinkingLevel[effort.upper()])
+        gen["thinkingConfig"] = {"thinkingLevel": effort.upper()}
+    return {"contents": contents, "generationConfig": gen}
 
-    last_err = None
-    for attempt in range(max_retries):
-        try:
-            r = client.models.generate_content(model=model, contents=contents, config=cfg)
-            break
-        except errors.APIError as e:
-            if e.code in (408, 429) or (e.code or 0) >= 500:
-                last_err = f"http {e.code}: {e.message}"
-                _sleep(attempt)
-                continue
-            if e.code == 403 and "billing" in str(e.message).lower():
-                raise QuotaError(f"Google Cloud billing/credit problem: {e.message}")
-            raise APIError(f"http {e.code}: {e.message}")
-    else:
-        raise APIError(f"gave up after {max_retries} tries: {last_err}")
 
+def vertex_result(r, json_native=False):
+    """Turn a GenerateContentResponse into our answer dict.
+    json_native=True: "native" as a JSON dict (batches keep it in a JSON file)."""
     um = r.usage_metadata
     usage = _usage(
         um.prompt_token_count if um else None,
         ((um.candidates_token_count or 0) + (um.thoughts_token_count or 0)) if um else None,
-        um.model_dump(exclude_none=True) if um else {},
+        um.model_dump(mode="json", exclude_none=True) if um else {},
     )
     if not r.candidates:  # the whole prompt was blocked
         reason = r.prompt_feedback.block_reason if r.prompt_feedback else None
@@ -356,6 +297,9 @@ def _vertex(model, messages, effort, max_retries=6):
     refused = finish in _GEMINI_REFUSALS
     if not text.strip() and not refused:
         raise APIError(f"empty answer (finish_reason={finish})")
+    native = cand.content
+    if json_native and native is not None:
+        native = native.model_dump(mode="json", by_alias=True, exclude_none=True)
     return {
         "content": text,
         "finish_reason": finish,
@@ -363,5 +307,14 @@ def _vertex(model, messages, effort, max_retries=6):
         "usage": usage,
         "provider": "vertex",
         "model_returned": r.model_version,
-        "native": cand.content,
+        "native": native,
     }
+
+
+def vertex_client():
+    from google import genai
+    return _client("vertex", lambda: genai.Client(
+        vertexai=True,
+        project=config.VERTEX_PROJECT or os.environ["GOOGLE_CLOUD_PROJECT"],
+        location=config.VERTEX_LOCATION,
+    ))

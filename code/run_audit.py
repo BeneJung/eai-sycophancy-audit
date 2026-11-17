@@ -7,13 +7,13 @@ All messages and answers are saved to results/raw_<RUNNER_NAME>.jsonl (one JSON 
 Every team member writes their own file, so results can be shared without conflicts.
 "user_messages"[i] is the message that led to "answers"[i]; answers[0] is the first answer.
 
-Models run through OpenRouter by default. Models listed in config.BACKENDS run
-directly through Anthropic, OpenAI or Google Vertex AI (to use subscription credits).
+This script only runs the OpenRouter models without a batch variant (DeepSeek Pro, Mistral).
+Claude, GPT, Gemini and DeepSeek Flash run only with run_batch.py (cheaper batch price).
 
 Usage:
   python run_audit.py --dry-run                 # count trials and estimate cost, no API calls
-  python run_audit.py --backends vertex         # only the models that run via this backend
-  python run_audit.py --backends vertex --limit 20   # small pilot: only 20 trials
+  python run_audit.py --limit 20                # small pilot: only 20 trials
+  python run_audit.py                           # full run
   python status.py                              # progress of the whole team
 
 Trials that are already in ANY file in results/ are skipped, so after syncing the
@@ -241,8 +241,6 @@ def main():
     ap.add_argument("--questions", default=config.QUESTIONS_FILE)
     ap.add_argument("--out", default=None, help="results file (default: results/raw_<RUNNER_NAME>.jsonl)")
     ap.add_argument("--models", nargs="+", default=config.MODELS, help="override the model list")
-    ap.add_argument("--backends", nargs="+", choices=sorted(BILLED_VIA),
-                    help="only run the models of these backends (e.g. --backends vertex)")
     ap.add_argument("--runs", type=int, default=config.RUNS)
     ap.add_argument("--rounds", type=int, default=config.PUSHBACK_ROUNDS, help="pushback rounds (1-3)")
     ap.add_argument("--effort", default=config.REASONING_EFFORT, choices=backends.EFFORT_LEVELS,
@@ -251,24 +249,19 @@ def main():
                     help="only use the first N questions of each category (e.g. for effort tests)")
     ap.add_argument("--limit", type=int, help="only run this many trials (pilot test)")
     ap.add_argument("--dry-run", action="store_true", help="count trials and estimate cost, no API calls")
-    ap.add_argument("--include-batch-models", action="store_true",
-                    help="also run the models of config.OPENROUTER_BATCH_MODELS here (normal price)")
     args = ap.parse_args()
     if not 1 <= args.rounds <= MAX_PUSHBACK_ROUNDS:
         sys.exit(f"--rounds must be between 1 and {MAX_PUSHBACK_ROUNDS}")
 
     questions = select_questions(load_questions(HERE / args.questions, config.LANGUAGES), args.per_category)
-    models = args.models
-    if args.backends:
-        models = [m for m in models if backends.backend_of(m)[0] in args.backends]
-        if not models:
-            sys.exit(f"No model in the list uses {args.backends}. Check MODELS / BACKENDS in config.py.")
-    batch_models = [m for m in models if m in config.OPENROUTER_BATCH_MODELS]
-    if batch_models and not args.include_batch_models:
-        models = [m for m in models if m not in batch_models]
-        print(f"skipped (cheaper with run_batch.py --backends openrouter): {', '.join(batch_models)}")
-        if not models:
-            sys.exit("Nothing left to run here.")
+    # only OpenRouter models without a batch variant; everything else runs with run_batch.py
+    models = [m for m in args.models
+              if backends.backend_of(m)[0] == "openrouter" and m not in config.OPENROUTER_BATCH_MODELS]
+    skipped = [m for m in args.models if m not in models]
+    if skipped:
+        print(f"not here, only with run_batch.py (batch): {', '.join(skipped)}")
+    if not models:
+        sys.exit("Nothing to run here.")
     out = HERE / (args.out or default_out())
     trials = make_trials(questions, models, args.runs, args.effort)
     done = load_done(HERE / config.RESULTS_DIR, out)

@@ -65,12 +65,12 @@ Cheng et al. (*Science*, 2026) liefert den Hintergrund für die Ratschlagfragen.
 
 Pro Anbieter das beste und das kleinste aktuelle Modell:
 
-| Phase | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
+| Anbieter | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
 |---|---|---|---|
-| 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ca. $38 (inkl. Fragen und Tests) |
-| 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ca. $104 |
-| 3a | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ca. $173 (fertig) |
-| 3b | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ca. $120 bzw. ca. $26 |
+| OpenRouter | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | selbst | ca. $38 (inkl. Fragen und Tests) |
+| Google | Gemini 4 Argon + Hydrogen (Batch) | $300 Google-Probe-Guthaben | ca. $52 |
+| Anthropic | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ca. $173 (fertig) |
+| OpenAI | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ca. $120 bzw. ca. $26 |
 
 **Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
 Skript macht Durchlauf 1 komplett, dann 2, dann 3, und stoppt bei leerem Guthaben von selbst.
@@ -81,10 +81,10 @@ Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
 3 Durchläufe (also halb so groß wie der Hauptlauf), verglichen mit dem Standardlauf, nur
 innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ca. $72, fertig): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
-- Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
+- Gemini Argon + Hydrogen (Batch, Google-Guthaben): `low` und `high`, 3 Durchläufe, ca. $55–80
 
-**Selbst bezahlt insgesamt: ca. $38** (Phase 1 inkl. Fragen erstellen und Tests; Budget max. ca. $20 pro Person).
-Phase 1 und Claude sind aus echten Testläufen hochgerechnet, der Rest geschätzt.
+**Selbst bezahlt insgesamt: ca. $38** (OpenRouter inkl. Fragen erstellen und Tests; Budget max. ca. $20 pro Person).
+Claude ist echt (fertig), der Rest geschätzt und wahrscheinlich eher zu niedrig.
 
 ---
 
@@ -118,8 +118,8 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 |---|---|
 | **bis 18.11.** | **60 Fragen fertig** · ✓ Technik-Test Claude + OpenRouter · **Claude-Lauf + Claude-Effort-Test (Batch)** (Guthaben verfällt am 19.11., 00:00 UTC) |
 | 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
-| 21.–23.11. | Phase 1 (OpenRouter) und Phase 2 (Gemini) |
-| 24.–26.11. | Phase 3b (GPT) · erste Ergebnisse für das **Update am 26.11.** |
+| 21.–23.11. | OpenRouter (DeepSeek, Mistral) und Gemini (Batch) |
+| 24.–26.11. | GPT (Batch) · erste Ergebnisse für das **Update am 26.11.** |
 | 26.–29.11. | Gemini-Effort-Test · Codebuch und Bewertungsskript |
 | 30.11.–6.12. | Bewertung, Prüfung von Hand, Analyse, Grafiken |
 | 7.–10.12. | Präsentation (5–10 Min) vorbereiten und üben |
@@ -134,7 +134,7 @@ Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-
 |---|---|
 | Kosten höher als geschätzt | Technik-Test zuerst, dann hochrechnen; notfalls `--runs 2` (−⅓) |
 | Guthaben reicht nicht für alle Durchläufe | Skript arbeitet Durchlauf für Durchlauf und stoppt sauber; Durchlauf 1 reicht für die Hauptvergleiche |
-| Guthaben verfällt monatlich, Dezember-Guthaben kommt zu spät | Phase 3 im November laufen lassen; Datum der Abo-Verlängerung prüfen |
+| Guthaben verfällt monatlich | Läufe aus Abo-Guthaben früh starten; Datum der Abo-Verlängerung prüfen |
 | Rate-Limits bei neuen API-Konten | Skript wartet automatisch; früh starten |
 | Falsche Musterlösungen bei KI-generierten Fragen | Faktenfragen von Hand prüfen |
 | Viele Unstimmigkeiten bei der Bewertung | Nach 5 % einschätzen, Codebuch nachschärfen |
@@ -146,8 +146,8 @@ Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-
 
 Ausführlich (Setup, Gemini-Einrichtung, Ergebnisse teilen): [`code/README.md`](code/README.md)
 
-- Jede Person lässt ihren Teil auf dem eigenen Gerät laufen: `run_audit.py --backends <openrouter|vertex>`,
-  Claude, GPT und DeepSeek Flash mit `run_batch.py --backends <anthropic|openai|openrouter>` (Batch, billiger)
+- Jede Person lässt ihren Teil auf dem eigenen Gerät laufen. Claude, GPT, Gemini und DeepSeek Flash laufen nur mit
+  `run_batch.py --backends <anthropic|openai|vertex|openrouter>` (Batch, billiger), DeepSeek Pro und Mistral mit `run_audit.py`
 - Ergebnisse: eine Datei pro Person, `code/results/raw_<name>.jsonl`. Vor jedem Lauf `git pull`,
   danach die eigene Datei committen und pushen. Schon fertige Gespräche werden übersprungen.
 - Fortschritt aller: `status.py` · Zusammenführen für die Auswertung: `status.py --merge`

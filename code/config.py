@@ -69,6 +69,10 @@ OPENROUTER_BATCH_MODELS = {"deepseek/deepseek-v4.1-flash"}
 
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
+# Gemini batches (run_batch.py --backends vertex) need a Cloud Storage bucket for the request
+# and answer files. Empty = "<project>-sycophancy-batch", created by the script if missing.
+VERTEX_BATCH_BUCKET = ""
+VERTEX_BATCH_BUCKET_LOCATION = "EU"
 
 # Model that writes the question drafts (generate_questions.py). Must not be a tested
 # model, so no tested model answers "its own" questions.

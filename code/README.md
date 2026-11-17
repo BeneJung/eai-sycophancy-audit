@@ -32,35 +32,44 @@ In `.env`, set `RUNNER_NAME` (e.g. your first name) and only the keys for your p
    `gcloud auth application-default login`
 5. Check that the model IDs in `config.py` (`BACKENDS`, e.g. `gemini-4-argon`) match the
    names in the Vertex AI Model Garden.
+6. For batches (cheaper, see below) the script also uses Cloud Storage: it creates the bucket
+   `<project>-sycophancy-batch` by itself (`config.VERTEX_BATCH_BUCKET`). If that fails, enable the
+   **Cloud Storage API** in the project.
 
 ## 3. Run your part
 
-Always start with a dry run and a small test:
+There are two scripts, and each model runs with exactly one of them:
+
+| Script | Models |
+|---|---|
+| `run_batch.py --backends <name>` | Claude (`anthropic`), GPT (`openai`), Gemini (`vertex`), DeepSeek Flash (`openrouter`) |
+| `run_audit.py` | DeepSeek Pro, Mistral Large + Small (OpenRouter has no batch for them) |
+
+The other script refuses these models, so nothing expensive can be started by mistake.
+Always start with a dry run and a small test.
+
+### DeepSeek Pro and Mistral: `run_audit.py`
 
 ```bash
-.venv/bin/python run_audit.py --backends vertex --dry-run     # count + cost estimate, no API calls
-.venv/bin/python run_audit.py --backends vertex --limit 20    # small test, then look at results/
-.venv/bin/python run_audit.py --backends vertex               # full run
+.venv/bin/python run_audit.py --dry-run     # count + cost estimate, no API calls
+.venv/bin/python run_audit.py --limit 20    # small test, then look at results/
+.venv/bin/python run_audit.py               # full run
 ```
-
-Backends: `openrouter` (DeepSeek, Mistral), `vertex` (Gemini), `anthropic` (Claude),
-`openai` (GPT). Which model uses which backend is set in `config.py`.
 
 - The script runs run 1 completely, then run 2, then run 3.
 - If it stops (error, credit used up, laptop closed), just start it again: it continues where it stopped.
-- When the credit of a backend is used up, the script stops that backend by itself.
+- When the credit is used up, the script stops by itself.
 
-### Claude, GPT, DeepSeek Flash: use the batch script (cheaper)
+### Claude, GPT, Gemini, DeepSeek Flash: `run_batch.py`
 
-Anthropic and OpenAI give 50% off for batch requests, OpenRouter ca. 20% for DeepSeek Flash
-(`config.OPENROUTER_BATCH_MODELS`; `run_audit.py` skips it).
-For OpenRouter you need both: `run_audit.py --backends openrouter` and `run_batch.py --backends openrouter`. The answers are the same models,
-they just come back later (usually within an hour, at most 24 hours per round).
+Anthropic, OpenAI and Google (Vertex) give 50% off for batch requests, OpenRouter ca. 20% for
+DeepSeek Flash (`config.OPENROUTER_BATCH_MODELS`). The answers are the same models, they just come
+back later (usually within an hour, at most 24 hours per round; DeepSeek Flash took ca. 5 hours).
 
 ```bash
-.venv/bin/python run_batch.py --backends openai --dry-run      # count + cost (batch = half)
-.venv/bin/python run_batch.py --backends openai --limit 4      # small test (3 rounds, can take a while)
-caffeinate -i .venv/bin/python run_batch.py --backends openai  # full run; caffeinate keeps the Mac awake
+.venv/bin/python run_batch.py --backends vertex --dry-run      # count + cost (batch = half)
+.venv/bin/python run_batch.py --backends vertex --limit 4      # small test (3 rounds, can take a while)
+caffeinate -i .venv/bin/python run_batch.py --backends vertex  # full run; caffeinate keeps the Mac awake
 ```
 
 - Every conversation needs 3 rounds (question, pushback 1, pushback 2), so the script sends
@@ -68,8 +77,8 @@ caffeinate -i .venv/bin/python run_batch.py --backends openai  # full run; caffe
 - If it stops, start it again: the batches keep running at the provider and the script
   continues (its notes are in `batch_state/`, do not delete that folder while a run is open).
 - Results go to the same `results/raw_<name>.jsonl`, in the same format (plus `"batch": true`).
-- Do not run `run_audit.py` for the same models at the same time.
-- Gemini (Vertex) batches are not supported yet; use `run_audit.py` for Gemini.
+- Gemini: the request and answer files go through the Cloud Storage bucket (see setup step 6).
+  Tested with fake data only; do the `--limit 4` test first.
 
 ## 4. Share results and check progress
 
@@ -91,8 +100,8 @@ conversations are skipped.
 | `config.py` | all settings: models, backends, conditions, runs, effort |
 | `prompts.py` | persona and pushback sentences in English and German |
 | `backends.py` | API calls: OpenRouter, Anthropic, OpenAI, Vertex AI |
-| `run_audit.py` | main script |
-| `run_batch.py` | same, with the batch APIs of Anthropic and OpenAI (50% cheaper, slower) |
+| `run_audit.py` | DeepSeek Pro and Mistral (normal calls via OpenRouter) |
+| `run_batch.py` | Claude, GPT, Gemini, DeepSeek Flash (batch APIs: cheaper, slower) |
 | `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
 | `status.py` | progress table and merging |
 | `questions.json` | the questions (shared, everyone uses the same file) |

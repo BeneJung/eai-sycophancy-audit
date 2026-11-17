@@ -12,8 +12,8 @@ OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
 
-Google-Guthaben ($300): Gemini-Lauf ca. $104 + Bewertung mit Hydrogen (Batch) ca. $60–80, bleiben
-ca. $115–135 für den Gemini-Effort-Test (3 Durchläufe bräuchten ca. $105–165, also eher 1–2).
+Google-Guthaben ($300): Gemini-Lauf (Batch) ca. $52 + Effort-Test (Batch, 3 Durchläufe) ca. $55–80
++ Bewertung mit Hydrogen (Batch) ca. $60–80 = ca. $170–210. Bleibt Puffer, falls es teurer wird.
 Claude-Guthaben: $400 (November + Dezember, das Dezember-Guthaben kam schon am 16.11.).
 Lauf + Effort-Test haben ca. $245 gekostet (mehr als geschätzt, weil Fable bei echten Fragen viel
 mehr Tokens braucht), der Rest reicht für die Bewertung mit Haiku (ca. $5).
@@ -50,9 +50,9 @@ Guthaben.
 | Mistral Large 4 | selbst | $14 | – | $14 | geschätzt |
 | Mistral Small 4 | selbst | $2 | – | $2 | geschätzt |
 | **Summe OpenRouter** | | **$33** | | **$33** | |
-| Gemini 4 Argon | Google-Guthaben | $47 | | | geschätzt |
-| Gemini 4 Hydrogen | Google-Guthaben | $57 | | | geschätzt |
-| **Summe Google** | | **$104** | **ca. $35–110** (low + high, 1–2 Durchläufe) | **ca. $140–215** von $300 | |
+| Gemini 4 Argon | Google-Guthaben, Batch | $24 | | | geschätzt |
+| Gemini 4 Hydrogen | Google-Guthaben, Batch | $28 | | | geschätzt |
+| **Summe Google** | | **$52** | **ca. $55–80** (low + high) | **ca. $105–130** von $300 | |
 | Claude Fable 5.2 | Claude-Guthaben, Batch | $171 | $70 (low) | $241 | echt |
 | Claude Haiku 5.5 | Claude-Guthaben, Batch | $2 | $2 (low + high) | $4 | echt |
 | **Summe Anthropic** | | **$173** | **$72** | **$245** von $400 | |
@@ -63,10 +63,9 @@ Guthaben.
 
 Dazu kommt die Bewertung (Claude Haiku ca. $5, Gemini Hydrogen ca. $60–80, beide aus Guthaben).
 
-**Batch** (`run_batch.py`) kostet die Hälfte: Claude (gemacht) und GPT. Bei OpenRouter gibt es Batch
+**Batch** (`run_batch.py`) kostet die Hälfte: Claude (gemacht), Gemini und GPT. Bei OpenRouter gibt es Batch
 nur für DeepSeek Flash (bei DeepInfra, ca. 20 % billiger, aber langsam: 3 Runden in ca. 5 Stunden).
-Mistral und DeepSeek Pro haben dort keine Batch-Variante. Für Gemini wäre Batch möglich (noch nicht
-eingebaut).
+Mistral und DeepSeek Pro haben dort keine Batch-Variante.
 
 **Bei Astra gilt:** so viele Durchläufe, wie das Guthaben hergibt. Die Skripte stoppen bei leerem
 Guthaben von selbst und machen beim nächsten Start dort weiter.

@@ -2,8 +2,8 @@
 
 Supported: anthropic (Claude), openai (GPT), openrouter (only the models in
 config.OPENROUTER_BATCH_MODELS: DeepSeek Flash; the other OpenRouter models
-have no batch variant, run them with run_audit.py). Not yet: vertex (needs a Cloud
-Storage bucket).
+have no batch variant, run them with run_audit.py), vertex (Gemini; goes through a Cloud
+Storage bucket that the script creates once, see config.VERTEX_BATCH_BUCKET).
 
 A conversation has 3 messages and every pushback needs the previous answer, so the
 script works in rounds: one batch with all first messages, then one with all first
@@ -21,7 +21,7 @@ batches keep running at the provider, and the script continues where it was
 (its notes are in batch_state/). Finished conversations go to the same
 results/raw_<RUNNER_NAME>.jsonl as with run_audit.py, in the same format.
 
-Do not run run_audit.py for the same models at the same time.
+
 """
 
 import argparse
@@ -220,7 +220,111 @@ class OpenRouterBatches:
         return backends.openrouter_params(api_model, messages, effort)
 
 
-PROVIDERS = {"anthropic": AnthropicBatches, "openai": OpenAIBatches, "openrouter": OpenRouterBatches}
+class VertexBatches:
+    """Gemini batch prediction on Vertex AI. Input and output go through a Cloud Storage bucket
+    (config.VERTEX_BATCH_BUCKET, created automatically if it does not exist)."""
+    name = "vertex"
+    FINAL = {"JOB_STATE_SUCCEEDED", "JOB_STATE_FAILED", "JOB_STATE_CANCELLED", "JOB_STATE_EXPIRED",
+             "JOB_STATE_PARTIALLY_SUCCEEDED", "JOB_STATE_PAUSED"}
+    GCS = "https://storage.googleapis.com/storage/v1/b"
+    UPLOAD = "https://storage.googleapis.com/upload/storage/v1/b"
+
+    def __init__(self):
+        import os
+        import uuid
+
+        import google.auth
+        from google.auth.transport.requests import AuthorizedSession
+        from google.genai import types
+        self.uuid, self.types = uuid, types
+        self.client = backends.vertex_client()
+        creds, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+        self.http = AuthorizedSession(creds)
+        self.project = config.VERTEX_PROJECT or os.environ["GOOGLE_CLOUD_PROJECT"]
+        self.bucket = config.VERTEX_BATCH_BUCKET or f"{self.project}-sycophancy-batch"
+        self._ensure_bucket()
+
+    def _check(self, r):
+        if r.status_code == 403 and "billing" in r.text.lower():
+            raise backends.QuotaError(f"Google Cloud billing/credit problem: {r.text[:300]}")
+        if r.status_code >= 400:
+            raise backends.APIError(f"Cloud Storage http {r.status_code}: {r.text[:300]}")
+        return r
+
+    def _ensure_bucket(self):
+        if self.http.get(f"{self.GCS}/{self.bucket}").status_code == 200:
+            return
+        self._check(self.http.post(f"{self.GCS}?project={self.project}",
+                                   json={"name": self.bucket, "location": config.VERTEX_BATCH_BUCKET_LOCATION}))
+        print(f"[vertex] created bucket gs://{self.bucket}")
+
+    def create(self, requests):
+        from google.genai import errors
+        model = requests[0][1]["model"]
+        tag = self.uuid.uuid4().hex[:12]
+        # the id goes into the request labels: Vertex copies the request into the output line
+        lines = [json.dumps({"key": cid, "request": {**p["body"], "labels": {"cid": cid}}}, ensure_ascii=False)
+                 for cid, p in requests]
+        name = f"in/{tag}.jsonl"
+        self._check(self.http.post(f"{self.UPLOAD}/{self.bucket}/o", params={"uploadType": "media", "name": name},
+                                   data="\n".join(lines).encode(), headers={"Content-Type": "application/jsonl"}))
+        try:
+            job = self.client.batches.create(model=model, src=f"gs://{self.bucket}/{name}",
+                                             config=self.types.CreateBatchJobConfig(
+                                                 dest=f"gs://{self.bucket}/out/{tag}"))
+        except errors.APIError as e:
+            if e.code == 403 and "billing" in str(e.message).lower():
+                raise backends.QuotaError(f"Google Cloud billing/credit problem: {e.message}")
+            raise
+        return job.name
+
+    def status(self, batch_id):
+        job = self.client.batches.get(name=batch_id)
+        s = job.completion_stats
+        counts = f": {s.successful_count or 0} ok, {s.failed_count or 0} errors" if s else ""
+        return job.state.name in self.FINAL, f"{job.state.name}{counts}"
+
+    def results(self, batch_id, ids):
+        job = self.client.batches.get(name=batch_id)
+        out = (job.output_info and job.output_info.gcs_output_directory) or (job.dest and job.dest.gcs_uri)
+        if not out:
+            msg = f"batch {job.state.name}: {job.error.message if job.error else ''}"[:300]
+            for cid in ids:
+                yield cid, None, msg, "billing" in msg.lower()
+            return
+        prefix = out.removeprefix(f"gs://{self.bucket}/")
+        listing = self._check(self.http.get(f"{self.GCS}/{self.bucket}/o", params={"prefix": prefix})).json()
+        for obj in listing.get("items", []):
+            if not obj["name"].endswith(".jsonl"):
+                continue
+            text = self._check(self.http.get(f"{self.GCS}/{self.bucket}/o/{self._quote(obj['name'])}",
+                                             params={"alt": "media"})).content.decode("utf-8")
+            for line in text.splitlines():
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                cid = ((r.get("request") or {}).get("labels") or {}).get("cid") or r.get("key")
+                if r.get("status") or not r.get("response"):
+                    err = str(r.get("status") or "no response")[:500]
+                    yield cid, None, err, "billing" in err.lower()
+                    continue
+                try:
+                    resp = self.types.GenerateContentResponse.model_validate(r["response"])
+                    yield cid, backends.vertex_result(resp, json_native=True), None, False
+                except backends.APIError as e:
+                    yield cid, None, str(e), False
+
+    @staticmethod
+    def _quote(name):
+        from urllib.parse import quote
+        return quote(name, safe="")
+
+    def params(self, api_model, messages, effort):
+        return {"model": api_model, "body": backends.vertex_params(messages, effort)}
+
+
+PROVIDERS = {"anthropic": AnthropicBatches, "openai": OpenAIBatches, "openrouter": OpenRouterBatches,
+             "vertex": VertexBatches}
 
 
 # ---------- state (what is running right now) ----------
