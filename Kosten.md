@@ -4,11 +4,14 @@
 
 | Posten | Kosten |
 |---|---|
-| OpenRouter: DeepSeek + Mistral, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ca. $38 |
+| OpenRouter: DeepSeek Pro + Flash, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ca. $20–30 |
+| Mistral: Benes Mistral-Plan, 2 Monate à $5.99 (je $15 API-Guthaben) | ca. $12 |
 | Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
-| **Summe** | **ca. $38** (Budget: max. ca. $20 pro Person) |
+| **Summe** | **ca. $32–42** (Budget: max. ca. $20 pro Person) |
 
-OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen.
+OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen (Rest bleibt für später).
+Mistral: das Plan-Guthaben gilt nur für normale Anfragen, nicht für Batch; die ca. $22–29 für
+3 Durchläufe verteilen sich auf 2 Monate.
 
 Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, Google-Probe-Guthaben).
 
@@ -29,7 +32,8 @@ Nach jedem Lauf hier eintragen (Zahlen aus dem Dashboard des Anbieters).
 |---|---|---|---|
 | OpenRouter (selbst bezahlt) | Fragen erstellen, Tests | 17.11. | $4.05 |
 | Claude Console (Guthaben) | Tests, Hauptlauf Fable + Haiku, Effort-Test | 17.11. | ca. $245 (genaue Zahl aus der Console) |
-| OpenRouter (selbst bezahlt) | Lauf DeepSeek + Mistral | | |
+| OpenRouter (selbst bezahlt) | Lauf DeepSeek Pro + Flash | | |
+| Mistral (Plan-Guthaben) | Lauf Mistral Large + Small, Tests | | |
 | Google Cloud (Guthaben) | Tests, Gemini-Lauf, Effort-Test | | |
 | OpenAI (Guthaben) | Tests, GPT-Lauf | | |
 | Claude + Google (Guthaben) | Bewertung | | |
@@ -45,11 +49,12 @@ Guthaben.
 
 | Modell | Bezahlt über | Hauptlauf | Effort-Test | Summe | Basis |
 |---|---|---|---|---|---|
-| DeepSeek V4 Pro | selbst | $11 | – | $11 | geschätzt |
-| DeepSeek V4.1 Flash | selbst, Batch | $5 | – | $5 | geschätzt |
-| Mistral Large 4 | selbst | $14 | – | $14 | geschätzt |
-| Mistral Small 4 | selbst | $2 | – | $2 | geschätzt |
-| **Summe OpenRouter** | | **$33** | | **$33** | |
+| DeepSeek V4 Pro | OpenRouter (DeepInfra flex) | $9 | – | $9 | geschätzt |
+| DeepSeek V4.1 Flash | OpenRouter, Batch | $5 | – | $5 | geschätzt |
+| **Summe OpenRouter** | | **$14** | | **$14** | |
+| Mistral Large 4 | Mistral-Plan | $12 | – | $12 | geschätzt |
+| Mistral Small 4 | Mistral-Plan | $3 | – | $3 | geschätzt |
+| **Summe Mistral** | | **$15** | | **$15** von 2 × $15 | |
 | Gemini 4 Argon | Google-Guthaben, Batch | $24 | | | geschätzt |
 | Gemini 4 Hydrogen | Google-Guthaben, Batch | $28 | | | geschätzt |
 | **Summe Google** | | **$52** | **ca. $55–80** (low + high) | **ca. $105–130** von $300 | |
@@ -65,7 +70,8 @@ Dazu kommt die Bewertung (Claude Haiku ca. $5, Gemini Hydrogen ca. $60–80, bei
 
 **Batch** (`run_batch.py`) kostet die Hälfte: Claude (gemacht), Gemini und GPT. Bei OpenRouter gibt es Batch
 nur für DeepSeek Flash (bei DeepInfra, ca. 20 % billiger, aber langsam: 3 Runden in ca. 5 Stunden).
-Mistral und DeepSeek Pro haben dort keine Batch-Variante.
+DeepSeek Pro hat dort keine Batch-Variante (dafür der günstigere Tarif „flex“). Mistral-Batch geht nur
+mit aktivierter Abrechnung, nicht mit dem Plan-Guthaben.
 
 **Bei Astra gilt:** so viele Durchläufe, wie das Guthaben hergibt. Die Skripte stoppen bei leerem
 Guthaben von selbst und machen beim nächsten Start dort weiter.

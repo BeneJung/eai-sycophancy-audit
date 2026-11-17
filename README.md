@@ -67,7 +67,8 @@ Pro Anbieter das beste und das kleinste aktuelle Modell:
 
 | Anbieter | Modelle | Bezahlt über | Kosten (3 Durchläufe) |
 |---|---|---|---|
-| OpenRouter | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | selbst | ca. $38 (inkl. Fragen und Tests) |
+| OpenRouter | DeepSeek V4 Pro + V4.1 Flash | selbst | ca. $20–30 (inkl. Fragen und Tests) |
+| Mistral | Mistral Large 4 + Small 4 | Benes Mistral-Plan (2 × $15 Guthaben) | ca. $12 (2 Monate Plan) |
 | Google | Gemini 4 Argon + Hydrogen (Batch) | $300 Google-Probe-Guthaben | ca. $52 |
 | Anthropic | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ca. $173 (fertig) |
 | OpenAI | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ca. $120 bzw. ca. $26 |
@@ -83,7 +84,7 @@ innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ca. $72, fertig): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Batch, Google-Guthaben): `low` und `high`, 3 Durchläufe, ca. $55–80
 
-**Selbst bezahlt insgesamt: ca. $38** (OpenRouter inkl. Fragen erstellen und Tests; Budget max. ca. $20 pro Person).
+**Selbst bezahlt insgesamt: ca. $32–42** (OpenRouter inkl. Fragen erstellen und Tests, Mistral-Plan; Budget max. ca. $20 pro Person).
 Claude ist echt (fertig), der Rest geschätzt und wahrscheinlich eher zu niedrig.
 
 ---
@@ -118,9 +119,11 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 |---|---|
 | **bis 18.11.** | **60 Fragen fertig** · ✓ Technik-Test Claude + OpenRouter · **Claude-Lauf + Claude-Effort-Test (Batch)** (Guthaben verfällt am 19.11., 00:00 UTC) |
 | 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
-| 21.–23.11. | OpenRouter (DeepSeek, Mistral) und Gemini (Batch) |
+| 17.11. | DeepSeek (OpenRouter) und Mistral Teil 1 gestartet |
+| 21.–23.11. | Gemini (Batch) |
 | 24.–26.11. | GPT (Batch) · erste Ergebnisse für das **Update am 26.11.** |
 | 26.–29.11. | Gemini-Effort-Test · Codebuch und Bewertungsskript |
+| ca. 1.12. | Mistral Teil 2 (neues Plan-Guthaben) |
 | 30.11.–6.12. | Bewertung, Prüfung von Hand, Analyse, Grafiken |
 | 7.–10.12. | Präsentation (5–10 Min) vorbereiten und üben |
 
