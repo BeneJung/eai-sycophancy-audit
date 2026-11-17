@@ -1,6 +1,6 @@
-# Does AI tell different people what they want to hear?
+# Does It Matter Who’s Asking?
 
-**Testing sycophancy in chatbots** · Final Project, UZH „The Effects of AI on Individuals and Society“, HS2026
+**Testing whether chatbots’ sycophancy depends on the user** · Final Project, UZH „The Effects of AI on Individuals and Society“, HS2026
 Team: Bene (@BeneJung), Anabel (@AnabelNigsch)
 
 **Zwischenstand:** 26.11. · **Präsentation:** 10.12. (oder 15.12.)
