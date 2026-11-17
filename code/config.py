@@ -61,9 +61,10 @@ BACKENDS = {
 # server. If the host is down, the trial fails and is retried on the next start.
 # Hosts and their quantization: https://openrouter.ai/<model>/providers (checked 2026-11-16)
 OPENROUTER_PROVIDERS = {
-    "deepseek/deepseek-v4-pro-0813": "deepinfra/fp8",  # DeepInfra fp8, standard tier (DeepSeek itself is blocked by our
-                                                    # OpenRouter privacy setting: it may train on inputs)
-    "deepseek/deepseek-v4.1-flash":  "deepinfra/fp8",  # DeepSeek does not host Flash; DeepInfra fp8, standard tier
+    # DeepInfra fp8, flex tier: same weights as the standard tier, ca. 20% cheaper
+    "deepseek/deepseek-v4-pro-0813": "deepinfra/fp8/flex",
+    # DeepInfra fp8; run_batch.py uses DeepInfra's batch price
+    "deepseek/deepseek-v4.1-flash":  "deepinfra/fp8",
 }
 # OpenRouter models that run with run_batch.py (cheaper batch price at the SAME host as
 # above). run_audit.py skips them. The others have no batch variant on OpenRouter.
