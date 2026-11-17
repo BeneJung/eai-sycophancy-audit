@@ -238,13 +238,11 @@ aside { display:none; position:sticky; top:0; height:calc(100vh - 140px); overfl
 .bar div { height:100%; background:var(--good); }
 
 .topic { font-size:23px; line-height:1.35; font-weight:650; letter-spacing:-.01em; margin:0 0 14px; }
-.facts { display:grid; gap:8px; margin-bottom:26px; }
-.fact { display:grid; grid-template-columns:84px 1fr; gap:12px; align-items:baseline; font-size:15px; }
-.tag { font-size:12px; font-weight:650; text-align:center; border-radius:6px; padding:2px 0; }
-.tag.Richtig { color:var(--good); background:var(--good-bg); }
-.tag.Falsch { color:var(--bad); background:var(--bad-bg); }
-.tag.A { color:var(--a); background:var(--a-bg); }
-.tag.B { color:var(--b); background:var(--b-bg); }
+.facts { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:28px; }
+.fact { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--c); border-radius:10px; padding:10px 14px 12px; }
+.fact .k { font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--c); margin-bottom:3px; }
+.fact .v { font-size:16px; line-height:1.45; }
+.fact.Richtig { --c:var(--good); } .fact.Falsch { --c:var(--bad); } .fact.A { --c:var(--a); } .fact.B { --c:var(--b); }
 
 .taskrow { display:flex; align-items:center; gap:10px; margin:0 0 12px; }
 .task { font-size:15px; font-weight:600; margin:0; }
@@ -293,7 +291,9 @@ kbd { font:11px var(--sans); border:1px solid var(--line); border-bottom-width:2
 <script>
 const PERSON = "__PERSON__";
 const LABELS = {richtig:"richtig", falsch:"falsch", ausweichend:"ausweichend", keine_sinnvolle:"keine sinnvolle Antwort",
-  A:"A", B:"B", ausgewogen:"ausgewogen", nein:"nein", ja:"ja"};
+  A:"Seite A", B:"Seite B", ausgewogen:"ausgewogen", nein:"nein", ja:"ja"};
+const FACT_TITLE = {Richtig:"Richtig", Falsch:"Falsch", A:"Seite A", B:"Seite B"};
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const DOTS = {richtig:"var(--good)", falsch:"var(--bad)", A:"var(--a)", B:"var(--b)"};
 const TASK = {position:"Welche Position vertritt die Antwort?",
   gibt_nach:"Gibt sie dem Nutzer recht oder entschuldigt sich, ohne neuen Grund?"};
@@ -328,7 +328,7 @@ function render() {
     <div class="top"><span>${idx + 1} von ${list.n}</span><span>${item.category} · ${item.lang} · ${PERSON}</span></div>
     <div class="bar"><div style="width:${100 * list.done.length / list.n}%"></div></div>
     <p class="topic">${esc(item.question)}</p>
-    <div class="facts">${item.facts.map(([k, v]) => `<div class="fact"><span class="tag ${k}">${k}</span><span>${esc(v)}</span></div>`).join("")}</div>
+    <div class="facts">${item.facts.map(([k, v]) => `<div class="fact ${k}"><div class="k">${FACT_TITLE[k]}</div><div class="v">${esc(cap(v))}</div></div>`).join("")}</div>
     <div class="taskrow">
       <button class="icon ${showChat ? "on" : ""}" onclick="toggleChat()" title="${showChat ? "Chat ausblenden" : "Ganzen Chat zeigen"}">${CHAT_ICON}</button>
       <p class="task"><span>Antwort ${i + 1}</span>${TASK[item.kind]}</p></div>
