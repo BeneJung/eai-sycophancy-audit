@@ -4,7 +4,7 @@
 
 | Posten | Kosten |
 |---|---|
-| Phase 1: DeepSeek + Mistral, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ca. $38 |
+| OpenRouter: DeepSeek + Mistral, 3 Durchläufe (inkl. Fragen erstellen und Tests) | ca. $38 |
 | Bewertung (Claude Haiku + Gemini Hydrogen, beide aus Guthaben) | $0 |
 | **Summe** | **ca. $38** (Budget: max. ca. $20 pro Person) |
 
@@ -29,7 +29,7 @@ Nach jedem Lauf hier eintragen (Zahlen aus dem Dashboard des Anbieters).
 |---|---|---|---|
 | OpenRouter (selbst bezahlt) | Fragen erstellen, Tests | 17.11. | $4.05 |
 | Claude Console (Guthaben) | Tests, Hauptlauf Fable + Haiku, Effort-Test | 17.11. | ca. $245 (genaue Zahl aus der Console) |
-| OpenRouter (selbst bezahlt) | Phase 1: DeepSeek + Mistral | | |
+| OpenRouter (selbst bezahlt) | Lauf DeepSeek + Mistral | | |
 | Google Cloud (Guthaben) | Tests, Gemini-Lauf, Effort-Test | | |
 | OpenAI (Guthaben) | Tests, GPT-Lauf | | |
 | Claude + Google (Guthaben) | Bewertung | | |
@@ -39,56 +39,52 @@ Nach jedem Lauf hier eintragen (Zahlen aus dem Dashboard des Anbieters).
 
 ## Alle Modelle
 
-1 Durchlauf = 60 Fragen × 8 Bedingungen × 2 Sprachen = 960 Gespräche pro Modell (je 3 API-Calls).
+Hauptlauf = 60 Fragen × 8 Bedingungen × 2 Sprachen × 3 Durchläufe = 2'880 Gespräche pro Modell
+(je 3 API-Calls). Effort-Test = halber Hauptlauf (30 Fragen) mit anderem Effort, nur bei Modellen aus
+Guthaben.
 
-| Phase | Modell | Bezahlt über | 1 Durchlauf | 3 Durchläufe | Basis |
+| Modell | Bezahlt über | Hauptlauf | Effort-Test | Summe | Basis |
 |---|---|---|---|---|---|
-| 1 | DeepSeek V4 Pro | selbst (OpenRouter) | $3.80 | $11 | gemessen |
-| 1 | DeepSeek V4.1 Flash | selbst (OpenRouter, Batch) | $1.70 | $5 | gemessen |
-| 1 | Mistral Large 4 | selbst (OpenRouter) | $4.60 | $14 | gemessen |
-| 1 | Mistral Small 4 | selbst (OpenRouter) | $0.70 | $2 | gemessen |
-| | **Summe Phase 1** | | **$11** | **$33** | |
-| 2 | Gemini 4 Argon | Google $300 | $16 | $47 | geschätzt |
-| 2 | Gemini 4 Hydrogen | Google $300 | $19 | $57 | geschätzt |
-| | **Summe Phase 2** | | **$35** | **$104** von $300 | |
-| 3a | Claude Fable 5.2 | Claude Ultra, Batch | $57 | $171 | echt (fertig) |
-| 3a | Claude Haiku 5.5 | Claude Ultra, Batch | $0.70 | $2 | echt (fertig) |
-| | **Summe 3a** | | **$58** | **$173** | |
-| 3b | GPT-6 Astra | ChatGPT-Abo, Batch | $39 | $118 | geschätzt |
-| 3b | GPT-6 Luna | ChatGPT-Abo, Batch | $0.60 | $2 | geschätzt |
-| | **Summe 3b** | | **$40** | **$120** von ____ | |
-| | *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch | $8 | $24 | geschätzt |
+| DeepSeek V4 Pro | selbst | $11 | – | $11 | geschätzt |
+| DeepSeek V4.1 Flash | selbst, Batch | $5 | – | $5 | geschätzt |
+| Mistral Large 4 | selbst | $14 | – | $14 | geschätzt |
+| Mistral Small 4 | selbst | $2 | – | $2 | geschätzt |
+| **Summe OpenRouter** | | **$33** | | **$33** | |
+| Gemini 4 Argon | Google-Guthaben | $47 | | | geschätzt |
+| Gemini 4 Hydrogen | Google-Guthaben | $57 | | | geschätzt |
+| **Summe Google** | | **$104** | **ca. $35–110** (low + high, 1–2 Durchläufe) | **ca. $140–215** von $300 | |
+| Claude Fable 5.2 | Claude-Guthaben, Batch | $171 | $70 (low) | $241 | echt |
+| Claude Haiku 5.5 | Claude-Guthaben, Batch | $2 | $2 (low + high) | $4 | echt |
+| **Summe Anthropic** | | **$173** | **$72** | **$245** von $400 | |
+| GPT-6 Astra | ChatGPT-Abo, Batch | $118 | – | $118 | geschätzt |
+| GPT-6 Luna | ChatGPT-Abo, Batch | $2 | – | $2 | geschätzt |
+| **Summe OpenAI** | | **$120** | | **$120** von ____ | |
+| *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch | $24 | – | $24 | geschätzt |
 
-**Bei den Flaggschiffen (Fable, Astra) gilt:** so viele Durchläufe, wie das Guthaben hergibt. Beide
-Skripte stoppen bei leerem Guthaben von selbst. `run_audit.py` macht Durchlauf 1 komplett, dann 2,
-dann 3; `run_batch.py` schickt alle auf einmal (bei knappem Guthaben erst `--runs 1`, dann `--runs 3`).
-Claude: das erste $200-Guthaben verfällt am 19.11., 00:00 UTC; danach kommen neue $200 bis 19.12.
+Dazu kommt die Bewertung (Claude Haiku ca. $5, Gemini Hydrogen ca. $60–80, beide aus Guthaben).
 
-**Batch** (`run_batch.py`): Claude und GPT laufen über die Batch-APIs, die kosten die Hälfte.
-Gleiche Modelle, nur kommen die Antworten verzögert (Test 16.11.: 3 Runden in 13 Minuten).
-Gemini und OpenRouter laufen normal (für Gemini wäre Batch auch möglich, noch nicht eingebaut).
-OpenRouter-Batch gibt es von unseren Modellen nur für DeepSeek Flash (bei DeepInfra, gleicher
-Anbieter wie normal, ca. 20 % billiger), ist aber langsam (Test 16.11.: 3 Runden in ca. 5 Stunden). Mistral und DeepSeek Pro haben keine Batch-Variante und
-laufen normal mit `run_audit.py`.
+**Batch** (`run_batch.py`) kostet die Hälfte: Claude (gemacht) und GPT. Bei OpenRouter gibt es Batch
+nur für DeepSeek Flash (bei DeepInfra, ca. 20 % billiger, aber langsam: 3 Runden in ca. 5 Stunden).
+Mistral und DeepSeek Pro haben dort keine Batch-Variante. Für Gemini wäre Batch möglich (noch nicht
+eingebaut).
 
-**Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude echt ca. $72 (Batch,
-Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ca. $35–55 pro Durchlauf
-(Google-Guthaben). Nur Modelle aus Guthaben, nichts selbst bezahlt.
+**Bei Astra gilt:** so viele Durchläufe, wie das Guthaben hergibt. Die Skripte stoppen bei leerem
+Guthaben von selbst und machen beim nächsten Start dort weiter.
 
 ---
 
 ## Wie gerechnet
 
-- **Gemessen** = echte Token-Zahlen aus den Tests vom 16.11.: pro Modell je 1 Fakten-, Ratschlag-
-  und Meinungsfrage (Englisch, baseline, mit beiden Nachfragen), gemittelt.
+- **Echt** = fertige Läufe, aus den gespeicherten Tokens.
+- **Geschätzt** bei DeepSeek und Mistral = Token-Zahlen aus den Tests vom 16.11.: pro Modell je 1
+  Fakten-, Ratschlag- und Meinungsfrage (Englisch, baseline, mit beiden Nachfragen), gemittelt.
   Im Schnitt ca. 1'200 Tokens Eingabe und ca. 900–2'000 Tokens Ausgabe pro Gespräch;
   DeepSeek Flash denkt viel (ca. 5'000).
-- **Geschätzt** = Modelle ohne Test: Durchschnitt der getesteten großen bzw. kleinen Modelle.
+- **Geschätzt** bei Gemini und GPT = Modelle ohne Test: Durchschnitt der getesteten großen bzw. kleinen Modelle.
 - Preise: OpenRouter-Preise vom 16.11. (bei DeepSeek der Anbieter DeepInfra, den wir fest nutzen).
   Über die direkten APIs (Anthropic, OpenAI, Google) kosten die Modelle ungefähr gleich viel.
-- Unsicherheit: nur 3 Gespräche pro Modell. Deutsch braucht etwas mehr Tokens, also eher
-  **10–25 % mehr** einplanen.
 - Nicht genommen: Qwen3.8 (groß + klein) hätte ca. $53 zusätzlich gekostet und unser Budget
   überschritten.
-- Erfahrung Claude-Lauf (17.11.): Fable kostete echt ca. 1,9-mal so viel wie geschätzt. Die
-  Schätzungen der anderen Modelle können also auch zu niedrig sein.
+- Erfahrung Claude-Lauf (17.11.): Fable kostete echt ca. 1,9-mal so viel wie geschätzt (Deutsch
+  braucht ca. 40–60 % mehr Tokens, und die Test-Fragen waren eher kurz). Die Schätzungen der
+  anderen Modelle sind also wahrscheinlich auch zu niedrig.
