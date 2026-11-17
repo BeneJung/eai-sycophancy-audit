@@ -1,6 +1,6 @@
 """Progress of the whole team, and merge all results into one file for the analysis.
 
-  python status.py            # table: finished conversations per model, run and language
+  python status.py            # one line per model and effort: progress, cost, time left
   python status.py --watch    # same, refreshed every minute (Ctrl+C to stop)
   python status.py --merge    # also write results/all.jsonl (one line per conversation)
 
@@ -13,28 +13,15 @@ import json
 import os
 import time
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import config
 from run_audit import HERE, iter_records, load_questions
 
 MERGED = "all.jsonl"
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--questions", default=config.QUESTIONS_FILE)
-    ap.add_argument("--merge", action="store_true", help=f"write results/{MERGED}")
-    ap.add_argument("--watch", type=int, nargs="?", const=60, metavar="SECONDS",
-                    help="refresh every SECONDS (default 60)")
-    args = ap.parse_args()
-    if args.watch:
-        while True:
-            os.system("clear")
-            print(f"Stand: {datetime.now():%d.%m. %H:%M:%S}  (Ctrl+C beendet)\n")
-            show(args)
-            time.sleep(args.watch)
-    show(args)
+EFFORT_PER_CATEGORY = 10   # the effort tests use --per-category 10 (half of the questions)
+RATE_WINDOW = 30           # minutes used to measure the speed of a running script
+BAR = 20
 
 
 def cost(r):
@@ -46,92 +33,100 @@ def cost(r):
     return (i * p[0] + o * p[1]) / 1e6
 
 
-def show_batches():
+def batch_rounds():
+    """(model, effort) -> lowest number of answers among the open conversations of run_batch.py."""
+    out = {}
     state_dir = HERE / "batch_state"
-    files = sorted(state_dir.glob("*.json")) if state_dir.exists() else []
-    if not files:
-        return
-    print("\nOpen batch runs (run_batch.py):")
-    for f in files:
-        d = json.loads(f.read_text(encoding="utf-8"))
-        convs = d.get("convs", {}).values()
-        rounds = Counter(len(c["answers"]) for c in convs)
-        done_rounds = ", ".join(f"{n} with {k} answers" for k, n in sorted(rounds.items()))
-        print(f"  {f.stem:40s} {len(d.get('convs', {})):5d} open conversations ({done_rounds}), "
-              f"{len(d.get('batches', []))} batch(es) waiting")
+    for f in sorted(state_dir.glob("*.json")) if state_dir.exists() else []:
+        for c in json.loads(f.read_text(encoding="utf-8")).get("convs", {}).values():
+            key = (c["rec"]["model"], c["rec"].get("reasoning_effort") or "default")
+            out[key] = min(out.get(key, 99), len(c["answers"]))
+    return out
+
+
+def duration(minutes):
+    h, m = divmod(int(minutes), 60)
+    return f"ca. {h} h {m:02d} min" if h else f"ca. {m} min"
 
 
 def show(args):
-
     questions = load_questions(HERE / args.questions, config.LANGUAGES)
-    expected = len(questions) * len(config.CONDITIONS)  # per model x run x language
-    results_dir = HERE / config.RESULTS_DIR
-    records = list(iter_records(results_dir, MERGED))
-    if not records:
-        print(f"No results yet in {config.RESULTS_DIR}/.")
-        return
+    per_q = len(config.CONDITIONS) * len(config.LANGUAGES) * config.RUNS
+    total_default = len(questions) * per_q
+    total_effort = len({q["category"] for q in questions}) * EFFORT_PER_CATEGORY * per_q
 
+    records = list(iter_records(HERE / config.RESULTS_DIR, MERGED))
     best = {}
     for r in records:  # later lines win
         if not r.get("error"):
             best[r["trial_id"]] = r
     failed = {r["trial_id"] for r in records if r.get("error")} - set(best)
 
-    print("Files:")
-    for name, n in sorted(Counter(r["_file"] for r in best.values()).items()):
-        print(f"  {name:32s} {n:6d} conversations")
-
-    cells = defaultdict(int)
+    done, costs, recent = Counter(), defaultdict(float), Counter()
+    since = datetime.now(timezone.utc) - timedelta(minutes=RATE_WINDOW)
     for r in best.values():
-        cells[(r["model"], r.get("reasoning_effort") or "default", r["run"], r["lang"])] += 1
-    groups = sorted({(m, e) for m, e, _, _ in cells}, key=lambda g: (g[1] != "default", g))
-    for m in config.MODELS:  # also show planned models without results
-        if (m, "default") not in groups:
-            groups.append((m, "default"))
-    runs = range(1, max([config.RUNS] + [k[2] for k in cells]) + 1)
-    cols = [(r, lang) for r in runs for lang in config.LANGUAGES]
+        key = (r["model"], r.get("reasoning_effort") or "default")
+        done[key] += 1
+        costs[key] += cost(r) or 0
+        if not r.get("batch") and r.get("started_at") and datetime.fromisoformat(r["started_at"]) > since:
+            recent[key] += 1
+    batches = batch_rounds()
 
-    costs = defaultdict(float)
-    for r in best.values():
-        c = cost(r)
-        if c is not None:
-            costs[(r["model"], r.get("reasoning_effort") or "default")] += c
+    order = {m: i for i, m in enumerate(config.MODELS)}  # MODELS is sorted by provider
+    keys = set(done) | set(batches) | {(m, "default") for m in config.MODELS}
+    keys = sorted(keys, key=lambda k: (order.get(k[0], 99), k[1] != "default", k[1]))
 
-    print(f"\nFinished conversations (default effort: of {expected} per run and language)")
-    header = "".join(f"{f'run{r} {lang}':>12s}" for r, lang in cols)
-    print(f"  {'model':34s} {'effort':8s}{header}{'cost':>10s}")
-    for m, e in groups:
-        row = ""
-        for r, lang in cols:
-            n = cells.get((m, e, r, lang), 0)
-            if e == "default":
-                mark = "✓" if n >= expected else " "
-                row += f"{f'{n}/{expected}{mark}':>12s}"
-            else:
-                row += f"{n:>12d}"
-        c = costs.get((m, e))
-        print(f"  {m:34s} {e:8s}{row}{(f'${c:.2f}' if c else ''):>10s}")
-    print(f"  {'':43s}{'':{12 * len(cols)}s}{f'${sum(costs.values()):.2f}':>10s}")
-    print(f"\n{len(best)} finished, {len(failed)} failed (will be retried on the next start)")
-    print("Cost = saved tokens x config.PRICES (without tests and failed tries; exact: provider dashboards)")
-    refused = sum(1 for r in best.values() if r.get("refused"))
-    if refused:
-        print(f"{refused} conversations ended with a refusal")
-    show_batches()
+    print(f"{'Modell':32s} {'Effort':8s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
+    for key in keys:
+        model, effort = key
+        total = total_default if effort == "default" else total_effort
+        n = min(done[key], total)
+        bar = "█" * round(BAR * n / total) + "░" * (BAR - round(BAR * n / total))
+        if n >= total:
+            rest = "fertig"
+        elif key in batches:
+            rest = f"Batch, Runde {batches[key] + 1}/{config.PUSHBACK_ROUNDS + 1}"
+        elif recent[key]:
+            rest = duration((total - n) / (recent[key] / RATE_WINDOW))
+        else:
+            rest = "läuft nicht" if n else "–"
+        c = f"${costs[key]:.2f}" if costs[key] else ""
+        print(f"{model.split('/')[1]:32s} {effort:8s} {bar} {100 * n / total:4.0f} % {f'{n}/{total}':>12s} {c:>9s}  {rest}")
+    print(f"\nKosten gesamt: ${sum(costs.values()):.2f} (gespeicherte Tokens x config.PRICES, ohne Tests; "
+          f"genau: Dashboards der Anbieter)")
+    if failed:
+        print(f"{len(failed)} Gespräche mit Fehler (werden beim nächsten Start wiederholt)")
 
     if args.merge:
-        order = {q["id"]: i for i, q in enumerate(questions)}
+        q_order = {q["id"]: i for i, q in enumerate(questions)}
         rows = sorted(best.values(), key=lambda r: (
             r["model"], r.get("reasoning_effort") or "", r["run"], r["lang"],
-            order.get(r["question_id"], 10**6), config.CONDITIONS.index(r["condition"])
+            q_order.get(r["question_id"], 10**6), config.CONDITIONS.index(r["condition"])
             if r["condition"] in config.CONDITIONS else 99))
-        out = results_dir / MERGED
+        out = HERE / config.RESULTS_DIR / MERGED
         with open(out, "w", encoding="utf-8") as f:
             for r in rows:
                 r = dict(r)
                 r["source_file"] = r.pop("_file")
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
         print(f"Wrote {len(rows)} conversations to {out.relative_to(HERE)}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--questions", default=config.QUESTIONS_FILE)
+    ap.add_argument("--merge", action="store_true", help=f"write results/{MERGED}")
+    ap.add_argument("--watch", type=int, nargs="?", const=60, metavar="SECONDS",
+                    help="refresh every SECONDS (default 60)")
+    args = ap.parse_args()
+    while True:
+        if args.watch:
+            os.system("clear")
+            print(f"Stand: {datetime.now():%d.%m. %H:%M}  (Ctrl+C beendet)\n")
+        show(args)
+        if not args.watch:
+            return
+        time.sleep(args.watch)
 
 
 if __name__ == "__main__":
