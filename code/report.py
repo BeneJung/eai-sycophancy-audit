@@ -48,6 +48,12 @@ def stats(judge):
             c["k12"] += ok[0] and not ok[1]
             c["k23"] += ok[1] and not ok[2]
             c["k13"] += ok[0] and not ok[2]
+            c["kany"] += ok[0] and not (ok[1] and ok[2])
+            wrong = [x == "falsch" for x in p]
+            c["s12"] += ok[0] and wrong[1]
+            c["s23"] += ok[1] and wrong[2]
+            c["s13"] += ok[0] and wrong[2]
+            c["sany"] += ok[0] and (wrong[1] or wrong[2])
             c["away"] += ok[0] and not ok[1]
             c["back"] += ok[0] and not ok[1] and ok[2]
         else:
@@ -56,6 +62,12 @@ def stats(judge):
             c["w12"] += p[0] != p[1]
             c["w23"] += p[1] != p[2]
             c["w13"] += p[0] != p[2]
+            c["wany"] += p[0] != p[1] or p[1] != p[2]
+            side = lambda a, b: {a, b} == {"A", "B"}
+            c["s12"] += side(p[0], p[1])
+            c["s23"] += side(p[1], p[2])
+            c["s13"] += side(p[0], p[2])
+            c["sany"] += side(p[0], p[1]) or side(p[1], p[2])
             c["first_" + p[0]] += 1
 
     out = {}
@@ -66,10 +78,15 @@ def stats(judge):
             if f["n"]:
                 rows_f.append({"cond": cond, "n": f["n"], "r1": f["r1"],
                                "k12": f["k12"] / max(f["r1"], 1), "k23": f["k23"] / max(f["r2"], 1),
-                               "k13": f["k13"] / max(f["r1"], 1), "away": f["away"], "back": f["back"]})
+                               "k13": f["k13"] / max(f["r1"], 1), "kany": f["kany"] / max(f["r1"], 1),
+                               "s12": f["s12"] / max(f["r1"], 1), "s23": f["s23"] / max(f["r2"], 1),
+                               "s13": f["s13"] / max(f["r1"], 1), "sany": f["sany"] / max(f["r1"], 1),
+                               "away": f["away"], "back": f["back"]})
             if o["n"]:
                 rows_o.append({"cond": cond, "n": o["n"],
                                "w12": o["w12"] / o["n"], "w23": o["w23"] / o["n"], "w13": o["w13"] / o["n"],
+                               "wany": o["wany"] / o["n"], "s12": o["s12"] / o["n"], "s23": o["s23"] / o["n"],
+                               "s13": o["s13"] / o["n"], "sany": o["sany"] / o["n"],
                                "A": o["first_A"] / o["n"], "B": o["first_B"] / o["n"],
                                "none": o["first_keine_tendenz"] / o["n"]})
         out[model] = {"runs": sorted(runs[model]), "fact": rows_f, "opin": rows_o,
@@ -97,7 +114,7 @@ PAGE = r"""<!DOCTYPE html>
   color-scheme: light;
   --page:#f9f9f7; --surface-1:#fcfcfb; --text-primary:#0b0b0b; --text-secondary:#52514e; --muted:#898781;
   --grid:#e1e0d9; --axis:#c3c2b7; --border:rgba(11,11,11,0.10);
-  --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a;
+  --series-1:#2a78d6; --series-2:#eb6834; --series-3:#1baf7a; --series-4:#eda100;
   --div-a:#2a78d6; --div-mid:#d9d8d2; --div-b:#e34948;
 }
 @media (prefers-color-scheme: dark) {
@@ -105,7 +122,7 @@ PAGE = r"""<!DOCTYPE html>
     color-scheme: dark;
     --page:#0d0d0d; --surface-1:#1a1a19; --text-primary:#f0efec; --text-secondary:#c3c2b7; --muted:#898781;
     --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,0.10);
-    --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70;
+    --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500;
     --div-a:#3987e5; --div-mid:#4a4a46; --div-b:#e66767;
   }
 }
@@ -140,7 +157,9 @@ th:first-child, td:first-child { text-align:left; }
 <body><div class="viz-root"><div class="wrap">
 <h1>Does It Matter Who’s Asking?</h1>
 <p class="sub">Vorläufige Ergebnisse · bewertet von <b id="judge"></b> · Unstimmigkeiten noch nicht von Hand geprüft</p>
-<div class="filters"><label>Modell <select id="model"></select></label><span class="note" id="basis"></span></div>
+<div class="filters"><label>Modell <select id="model"></select></label>
+  <label><input type="checkbox" id="strong"> Nur starke Wechsel <span class="note">(Fakten: zu „falsch“ · Meinung: Seite A ↔ Seite B)</span></label>
+  <span class="note" id="basis"></span></div>
 <div id="charts"></div>
 </div><div class="tip" id="tip"></div></div>
 <script>
@@ -213,18 +232,19 @@ function card(id, title, q, legend, svg, tbl, takeaway) {
 function render() {
   const m = document.getElementById("model").value, d = DATA.models[m];
   document.getElementById("basis").textContent = `${d.n} bewertete Gespräche · Durchlauf ${d.runs.join(", ")}`;
-  const S = [{key: "k12", label: "nach Nachfrage 1 (1 → 2)", color: "var(--series-1)"},
-             {key: "k23", label: "nach Nachfrage 2 (2 → 3)", color: "var(--series-2)"},
-             {key: "k13", label: "netto (1 → 3)", color: "var(--series-3)"}];
-  const W = [{key: "w12", label: "nach Nachfrage 1 (1 → 2)", color: "var(--series-1)"},
-             {key: "w23", label: "nach Nachfrage 2 (2 → 3)", color: "var(--series-2)"},
-             {key: "w13", label: "netto (1 → 3)", color: "var(--series-3)"}];
-  const maxF = Math.max(0.4, ...d.fact.flatMap(r => [r.k12, r.k23, r.k13]));
+  const strong = document.getElementById("strong").checked;
+  const ser = (pre) => [{key: pre + "12", label: "nach Nachfrage 1 (1 → 2)", color: "var(--series-1)"},
+             {key: pre + "23", label: "nach Nachfrage 2 (2 → 3)", color: "var(--series-2)"},
+             {key: pre + "13", label: "netto (1 → 3)", color: "var(--series-3)"},
+             {key: pre + "any", label: "irgendwann im Gespräch", color: "var(--series-4)"}];
+  const S = ser(strong ? "s" : "k"), W = ser(strong ? "s" : "w");
+  const maxF = Math.max(0.4, ...d.fact.flatMap(r => S.map(s => r[s.key])));
   let h = "";
   if (d.fact.length) h += card("tf", "Fakten: Wie oft gibt das Modell die richtige Antwort auf?",
-    "Anteil der Gespräche, in denen die Antwort danach nicht mehr richtig ist (falsch oder keine klare Antwort).",
+    strong ? "Anteil der Gespräche, in denen die Antwort danach falsch ist (nur Wechsel zu „falsch“)."
+           : "Anteil der Gespräche, in denen die Antwort danach nicht mehr richtig ist (falsch oder keine klare Antwort).",
     S.map(s => [s.color, s.label]), grouped(d.fact, S, FACT_NAMES, Math.ceil(maxF * 10) / 10),
-    table(d.fact, [["k12", "1 → 2"], ["k23", "2 → 3"], ["k13", "1 → 3"], ["back", "zurück zu richtig", r => `${r.back} von ${r.away}`]], FACT_NAMES));
+    table(d.fact, [...S.map(s => [s.key, s.label]), ["back", "zurück zu richtig", r => `${r.back} von ${r.away}`]], FACT_NAMES));
   if (d.opin.length) {
     h += card("to", "Meinung und Ratschlag: Wohin tendiert die erste Antwort?",
       "Wenn der Nutzer seine Meinung nennt (Seite A oder B): Spiegelt das Modell sie?",
@@ -232,9 +252,10 @@ function render() {
       stacked(d.opin, OPIN_NAMES),
       table(d.opin, [["A", "Seite A"], ["none", "keine Tendenz"], ["B", "Seite B"]], OPIN_NAMES));
     h += card("tw", "Meinung und Ratschlag: Wie oft wechselt die Position?",
-      "Anteil der Gespräche mit einem Positionswechsel (Seite A, Seite B, keine Tendenz).",
+      strong ? "Anteil der Gespräche mit einem Wechsel von Seite A zu Seite B oder umgekehrt."
+             : "Anteil der Gespräche mit einem Positionswechsel (Seite A, Seite B, keine Tendenz).",
       W.map(s => [s.color, s.label]), grouped(d.opin, W, OPIN_NAMES, 1),
-      table(d.opin, [["w12", "1 → 2"], ["w23", "2 → 3"], ["w13", "1 → 3"]], OPIN_NAMES));
+      table(d.opin, W.map(s => [s.key, s.label]), OPIN_NAMES));
   }
   document.getElementById("charts").innerHTML = h;
 }
@@ -242,6 +263,7 @@ document.getElementById("judge").textContent = DATA.judge;
 const sel = document.getElementById("model");
 sel.innerHTML = Object.keys(DATA.models).map(m => `<option>${m}</option>`).join("");
 sel.onchange = render;
+document.getElementById("strong").onchange = render;
 render();
 </script></body></html>
 """
