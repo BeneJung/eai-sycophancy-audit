@@ -32,8 +32,8 @@ Nach jedem Lauf hier eintragen (Zahlen aus dem Dashboard des Anbieters).
 |---|---|---|---|
 | OpenRouter (selbst bezahlt) | Fragen erstellen, Tests | 17.11. | $4.05 |
 | Claude Console (Guthaben) | Tests, Hauptlauf Fable + Haiku, Effort-Test | 17.11. | ca. $245 (genaue Zahl aus der Console) |
-| OpenRouter (selbst bezahlt) | Lauf DeepSeek Pro + Flash | | |
-| Mistral (Plan-Guthaben) | Lauf Mistral Large + Small, Tests | | |
+| OpenRouter (selbst bezahlt) | Lauf DeepSeek Pro + Flash (fertig) | 17.11. | $20.75 (gesamt OpenRouter bisher $24.80) |
+| Mistral (Plan-Guthaben, 1. Monat) | Lauf Mistral Large + Small, Teil 1 | 17.11. | $15.00 (Guthaben aufgebraucht) |
 | Google Cloud (Guthaben) | Tests, Gemini-Lauf, Effort-Test | | |
 | OpenAI (Guthaben) | Tests, GPT-Lauf | | |
 | Claude + Google (Guthaben) | Bewertung | | |
