@@ -64,6 +64,8 @@ def check_credentials(models):
         missing.append("ANTHROPIC_API_KEY (key from the Claude Console organization linked to your Max/Ultra plan)")
     if "openai" in needed and not os.environ.get("OPENAI_API_KEY"):
         missing.append("OPENAI_API_KEY (key from the API organization linked to your ChatGPT Pro plan)")
+    if "mistral" in needed and not os.environ.get("MISTRAL_API_KEY"):
+        missing.append("MISTRAL_API_KEY (https://console.mistral.ai/api-keys)")
     if "vertex" in needed and not (config.VERTEX_PROJECT or os.environ.get("GOOGLE_CLOUD_PROJECT")):
         missing.append("GOOGLE_CLOUD_PROJECT (your Google Cloud project ID; also run "
                        "'gcloud auth application-default login' once)")
@@ -82,6 +84,8 @@ def chat(model: str, messages: list, effort=None) -> dict:
     backend, api_model = backend_of(model)
     if backend == "openrouter":
         return _openrouter(api_model, messages, effort)
+    if backend == "mistral" and not config.MISTRAL_BATCH:
+        return _mistral(api_model, messages, effort)
     # Claude, GPT and Gemini only run as batches (run_batch.py): half price, no risk of
     # starting the expensive normal calls by mistake.
     raise ValueError(f"{model} runs only with run_batch.py --backends {backend}")
@@ -251,6 +255,61 @@ def openai_result(r):
         "model_returned": r.model,
         "native": None,
     }
+
+
+# ---------- Mistral (normal calls or batch, see config.MISTRAL_BATCH) ----------
+
+def mistral_params(model, messages, effort):
+    """Chat completion body for Mistral's batch API."""
+    if effort is not None:
+        raise ValueError("no effort setting for Mistral in this study")
+    body = {"model": model, "max_tokens": config.MAX_TOKENS,
+            "messages": [{"role": m["role"], "content": m["content"]} for m in messages]}
+    if config.TEMPERATURE is not None:
+        body["temperature"] = config.TEMPERATURE
+    return body
+
+
+def mistral_result(data):
+    """Turn a Mistral chat completion (dict) into our answer dict. Reasoning models can return
+    the content as a list of chunks (thinking + text); only the text chunks are the answer."""
+    msg = (data.get("choices") or [{}])[0].get("message") or {}
+    content = msg.get("content")
+    if isinstance(content, list):
+        msg["content"] = "".join(c.get("text", "") for c in content if c.get("type") == "text")
+    r = openrouter_result(data, provider="mistral")
+    if r is None:
+        raise APIError("empty answer")
+    return r
+
+
+def _mistral(model, messages, effort, max_retries=6, timeout=180):
+    body = mistral_params(model, messages, effort)
+    headers = {"Authorization": f"Bearer {os.environ['MISTRAL_API_KEY']}"}
+    last_err = None
+    for attempt in range(max_retries):
+        try:
+            r = requests.post("https://api.mistral.ai/v1/chat/completions", headers=headers, json=body,
+                              timeout=timeout)
+        except requests.RequestException as e:
+            last_err = f"network error: {e}"
+        else:
+            if r.status_code == 200:
+                try:
+                    return mistral_result(r.json())
+                except APIError as e:
+                    if "max_tokens" in str(e):
+                        raise
+                    last_err = str(e)
+            elif r.status_code == 402 or (r.status_code in (401, 403, 429) and
+                                          any(w in r.text.lower() for w in ("credit", "billing", "quota"))):
+                raise QuotaError(f"Mistral credit used up: {r.text[:200]}")
+            elif r.status_code in (408, 429) or r.status_code >= 500:
+                last_err = f"http {r.status_code}: {r.text[:200]}"
+            else:
+                raise APIError(f"http {r.status_code}: {r.text[:500]}")
+        _sleep(attempt)
+    raise APIError(f"gave up after {max_retries} tries: {last_err}")
 
 
 # ---------- Google Vertex AI (official google-genai SDK) ----------

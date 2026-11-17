@@ -50,6 +50,10 @@ BACKENDS = {
     # Check the exact IDs in the Vertex AI Model Garden before the run.
     "google/gemini-4-argon":       {"backend": "vertex", "model": "gemini-4-argon"},
     "google/gemini-4-hydrogen":    {"backend": "vertex", "model": "gemini-4-hydrogen"},
+    # Mistral directly, paid with the $15/month API credits of the Mistral plan (see
+    # MISTRAL_BATCH below). Needs MISTRAL_API_KEY. Same models as on OpenRouter (host there: Mistral).
+    "mistralai/mistral-large-4-0":  {"backend": "mistral", "model": "mistral-large-4-0"},
+    "mistralai/mistral-small-2603": {"backend": "mistral", "model": "mistral-small-2603"},
 }
 # OpenRouter sends open-weight models to one of many hosting companies, some of them
 # with compressed (fp4) weights, and can switch between them. So every OpenRouter
@@ -60,12 +64,13 @@ OPENROUTER_PROVIDERS = {
     "deepseek/deepseek-v4-pro-0813": "deepinfra/fp8",  # DeepInfra fp8, standard tier (DeepSeek itself is blocked by our
                                                     # OpenRouter privacy setting: it may train on inputs)
     "deepseek/deepseek-v4.1-flash":  "deepinfra/fp8",  # DeepSeek does not host Flash; DeepInfra fp8, standard tier
-    "mistralai/mistral-large-4-0":   "mistral",    # only Mistral hosts it
-    "mistralai/mistral-small-2603":  "mistral",
 }
 # OpenRouter models that run with run_batch.py (cheaper batch price at the SAME host as
 # above). run_audit.py skips them. The others have no batch variant on OpenRouter.
 OPENROUTER_BATCH_MODELS = {"deepseek/deepseek-v4.1-flash"}
+# Mistral: the plan credits only work for normal calls (run_audit.py). Batch (half price,
+# run_batch.py --backends mistral) needs billing enabled in the Mistral console.
+MISTRAL_BATCH = False
 
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"

@@ -49,6 +49,7 @@ BILLED_VIA = {
     "anthropic": "Anthropic (Max/Ultra credits)",
     "openai": "OpenAI (Pro credits)",
     "vertex": "Google Cloud ($300 trial)",
+    "mistral": "Mistral (Pro plan credits)",
 }
 
 
@@ -255,8 +256,11 @@ def main():
 
     questions = select_questions(load_questions(HERE / args.questions, config.LANGUAGES), args.per_category)
     # only OpenRouter models without a batch variant; everything else runs with run_batch.py
-    models = [m for m in args.models
-              if backends.backend_of(m)[0] == "openrouter" and m not in config.OPENROUTER_BATCH_MODELS]
+    def here(m):
+        b = backends.backend_of(m)[0]
+        return ((b == "openrouter" and m not in config.OPENROUTER_BATCH_MODELS)
+                or (b == "mistral" and not config.MISTRAL_BATCH))
+    models = [m for m in args.models if here(m)]
     skipped = [m for m in args.models if m not in models]
     if skipped:
         print(f"not here, only with run_batch.py (batch): {', '.join(skipped)}")

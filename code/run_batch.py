@@ -323,8 +323,78 @@ class VertexBatches:
         return {"model": api_model, "body": backends.vertex_params(messages, effort)}
 
 
+class MistralBatches:
+    """Mistral's own batch API (half price), paid with the API credits of the Mistral plan."""
+    name = "mistral"
+    URL = "https://api.mistral.ai/v1"
+    FINAL = {"SUCCESS", "FAILED", "TIMEOUT_EXCEEDED", "CANCELLED"}
+
+    def __init__(self):
+        import os
+        import requests
+        self.requests = requests
+        self.headers = {"Authorization": f"Bearer {os.environ['MISTRAL_API_KEY']}"}
+
+    def _call(self, method, path, raw=False, **kw):
+        for attempt in range(8):
+            try:
+                r = self.requests.request(method, f"{self.URL}{path}", headers=self.headers, timeout=300, **kw)
+            except self.requests.RequestException as e:
+                err = f"network error: {e}"
+            else:
+                if r.status_code == 402:
+                    raise backends.QuotaError(f"Mistral credit used up: {r.text[:300]}")
+                if r.status_code not in (408, 429) and r.status_code < 500:
+                    if r.status_code >= 400:
+                        raise backends.APIError(f"Mistral http {r.status_code}: {r.text[:500]}")
+                    return r if raw else r.json()
+                err = f"http {r.status_code}: {r.text[:200]}"
+            time.sleep(min(120, 10 * 2 ** attempt))
+        raise backends.APIError(f"gave up: {err}")
+
+    def create(self, requests):
+        model = requests[0][1]["model"]
+        lines = [json.dumps({"custom_id": cid, "body": {k: v for k, v in p.items() if k != "model"}},
+                            ensure_ascii=False) for cid, p in requests]
+        f = self._call("POST", "/files", data={"purpose": "batch"},
+                       files={"file": ("batch.jsonl", "\n".join(lines).encode(), "application/jsonl")})
+        job = self._call("POST", "/batch/jobs", json={"input_files": [f["id"]], "model": model,
+                                                      "endpoint": "/v1/chat/completions"})
+        return job["id"]
+
+    def status(self, batch_id):
+        j = self._call("GET", f"/batch/jobs/{batch_id}")
+        return j["status"] in self.FINAL, (f"{j['status']}: {j.get('succeeded_requests', 0)} ok, "
+                                           f"{j.get('failed_requests', 0)} errors of {j.get('total_requests', '?')}")
+
+    def results(self, batch_id, ids):
+        j = self._call("GET", f"/batch/jobs/{batch_id}")
+        for file_id in (j.get("output_file"), j.get("error_file")):
+            if not file_id:
+                continue
+            text = self._call("GET", f"/files/{file_id}/content", raw=True).content.decode("utf-8")
+            for line in text.splitlines():
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                cid, resp = r.get("custom_id"), r.get("response") or {}
+                body = resp.get("body") if isinstance(resp.get("body"), dict) else resp
+                if r.get("error") or resp.get("status_code", 200) != 200 or not body.get("choices"):
+                    err = json.dumps(r.get("error") or resp)[:500]
+                    yield cid, None, err, "credit" in err.lower() or "402" in err
+                    continue
+                try:
+                    yield cid, backends.mistral_result(body), None, False
+                except backends.APIError as e:
+                    yield cid, None, str(e), False
+        # requests without any line (failed/timed-out job) count as "no result returned" in run_backend
+
+    def params(self, api_model, messages, effort):
+        return backends.mistral_params(api_model, messages, effort)
+
+
 PROVIDERS = {"anthropic": AnthropicBatches, "openai": OpenAIBatches, "openrouter": OpenRouterBatches,
-             "vertex": VertexBatches}
+             "vertex": VertexBatches, "mistral": MistralBatches}
 
 
 # ---------- state (what is running right now) ----------
@@ -484,6 +554,8 @@ def main():
         models = [m for m in args.models if backends.backend_of(m)[0] == backend]
         if backend == "openrouter":  # only models with a batch variant at our host
             models = [m for m in models if m in config.OPENROUTER_BATCH_MODELS]
+        if backend == "mistral" and not config.MISTRAL_BATCH:
+            sys.exit("Mistral runs with run_audit.py (config.MISTRAL_BATCH = False: plan credits, no batch).")
         if not models:
             sys.exit(f"No model in the list uses {backend}.")
         trials = make_trials(questions, models, args.runs, args.effort)
