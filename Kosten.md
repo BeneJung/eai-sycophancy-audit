@@ -14,8 +14,8 @@ Alles andere zahlen Guthaben, die wir sowieso haben (Claude Ultra, ChatGPT-Abo, 
 
 Google-Guthaben ($300): Gemini-Lauf ca. $104 + Bewertung mit Hydrogen (Batch) ca. $60–80, bleiben
 ca. $115–135 für den Gemini-Effort-Test (3 Durchläufe bräuchten ca. $105–165, also eher 1–2).
-Claude-Guthaben: November-$200 für Lauf + Effort-Test (ca. $140),
-Dezember-$200 für die Bewertung mit Haiku (ca. $5).
+Claude: Lauf + Effort-Test am 17.11. fertig, echt ca. $245 (mehr als geschätzt, weil Fable
+bei echten Fragen viel mehr Tokens braucht). Dezember-$200 für die Bewertung mit Haiku (ca. $5).
 
 ---
 
@@ -33,9 +33,9 @@ Dezember-$200 für die Bewertung mit Haiku (ca. $5).
 | 2 | Gemini 4 Argon | Google $300 | $16 | $47 | geschätzt |
 | 2 | Gemini 4 Hydrogen | Google $300 | $19 | $57 | geschätzt |
 | | **Summe Phase 2** | | **$35** | **$104** von $300 | |
-| 3a | Claude Fable 5.2 | Claude Ultra, Batch | $30 | $91 | gemessen |
-| 3a | Claude Haiku 5.5 | Claude Ultra, Batch | $0.40 | $1 | gemessen |
-| | **Summe 3a** | | **$31** | **$93** von $200 | |
+| 3a | Claude Fable 5.2 | Claude Ultra, Batch | $57 | $171 | echt (fertig) |
+| 3a | Claude Haiku 5.5 | Claude Ultra, Batch | $0.70 | $2 | echt (fertig) |
+| | **Summe 3a** | | **$58** | **$173** | |
 | 3b | GPT-6 Astra | ChatGPT-Abo, Batch | $39 | $118 | geschätzt |
 | 3b | GPT-6 Luna | ChatGPT-Abo, Batch | $0.60 | $2 | geschätzt |
 | | **Summe 3b** | | **$40** | **$120** von ____ | |
@@ -53,7 +53,7 @@ OpenRouter-Batch gibt es von unseren Modellen nur für DeepSeek Flash (bei DeepI
 Anbieter wie normal, ca. 20 % billiger), ist aber langsam (Test 16.11.: 3 Runden in ca. 5 Stunden). Mistral und DeepSeek Pro haben keine Batch-Variante und
 laufen normal mit `run_audit.py`.
 
-**Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude ca. $45 (Batch,
+**Effort-Test** (30 Fragen × 3 Durchläufe = halber Hauptlauf): Claude echt ca. $72 (Batch,
 Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ca. $35–55 pro Durchlauf
 (Google-Guthaben). Nur Modelle aus Guthaben, nichts selbst bezahlt.
 
@@ -72,3 +72,5 @@ Claude-Guthaben: Fable low, Haiku low + high), Gemini low + high ca. $35–55 pr
   **10–25 % mehr** einplanen.
 - Nicht genommen: Qwen3.8 (groß + klein) hätte ca. $53 zusätzlich gekostet und unser Budget
   überschritten.
+- Erfahrung Claude-Lauf (17.11.): Fable kostete echt ca. 1,9-mal so viel wie geschätzt. Die
+  Schätzungen der anderen Modelle können also auch zu niedrig sein.

@@ -69,7 +69,7 @@ Pro Anbieter das beste und das kleinste aktuelle Modell:
 |---|---|---|---|
 | 1 | DeepSeek V4 Pro + V4.1 Flash, Mistral Large 4 + Small 4 | OpenRouter (selbst) | ca. $38 (inkl. Fragen und Tests) |
 | 2 | Gemini 4 Argon + Hydrogen | $300 Google-Probe-Guthaben | ca. $104 |
-| 3a | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ca. $93 |
+| 3a | Claude Fable 5.2 + Haiku 5.5 (Batch) | Claude Ultra ($200/Monat) | ca. $173 (fertig) |
 | 3b | GPT-6 Astra *oder* GPT-6.1 Sol, + GPT-6 Luna (Batch) | ChatGPT-Abo (Betrag offen) | ca. $120 bzw. ca. $26 |
 
 **Bei den teuren Flaggschiffen gilt: so viele Durchläufe, wie das Guthaben hergibt.** Das
@@ -80,7 +80,7 @@ Hauptvergleiche. Details und Optionen: [`Kosten.md`](Kosten.md).
 **Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 30 Fragen (`--per-category 10`),
 3 Durchläufe (also halb so groß wie der Hauptlauf), verglichen mit dem Standardlauf, nur
 innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
-- Claude (Batch, ca. $45): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
+- Claude (Batch, ca. $72, fertig): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Google-Guthaben): `low` und `high`, Durchläufe je nach Rest-Guthaben (1–3)
 
 **Selbst bezahlt insgesamt: ca. $38** (Phase 1 inkl. Fragen erstellen und Tests; Budget max. ca. $20 pro Person).
