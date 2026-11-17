@@ -20,6 +20,7 @@ from run_audit import HERE, iter_records, load_questions
 
 MERGED = "all.jsonl"
 EFFORT_PER_CATEGORY = 10   # the effort tests use --per-category 10 (half of the questions)
+FULL_EFFORT_RUNS = {("deepseek/deepseek-v4.1-flash", "none")}  # effort runs with all 60 questions
 RATE_WINDOW = 30           # minutes used to measure the speed of a running script
 BAR = 20
 
@@ -113,7 +114,7 @@ def show(args):
     print(f"{'Modell':32s} {'Effort':16s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
     for key in keys:
         model, effort = key
-        total = total_default if effort in ("default", "none") else total_effort  # "none" = full run without thinking
+        total = total_default if effort == "default" or key in FULL_EFFORT_RUNS else total_effort
         n = min(done[key], total)
         bar = "█" * round(BAR * n / total) + "░" * (BAR - round(BAR * n / total))
         if n >= total:

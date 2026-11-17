@@ -84,28 +84,35 @@ innerhalb desselben Modells. Bezahlt aus Guthaben, nichts extra:
 - Claude (Batch, ca. $72, fertig): Fable `low` (Standard ist bei Fable schon `high`), Haiku `low` und `high` (Standard `medium`)
 - Gemini Argon + Hydrogen (Batch, Google-Guthaben): `low` und `high`, 3 Durchläufe, ca. $55–80
 
-### Stand der Läufe
+### Effort: was es gibt und was wir testen
 
-„(default)“ = Standard des Anbieters, davor steht, was das bei diesem Modell bedeutet
-(„on“ = denkt, der Anbieter nennt aber keine Stufe). Live-Stand: `code/status.py --watch`.
+🟩 fertig · 🟦 läuft · 🟨 geplant · ⬜ möglich, nicht getestet · – gibt es nicht.
+**(default)** = Standard des Anbieters (das, was ohne Angabe läuft). „none“ = Denken ganz aus.
+Live-Stand: `code/status.py --watch`.
 
-| Modell | Effort | Umfang | Stand |
-|---|---|---|---|
-| Claude Fable 5.2 | high (default) | Hauptlauf | ✓ fertig |
-| Claude Fable 5.2 | low | Effort-Test | ✓ fertig |
-| Claude Haiku 5.5 | medium (default) | Hauptlauf | ✓ fertig |
-| Claude Haiku 5.5 | low | Effort-Test | ✓ fertig |
-| Claude Haiku 5.5 | high | Effort-Test | ✓ fertig |
-| DeepSeek V4 Pro | none (default) | Hauptlauf | ✓ fertig |
-| DeepSeek V4.1 Flash | on (default) | Hauptlauf | ✓ fertig |
-| DeepSeek V4.1 Flash | none | voller Lauf (Denken aus) | läuft (Batch) |
-| Mistral Large 4 | on (default) | Hauptlauf | läuft (Teil 2) |
-| Mistral Small 4 | none (default) | Hauptlauf | läuft (Teil 2) |
-| Gemini 4 Argon + Hydrogen | (default), low, high | Hauptlauf + Effort-Test | offen |
-| GPT-6 Astra/Sol + Luna | (default) | Hauptlauf | offen |
+| Modell | none | low | medium | high | xhigh | max |
+|---|---|---|---|---|---|---|
+| Claude Fable 5.2 | – | 🟩 | ⬜ | 🟩 (default) | ⬜ | ⬜ |
+| Claude Haiku 5.5 | 🟩 | 🟩 | 🟩 (default) | 🟩 | ⬜ | ⬜ |
+| DeepSeek V4 Pro (DeepInfra) | 🟩 (default) | ⬜ | ⬜ | ⬜ | ⬜ (= max) | – |
+| DeepSeek V4.1 Flash (DeepInfra) | 🟦 | ⬜ | ⬜ | 🟩 (default) | ⬜ (= max) | – |
+| Mistral Large 4 | – | ⬜ | ⬜ | 🟩 (default) | – | – |
+| Mistral Small 4 | 🟩 (default) | – | – | ⬜ | – | – |
+| Gemini 4 Argon | – | 🟨 | 🟨 (default?) | 🟨 | – | – |
+| Gemini 4 Hydrogen | – | 🟨 | ⬜ | 🟨 (default) | ⬜ | – |
+| GPT-6 Astra | – | ⬜ | 🟨 (default?) | ⬜ | ⬜ | ⬜ |
+| GPT-6 Luna | ⬜ | ⬜ | 🟨 (default) | ⬜ | ⬜ | ⬜ |
 
-Hauptlauf = 2'880 Gespräche, Effort-Test = 1'440 (30 Fragen). Alle Claude- und DeepSeek-Läufe
-sind von Haiku bewertet.
+- Hauptlauf (default) = 2'880 Gespräche, Effort-Test = 1'440 (30 Fragen), „none“ bei Flash = voller Lauf.
+- **Flash default = high:** Mini-Test (20 Fragen pro Stufe, 17.11.): ohne Angabe ca. 1'430 Denk-Tokens
+  (Median), mit high ca. 1'460, mit xhigh ca. 1'850, low und medium beide ca. 670.
+  Bei DeepSeek sind low und medium also dieselbe Stufe.
+- **Mistral Large** denkt immer (kein none), default ist high laut Doku. **Mistral Small** kennt nur
+  none und high, default ist none (0 Denk-Tokens in unseren Daten).
+- **Fable** lässt sich nicht ohne Denken nutzen (API lehnt das ab).
+- Gemini und GPT: Stufen laut Doku, „?“ = Standard noch nicht bestätigt, prüfen wir beim ersten Lauf.
+- Alle fertigen Claude- und DeepSeek-Läufe sind von Haiku bewertet.
+
 
 **Selbst bezahlt insgesamt: ca. $32–42** (OpenRouter inkl. Fragen erstellen und Tests, Mistral-Plan; Budget max. ca. $20 pro Person).
 Claude ist echt (fertig), der Rest geschätzt und wahrscheinlich eher zu niedrig.

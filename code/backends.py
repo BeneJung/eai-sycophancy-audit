@@ -203,7 +203,10 @@ def anthropic_params(model, messages, effort):
     # No server-side `fallbacks`: a fallback would switch to another model in the
     # middle of a conversation and mix two models in one data point.
     params = {"model": model, "max_tokens": config.MAX_TOKENS, "messages": msgs}
-    if effort is not None:
+    if effort == "none":
+        # thinking off, effort stays at the model default (Haiku 5.5 only; Fable rejects it)
+        params["thinking"] = {"type": "disabled"}
+    elif effort is not None:
         params["output_config"] = {"effort": effort}
     return params
 

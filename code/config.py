@@ -134,8 +134,8 @@ DEFAULT_EFFORT = {
     "anthropic/claude-fable-5.2":    "high",
     "anthropic/claude-haiku-5.5":    "medium",
     "deepseek/deepseek-v4-pro-0813": "none",   # DeepInfra: 0 reasoning tokens
-    "deepseek/deepseek-v4.1-flash":  "on",     # ca. 85% of the output tokens are thinking
-    "mistralai/mistral-large-4-0":   "on",     # ca. 70% thinking
+    "deepseek/deepseek-v4.1-flash":  "high",   # mini test: same thinking length as effort high
+    "mistralai/mistral-large-4-0":   "high",   # Mistral docs: high when omitted, always thinks
     "mistralai/mistral-small-2603":  "none",   # 0 reasoning tokens
 }
 
