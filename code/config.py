@@ -73,6 +73,9 @@ OPENROUTER_BATCH_MODELS = {"deepseek/deepseek-v4.1-flash"}
 # run_batch.py --backends mistral) needs billing enabled in the Mistral console.
 MISTRAL_BATCH = False
 
+# Who goes through the disagreements of the judges (review.py); the list is split between them.
+REVIEWERS = ["bene", "anabel"]
+
 # What we actually pay per 1M tokens (input, output), batch discount and host tier included.
 # Only used by status.py to show the cost so far. None = not known yet.
 PRICES = {
