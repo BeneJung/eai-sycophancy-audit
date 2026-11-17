@@ -34,7 +34,7 @@ from pathlib import Path
 
 import backends
 import config
-from run_audit import (HERE, default_out, estimate_cost, load_done, load_questions, make_trials,
+from run_audit import (HERE, ResultsFile, default_out, estimate_cost, load_done, load_questions, make_trials,
                        runner_name, select_questions, trial_id, trial_record)
 
 STATE_DIR = HERE / "batch_state"
@@ -443,8 +443,7 @@ def finish(c, out_file, error=None):
                 "refused": c.get("refused", False), "error": error, "answers": c["answers"],
                 "finish_reasons": c["finish"], "usage": c["usage"], "batch": True,
                 "batch_ids": c["batch_ids"]})
-    out_file.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    out_file.flush()
+    out_file.write(rec)
 
 
 # ---------- main loop ----------
@@ -464,7 +463,7 @@ def run_backend(backend, todo, args, out):
     state.save()
 
     quota = False
-    with open(out, "a", encoding="utf-8") as f:
+    with ResultsFile(out, per_model=args.out is None) as f:
         while True:
             # 1. wait for running batches and collect their answers
             while state.batches:

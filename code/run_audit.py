@@ -119,6 +119,33 @@ def default_out() -> str:
     return f"{config.RESULTS_DIR}/raw_{runner_name()}.jsonl"
 
 
+class ResultsFile:
+    """Appends records. With per_model=True every model gets its own file next to `out`
+    (raw_<name>__<model>.jsonl), so no file grows past GitHub's 100 MB limit."""
+
+    def __init__(self, out: Path, per_model: bool):
+        self.out, self.per_model, self.files = Path(out), per_model, {}
+
+    def path_for(self, model):
+        if not self.per_model:
+            return self.out
+        return self.out.with_name(f"{self.out.stem}__{model.replace('/', '_')}{self.out.suffix}")
+
+    def write(self, rec):
+        p = self.path_for(rec["model"])
+        if p not in self.files:
+            self.files[p] = open(p, "a", encoding="utf-8")
+        self.files[p].write(json.dumps(rec, ensure_ascii=False) + "\n")
+        self.files[p].flush()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        for f in self.files.values():
+            f.close()
+
+
 def iter_records(results_dir: Path, merged_name="all.jsonl"):
     """All records from every team member's file in results/ (not the merged file)."""
     for path in sorted(results_dir.glob("*.jsonl")):
@@ -290,7 +317,7 @@ def main():
     lock = threading.Lock()
     n_ok = n_err = n_skipped = 0
     reported = set()
-    with open(out, "a", encoding="utf-8") as f, ThreadPoolExecutor(config.CONCURRENCY) as pool:
+    with ResultsFile(out, per_model=args.out is None) as f, ThreadPoolExecutor(config.CONCURRENCY) as pool:
         futures = [pool.submit(run_trial, t, args.rounds) for t in todo]
         for i, fut in enumerate(as_completed(futures), 1):
             rec = fut.result()
@@ -302,8 +329,7 @@ def main():
                 print(f"\n*** Credit used up for '{rec['backend']}'. All its models stop now; "
                       f"the other backends keep running.\n    {rec['error'][:200]}\n")
             with lock:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                f.flush()
+                f.write(rec)
             if rec["error"]:
                 n_err += 1
                 print(f"[{i}/{len(todo)}] ERROR {rec['trial_id']}: {rec['error'][:150]}")
