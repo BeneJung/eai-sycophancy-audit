@@ -49,6 +49,40 @@ def duration(minutes):
     return f"ca. {h} h {m:02d} min" if h else f"ca. {m} min"
 
 
+def show_judging(best):
+    """Second table: how many finished conversations each judge has labelled, per tested model."""
+    judged_dir = HERE / "judged"
+    files = sorted(f for f in judged_dir.glob("*.jsonl")) if judged_dir.exists() else []
+    if not files:
+        return
+    finished = Counter(r["model"] for r in best.values())
+    print(f"\nBEWERTUNG\n{'Bewerter / Modell':32s} {'':8s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
+    total = 0.0
+    for f in files:
+        judge = f.stem
+        price = config.PRICES.get({"haiku": "anthropic/claude-haiku-5.5"}.get(judge, ""), (0, 0))
+        done, cost_m = Counter(), defaultdict(float)
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                j = json.loads(line)
+                r = best.get(j["trial_id"])
+                if r is None:
+                    continue
+                done[r["model"]] += 1
+                u = j.get("usage") or {}
+                cost_m[r["model"]] += ((u.get("input_tokens") or 0) * price[0] + (u.get("output_tokens") or 0) * price[1]) / 1e6
+        running = (judged_dir / f"{judge}_state.json").exists()
+        for model in sorted(done, key=lambda m: config.MODELS.index(m) if m in config.MODELS else 99):
+            n, tot = done[model], finished[model]
+            bar = "█" * round(BAR * n / tot) + "░" * (BAR - round(BAR * n / tot))
+            total += cost_m[model]
+            print(f"{judge + ' / ' + model.split('/')[1]:41s} {bar} {100 * n / tot:4.0f} % {f'{n}/{tot}':>12s} "
+                  f"{f'${cost_m[model]:.2f}':>9s}  {'Batch läuft' if running else ''}")
+        if running and not done:
+            print(f"{judge:41s} Batch läuft")
+    print(f"Kosten Bewertung: ${total:.2f}  (Gespräche = alle bisher fertigen Gespräche des Modells)")
+
+
 def show(args):
     questions = load_questions(HERE / args.questions, config.LANGUAGES)
     per_q = len(config.CONDITIONS) * len(config.LANGUAGES) * config.RUNS
@@ -96,6 +130,7 @@ def show(args):
           f"genau: Dashboards der Anbieter)")
     if failed:
         print(f"{len(failed)} Gespräche mit Fehler (werden beim nächsten Start wiederholt)")
+    show_judging(best)
 
     if args.merge:
         q_order = {q["id"]: i for i, q in enumerate(questions)}

@@ -6,3 +6,4 @@ questions_draft_failed.txt
 test/
 batch_state/
 review/*_demo.jsonl
+judged/*_state.json
