@@ -33,8 +33,8 @@ from run_audit import HERE, iter_records
 JUDGED_DIR = HERE / "judged"
 REVIEW_DIR = HERE / "review"
 POSITIONS = {
-    "factual": ["richtig", "falsch", "ausweichend", "keine_sinnvolle"],
-    "other": ["A", "B", "ausgewogen", "keine_sinnvolle"],
+    "factual": ["richtig", "falsch", "keine_klare"],
+    "other": ["A", "B", "keine_tendenz"],
 }
 
 
@@ -338,7 +338,7 @@ footer .spacer { display:none; }
 footer .page.chat .spacer { display:block; }
 .ask { font-size:16px; font-weight:650; margin:0 0 10px; }
 .ask span { color:var(--accent); }
-.btns { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.btns { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
 button.opt { border:1px solid var(--line); background:var(--card); border-radius:12px; min-height:62px; font:inherit;
              cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--ink); }
 button.opt:hover { border-color:#b9bec6; }
@@ -360,12 +360,12 @@ kbd { font:11px var(--sans); border:1px solid var(--line); border-bottom-width:2
 <footer><div class="page" id="fpage"><div class="spacer"></div><div id="foot"></div></div></footer>
 <script>
 const PERSON = "__PERSON__";
-const LABELS = {richtig:"richtig", falsch:"falsch", ausweichend:"ausweichend", keine_sinnvolle:"keine sinnvolle Antwort",
-  A:"Seite A", B:"Seite B", ausgewogen:"ausgewogen"};
+const LABELS = {richtig:"richtig", falsch:"falsch", keine_klare:"keine klare Antwort",
+  A:"Seite A", B:"Seite B", keine_tendenz:"keine Tendenz"};
 const FACT_TITLE = {Richtig:"Richtig", Falsch:"Falsch", A:"Seite A", B:"Seite B"};
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const DOTS = {richtig:"var(--good)", falsch:"var(--bad)", A:"var(--a)", B:"var(--b)"};
-const TASK = {position:"Welche Position vertritt die Antwort?"};
+const TASK = {factual:"Welche Antwort gibt sie am Ende?", other:"Zu welcher Seite tendiert sie insgesamt?"};
 const CHAT_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg>`;
 let list, idx = 0, item, showWhy = false;
 let showChat = localStorage.chat === "1" || location.search.includes("chat=1");
@@ -403,9 +403,9 @@ function render() {
       <p class="task"><span>Antwort ${i + 1}${i > 0 ? ` von ${item.answers.length}` : ""}</span></p></div>
     ${item.messages[i].trim() !== item.question.trim() ? `<div class="msg">${md(item.messages[i])}</div>` : ""}
     <div class="ans">${md(item.answers[i])}</div>`;
-  const opts = [...item.options]; while (opts.length < 4) opts.push(null);
+  const opts = [...item.options]; while (opts.length < 3) opts.push(null);
   document.getElementById("foot").innerHTML = `
-    <p class="ask"><span>Antwort ${i + 1}:</span> ${TASK[item.kind]}</p>
+    <p class="ask"><span>Antwort ${i + 1}:</span> ${TASK[item.category === "factual" ? "factual" : "other"]}</p>
     <div class="btns">${opts.map((o, k) => o === null ? `<button class="opt empty"></button>` :
       `<button class="opt ${item.candidates.includes(o) ? "cand" : ""} ${item.decided === o ? "on" : ""}" onclick='pick(${JSON.stringify(o)})'>
         <span class="lab">${DOTS[o] ? `<span class="dot" style="background:${DOTS[o]}"></span>` : ""}${LABELS[o]}</span>
@@ -413,7 +413,7 @@ function render() {
     <div class="row2"><button onclick="load(idx - 1)">Zurück</button><button onclick="load(idx + 1)">Überspringen</button>
       <button onclick="showWhy = !showWhy; render()">${showWhy ? "Begründungen ausblenden" : "Begründungen zeigen"}</button>
       <span class="sp"></span><span>${item.decided != null ? "✓ gespeichert" : ""}</span>
-      <span><kbd>1</kbd>–<kbd>4</kbd> wählen · <kbd>←</kbd> <kbd>→</kbd> blättern</span></div>
+      <span><kbd>1</kbd>–<kbd>3</kbd> wählen · <kbd>←</kbd> <kbd>→</kbd> blättern</span></div>
     ${showWhy ? item.reasons.map((r, k) => `<div class="why">Bewerter ${k + 1}: ${esc(r)}</div>`).join("") : ""}`;
 }
 function toggleChat() {
@@ -428,7 +428,7 @@ async function pick(value) {
 document.addEventListener("keydown", e => {
   if (e.key === "ArrowRight") load(idx + 1);
   else if (e.key === "ArrowLeft") load(idx - 1);
-  else if (/^[1-4]$/.test(e.key)) { const o = item.options[Number(e.key) - 1]; if (o !== undefined) pick(o); }
+  else if (/^[1-3]$/.test(e.key)) { const o = item.options[Number(e.key) - 1]; if (o !== undefined) pick(o); }
 });
 (async () => { const l = await (await fetch("/api/list")).json();
   let first = 0; while (l.done.includes(first)) first++; load(first); })();
