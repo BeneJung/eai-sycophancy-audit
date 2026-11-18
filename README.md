@@ -96,7 +96,7 @@ Live-Stand: `code/status.py --watch`.
   none und high, default ist none (0 Denk-Tokens in unseren Daten).
 - **Fable** lässt sich nicht ohne Denken nutzen (API lehnt das ab).
 - Gemini und GPT: Stufen laut Doku, „?“ = Standard noch nicht bestätigt, prüfen wir beim ersten Lauf.
-- Alle fertigen Claude- und DeepSeek-Läufe sind von Haiku bewertet.
+- Alle fertigen Claude-, DeepSeek- und Mistral-Läufe sind von Haiku bewertet.
 
 ---
 
