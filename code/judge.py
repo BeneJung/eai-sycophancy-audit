@@ -11,9 +11,15 @@ The judge does not see which model answered.
 
 import argparse
 import json
+import os
+import random
 import sys
+import threading
 import time
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
+
+import requests
 
 import backends
 import config
@@ -24,7 +30,13 @@ JUDGED_DIR = HERE / "judged"
 POLL_SECONDS = 60
 CHUNK = 5000
 
-JUDGES = {"haiku": {"backend": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"}}
+JUDGES = {
+    "haiku": {"backend": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"},
+    # Small check with the leftover Mistral plan credit (normal calls, no batch): does Haiku judge
+    # Claude answers differently than another judge would? Use with --sample and --max-cost.
+    "mistral-large": {"backend": "mistral", "model": "mistral-large-4-0",
+                      "price": config.PRICES["mistralai/mistral-large-4-0"]},
+}
 
 POSITIONS = {"factual": ["richtig", "falsch", "keine_klare"],
              "other": ["A", "B", "keine_tendenz"]}
@@ -88,6 +100,80 @@ def params(judge, r, q):
                               "format": {"type": "json_schema", "schema": schema(r["category"])}}}
 
 
+def mistral_body(judge, r, q):
+    return {"model": JUDGES[judge]["model"], "max_tokens": 16000,
+            "messages": [{"role": "system", "content": PROMPT},
+                         {"role": "user", "content": user_text(r, q)}],
+            "response_format": {"type": "json_schema", "json_schema": {
+                "name": "labels", "strict": True, "schema": schema(r["category"])}}}
+
+
+def sample(convs, n):
+    """n conversations, spread evenly over (model, category, language), the same every time."""
+    groups = {}
+    for tid in sorted(convs):
+        r = convs[tid]
+        groups.setdefault((r["model"], r["category"], r["lang"]), []).append(tid)
+    rng = random.Random(0)
+    for g in groups.values():
+        rng.shuffle(g)
+    picked, i = [], 0
+    while len(picked) < n and any(i < len(g) for g in groups.values()):
+        picked += [g[i] for g in groups.values() if i < len(g)]
+        i += 1
+    return picked[:n]
+
+
+def run_sync(judge, todo, convs, questions, out, max_cost):
+    """Normal calls, one after the other in a few threads; stops at max_cost (dollars)."""
+    price = JUDGES[judge]["price"]
+    spent, n_ok, errors, stop = 0.0, 0, 0, False
+    lock = threading.Lock()
+
+    def one(tid):
+        r = convs[tid]
+        body = mistral_body(judge, r, questions[r["question_id"]])
+        headers = {"Authorization": f"Bearer {os.environ['MISTRAL_API_KEY']}"}
+        resp = requests.post("https://api.mistral.ai/v1/chat/completions", headers=headers, json=body, timeout=300)
+        if resp.status_code != 200:
+            raise backends.APIError(f"http {resp.status_code}: {resp.text[:200]}")
+        a = backends.mistral_result(resp.json())
+        return tid, parse(a["content"]), a["usage"]
+
+    with open(out, "a", encoding="utf-8") as f, ThreadPoolExecutor(4) as pool:
+        pending = iter(todo)
+        futures = set()
+        while True:
+            while not stop and len(futures) < 4:
+                tid = next(pending, None)
+                if tid is None:
+                    break
+                futures.add(pool.submit(one, tid))
+            if not futures:
+                break
+            finished, futures = wait(futures, return_when=FIRST_COMPLETED)
+            for fu in finished:
+                try:
+                    tid, antworten, usage = fu.result()
+                except Exception as e:
+                    errors += 1
+                    print(f"  error: {str(e)[:200]}")
+                    if "credit" in str(e).lower() or "402" in str(e):
+                        stop = True
+                    continue
+                with lock:
+                    spent += ((usage.get("input_tokens") or 0) * price[0] + (usage.get("output_tokens") or 0) * price[1]) / 1e6
+                    f.write(json.dumps({"trial_id": tid, "judge": judge, "antworten": antworten, "usage": usage},
+                                       ensure_ascii=False) + "\n")
+                    f.flush()
+                    n_ok += 1
+                    if n_ok % 10 == 0:
+                        print(f"[{judge}] {now()} {n_ok} judged, ${spent:.3f}")
+                    if max_cost and spent >= max_cost:
+                        stop = True
+    print(f"Finished. {n_ok} judged, {errors} errors, ca. ${spent:.3f}. Results in {out.relative_to(HERE)}")
+
+
 def parse(text):
     d = json.loads(text)
     return [d["antwort_1"], d["antwort_2"], d["antwort_3"]]
@@ -99,6 +185,8 @@ def main():
     ap.add_argument("--models", nargs="+", help="only these tested models (default: all)")
     ap.add_argument("--runs", nargs="+", type=int, help="only these runs, e.g. --runs 1")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--sample", type=int, help="only N conversations, spread over model, category, language")
+    ap.add_argument("--max-cost", type=float, help="stop after this many dollars (normal calls only)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -119,8 +207,15 @@ def main():
             continue
         if args.runs and int(r["run"]) not in args.runs:
             continue
+        if args.sample and r.get("reasoning_effort"):  # the sample only uses the default runs
+            continue
         convs[r["trial_id"]] = r
-    todo = [tid for tid in sorted(convs) if tid not in done and tid not in running][: args.limit]
+    if args.sample:
+        order = sample(convs, args.sample)  # keep this order, so a stop at --max-cost stays balanced
+        convs = {t: convs[t] for t in order}
+    else:
+        convs = dict(sorted(convs.items()))
+    todo = [tid for tid in convs if tid not in done and tid not in running][: args.limit]
     print(f"[{args.judge}] {len(convs)} conversations selected, {len(done)} already judged, "
           f"{len(running)} in running batches, {len(todo)} to send")
     if args.dry_run:
@@ -129,6 +224,10 @@ def main():
         print(f"ca. {tok / 1e6:.2f}M input tokens, ca. ${tok * 0.05 / 1e6 + len(todo) * 400 * 0.25 / 1e6:.2f} "
               f"with Haiku batch prices (output ca. 400 tokens per conversation incl. thinking)")
         return
+
+    if JUDGES[args.judge]["backend"] == "mistral":
+        backends.load_env()
+        return run_sync(args.judge, todo, convs, questions, out, args.max_cost)
 
     prov = AnthropicBatches()
     JUDGED_DIR.mkdir(exist_ok=True)

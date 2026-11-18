@@ -62,7 +62,7 @@ def show_judging(best):
     total = 0.0
     for f in files:
         judge = f.stem
-        price = config.PRICES.get({"haiku": "anthropic/claude-haiku-5.5"}.get(judge, ""), (0, 0))
+        price = config.PRICES.get({"haiku": "anthropic/claude-haiku-5.5", "mistral-large": "mistralai/mistral-large-4-0"}.get(judge, ""), (0, 0))
         done, cost_m = Counter(), defaultdict(float)
         for line in f.read_text(encoding="utf-8").splitlines():
             if line.strip():
