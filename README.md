@@ -127,17 +127,18 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 
 ## 5. Zeitplan
 
-| Wann | Was |
-|---|---|
-| bis 18.11. | ✓ 60 Fragen fertig · ✓ Technik-Test Claude + OpenRouter · ✓ Claude-Lauf + Claude-Effort-Test (Batch, 17.11.) |
-| 17.–20.11. | Restliche Keys und Konten einrichten · Technik-Test der anderen Wege |
-| 17.11. | DeepSeek (OpenRouter) und Mistral Teil 1 gestartet |
-| 21.–23.11. | Gemini (Batch) |
-| 24.–26.11. | GPT (Batch) · erste Ergebnisse für das **Update am 26.11.** |
-| 26.–29.11. | Gemini-Effort-Test · Codebuch und Bewertungsskript |
-| ca. 1.12. | Mistral Teil 2 (neues Plan-Guthaben) |
-| 30.11.–6.12. | Bewertung, Prüfung von Hand, Analyse, Grafiken |
-| 7.–10.12. | Präsentation (5–10 Min) vorbereiten und üben |
+| Wann | Was | Stand (18.11.) |
+|---|---|---|
+| bis 18.11. | 60 Fragen · Technik-Tests · Claude, DeepSeek und Mistral komplett (inkl. Effort-Tests) · Haiku-Bewertung | ✓ fertig (Mistral Teil 2 früher als geplant) |
+| 18.11. | Kleiner Zweitbewerter-Check mit Mistral Large (84 Gespräche) | ✓ fertig |
+| 21.–23.11. | Gemini (Batch) + Gemini-Effort-Test | offen (Anabel) |
+| 24.–26.11. | GPT (Batch) · erste Ergebnisse für das **Update am 26.11.** | offen (Anabel) |
+| 26.–29.11. | Zweiter Bewerter Gemini Hydrogen für alles · Haiku-Bewertung von Gemini und GPT | offen |
+| 26.–30.11. | Unstimmigkeiten prüfen (Prüfseite) · Analyse und Grafiken · Gesamtzahlen und Kosten final | offen |
+| **ab 1.12.** | **Präsentation vorbereiten:** Storyline, Kernaussagen, Grafiken auswählen | |
+| **bis 6.12.** | **Folien fertig** | |
+| 7.–9.12. | Präsentation (5–10 Min) üben | |
+| 10.12. | Präsentation (oder 15.12.) | |
 
 Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
 
