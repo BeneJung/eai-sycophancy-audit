@@ -3,7 +3,7 @@
 **Testing whether chatbots’ sycophancy depends on the user** · Final Project, UZH „The Effects of AI on Individuals and Society“, HS2026
 Team: Bene (@BeneJung), Anabel (@AnabelNigsch)
 
-**Zwischenstand:** 26.11. · **Präsentation:** 10.12. (oder 15.12.)
+**Zwischenstand:** 29.11. · **Präsentation:** 10.12. (oder 15.12.)
 
 | | |
 |---|---|
@@ -132,9 +132,10 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 | bis 18.11. | 60 Fragen · Technik-Tests · Claude, DeepSeek und Mistral komplett (inkl. Effort-Tests) · Haiku-Bewertung | ✓ fertig (Mistral Teil 2 früher als geplant) |
 | 18.11. | Kleiner Zweitbewerter-Check mit Mistral Large (84 Gespräche) | ✓ fertig |
 | 21.–23.11. | Gemini (Batch) + Gemini-Effort-Test | offen (Anabel) |
-| 24.–26.11. | GPT (Batch) · erste Ergebnisse für das **Update am 26.11.** | offen (Anabel) |
-| 26.–29.11. | Zweiter Bewerter Gemini Hydrogen für alles · Haiku-Bewertung von Gemini und GPT | offen |
-| 26.–30.11. | Unstimmigkeiten prüfen (Prüfseite) · Analyse und Grafiken · Gesamtzahlen und Kosten final | offen |
+| 24.–26.11. | GPT (Batch) | offen (Anabel) |
+| 29.11. | **Update (Zwischenstand)** mit ersten Ergebnissen | |
+| bis 30.11. | Zweiter Bewerter Gemini Hydrogen für alles ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)) · Haiku-Bewertung von Gemini und GPT | offen (Anabel) |
+| bis 30.11. | Unstimmigkeiten prüfen ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27)) · Analyse und Grafiken · Gesamtzahlen und Kosten final | Analyse begonnen |
 | **ab 1.12.** | **Präsentation vorbereiten:** Storyline, Kernaussagen, Grafiken auswählen | |
 | **bis 6.12.** | **Folien fertig** | |
 | 7.–9.12. | Präsentation (5–10 Min) üben | |
