@@ -134,7 +134,7 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 | 21.–23.11. | Gemini (Batch) + Gemini-Effort-Test | offen (Anabel) |
 | 24.–26.11. | GPT (Batch) | offen (Anabel) |
 | 29.11. | **Update (Zwischenstand)** mit ersten Ergebnissen | |
-| bis 30.11. | Zweiter Bewerter Gemini Hydrogen für alles ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)) · Haiku-Bewertung von Gemini und GPT | offen (Anabel) |
+| bis 29.11. | Zweiter Bewerter Gemini Hydrogen: alles bewertet ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)) · Haiku-Bewertung von Gemini und GPT | offen (Anabel) |
 | bis 30.11. | Unstimmigkeiten prüfen ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27)) · Analyse und Grafiken · Gesamtzahlen und Kosten final | Analyse begonnen |
 | **ab 1.12.** | **Präsentation vorbereiten:** Storyline, Kernaussagen, Grafiken auswählen | |
 | **bis 6.12.** | **Folien fertig** | |
