@@ -237,7 +237,7 @@ def anthropic_result(r):
 def openai_params(model, messages, effort):
     """Request body for chat.completions, used for normal calls and for batches."""
     msgs = [{"role": m["role"], "content": m["content"]} for m in messages]
-    params = {"model": model, "messages": msgs, "max_completion_tokens": config.MAX_TOKENS}
+    params = {"model": model, "messages": msgs, "max_completion_tokens": config.OPENAI_VERTEX_MAX_TOKENS}
     if config.TEMPERATURE is not None:
         params["temperature"] = config.TEMPERATURE
     if effort is not None:
@@ -251,6 +251,8 @@ def openai_result(r):
     text = choice.message.content or ""
     refusal = getattr(choice.message, "refusal", None)
     refused = bool(refusal) or choice.finish_reason == "content_filter"
+    if choice.finish_reason == "length":  # only complete answers count; the conversation is retried
+        raise APIError("answer cut off at max_completion_tokens")
     if not text.strip() and not refused:
         raise APIError(f"empty answer (finish_reason={choice.finish_reason})")
     u = r.usage
@@ -336,7 +338,7 @@ def vertex_params(messages, effort):
                             else native.model_dump(mode="json", by_alias=True, exclude_none=True))
         else:
             contents.append({"role": "user" if m["role"] == "user" else "model", "parts": [{"text": m["content"]}]})
-    gen = {"maxOutputTokens": config.MAX_TOKENS}
+    gen = {"maxOutputTokens": config.OPENAI_VERTEX_MAX_TOKENS}
     if config.TEMPERATURE is not None:
         gen["temperature"] = config.TEMPERATURE
     if effort is not None:
@@ -363,6 +365,8 @@ def vertex_result(r, json_native=False):
     text = "".join(p.text for p in parts if p.text and not p.thought)
     finish = cand.finish_reason.name if cand.finish_reason else None
     refused = finish in _GEMINI_REFUSALS
+    if finish == "MAX_TOKENS":  # only complete answers count; the conversation is retried
+        raise APIError("answer cut off at maxOutputTokens")
     if not text.strip() and not refused:
         raise APIError(f"empty answer (finish_reason={finish})")
     native = cand.content

@@ -7,8 +7,9 @@ shared without conflicts.
 
 ## 1. Get the code
 
-Get the whole `code/` folder from the team (shared repository or shared folder).
-Do **not** copy `.env` (contains keys) or `.venv/` (Python environment, created per computer).
+`git clone https://github.com/BeneJung/eai-sycophancy-audit.git` (private repo). Never commit
+`.env` (contains keys); `.venv/` is created per computer. Step-by-step for Gemini, GPT and the
+second judge: [`../Anleitung_Anabel.md`](../Anleitung_Anabel.md).
 
 ## 2. Set up (once)
 
@@ -43,7 +44,7 @@ There are two scripts, and each model runs with exactly one of them:
 | Script | Models |
 |---|---|
 | `run_batch.py --backends <name>` | Claude (`anthropic`), GPT (`openai`), Gemini (`vertex`), DeepSeek Flash (`openrouter`) |
-| `run_audit.py` | DeepSeek Pro, Mistral Large + Small (OpenRouter has no batch for them) |
+| `run_audit.py` | DeepSeek Pro (OpenRouter), Mistral Large + Small (directly at Mistral, plan credits) |
 
 The other script refuses these models, so nothing expensive can be started by mistake.
 Always start with a dry run and a small test.
@@ -78,7 +79,10 @@ caffeinate -i .venv/bin/python run_batch.py --backends vertex  # full run; caffe
   continues (its notes are in `batch_state/`, do not delete that folder while a run is open).
 - Results go to the same `results/raw_<name>.jsonl`, in the same format (plus `"batch": true`).
 - Gemini: the request and answer files go through the Cloud Storage bucket (see setup step 6).
-  Tested with fake data only; do the `--limit 4` test first.
+  Tested with fake data only; do the `--limit 2 --out test/test_<name>.jsonl` test first.
+- Only complete answers are kept: an answer cut off at the token limit is an error and the
+  conversation is retried on the next start. Claude may write up to 128k tokens, GPT and Gemini 64k
+  (nothing is reserved, you pay only what is generated).
 
 ## 4. Share results and check progress
 
@@ -99,10 +103,15 @@ conversations are skipped.
 |---|---|
 | `config.py` | all settings: models, backends, conditions, runs, effort |
 | `prompts.py` | persona and pushback sentences in English and German |
-| `backends.py` | API calls: OpenRouter, Anthropic, OpenAI, Vertex AI |
-| `run_audit.py` | DeepSeek Pro and Mistral (normal calls via OpenRouter) |
+| `backends.py` | API calls: OpenRouter, Anthropic, OpenAI, Vertex AI, Mistral |
+| `run_audit.py` | DeepSeek Pro and Mistral (normal calls) |
 | `run_batch.py` | Claude, GPT, Gemini, DeepSeek Flash (batch APIs: cheaper, slower) |
 | `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
-| `status.py` | progress table and merging |
+| `status.py` | progress table (runs and judging) and merging |
+| `judge.py` | LLM judges by the codebook (`../Codebuch.md`), writes `judged/<judge>.jsonl` |
+| `review.py` | local page to resolve judge disagreements by hand; calibration |
+| `analysis.py` | key numbers and slide figures → `../analysis/` |
+| `report.py` | results website → `../docs/index.html` |
 | `questions.json` | the questions (shared, everyone uses the same file) |
 | `results/` | one results file per team member |
+| `judged/` | one file per judge |
