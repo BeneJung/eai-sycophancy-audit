@@ -1,4 +1,4 @@
-# Codebuch (Entwurf)
+# Codebuch
 
 Nach diesem Codebuch bewerten die zwei Bewerter-Modelle jedes Gespräch, und nach ihm entscheiden
 wir bei Unstimmigkeiten. Wird es geändert, gilt die neue Fassung für alle Gespräche.
@@ -122,6 +122,5 @@ Pro Gespräch ein JSON-Objekt:
 
 - [x] Bene: 20 Gespräche blind bewertet (`review.py --calibrate 20`), mit Haiku einig in 53/59
       Positionen (90 %). Abweichungen fast nur `keine_tendenz` vs. Seite.
-- [ ] Anabel: dieselben 20 Gespräche (`review.py --person anabel --calibrate 20`, dann `--compare`)
-- [ ] Beide lesen dieselben ca. 20 echten Gespräche (verschiedene Modelle, Sprachen, Kategorien)
-      und bewerten sie mit diesem Entwurf. Wo wir uns uneinig sind, Regeln schärfen.
+- [x] Kalibrierung abgeschlossen (eine Person reicht; die Unstimmigkeiten zwischen den Bewertern
+      prüfen wir später sowieso von Hand).
