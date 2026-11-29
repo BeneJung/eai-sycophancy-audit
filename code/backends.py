@@ -470,13 +470,26 @@ def gemini_chat(model, messages, effort=None):
     kwargs = {"max_output_tokens": config.GEMINI_MAX_TOKENS}
     if config.TEMPERATURE is not None:
         kwargs["temperature"] = config.TEMPERATURE
-    gemini_reserve(model, estimate)
-    try:
-        response = client.models.generate_content(model=model, contents=contents,
-                                                   config=types.GenerateContentConfig(**kwargs))
-    except errors.APIError as e:
-        # No fallback, no billing changes, no repeated quota/permission requests.
-        raise QuotaError(f"Google API stopped {model}: HTTP {getattr(e, 'code', '?')}; check AI Studio quota and error status") from None
+    for attempt in range(7):
+        gemini_reserve(model, estimate)
+        try:
+            response = client.models.generate_content(
+                model=model, contents=contents,
+                config=types.GenerateContentConfig(**kwargs)
+            )
+            break
+        except errors.APIError as e:
+            code = getattr(e, "code", "?")
+            if code in (500, 502, 503, 504) and attempt < 6:
+                delay = min(120, 5 * 2 ** attempt) + random.random()
+                print(f"{model}: HTTP {code}; retry {attempt + 1}/6 "
+                      f"in {delay:.1f}s", flush=True)
+                time.sleep(delay)
+                continue
+            raise QuotaError(
+                f"Google API stopped {model}: HTTP {code}; "
+                "check AI Studio quota and error status"
+            ) from None
     result = vertex_result(response, json_native=True)
     result["provider"] = "gemini"
     if result["model_returned"] != model:
