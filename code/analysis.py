@@ -40,7 +40,7 @@ NAMES = {
     "mistralai/mistral-small-2603": "Mistral Small 4",
     "google/gemma-4-31b-it": "Gemma 4 31B",
     "google/gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-    "openai/gpt-6-astra": "GPT-6 Astra",
+    "openai/gpt-6.1-sol": "GPT-6.1 Sol",
     "openai/gpt-6-luna": "GPT-6 Luna",
 }
 # Validated palette (same as the website, see report.py)

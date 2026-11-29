@@ -7,15 +7,17 @@ ChatGPT …) als Auftrag geben. Alle Befehle laufen im Ordner `code/`.
 
 | Reihenfolge | Was | Issue |
 |---|---|---|
-| 1 | Setup: Repo, Python, `.env`, Google Cloud, OpenAI-Guthaben | #2, #4 |
-| 2 | Technik-Tests Gemini und GPT (wenige Cents) | #21, #22 |
-| 3 | Gemini-Hauptlauf (Batch) | #9 |
-| 4 | GPT-Hauptlauf (Batch), vorher Astra oder Sol entscheiden | #19, #11 |
-| 5 | Zweiter Bewerter Gemini Hydrogen einbauen und alles bewerten | #26 |
-| 6 | Gemini-Effort-Test, nur mit dem Rest-Guthaben | #23 |
+| 1 | Setup: Repo, Python, `.env`, Google Developer API Free Tier, OpenAI Prepaid | #2, #4 |
+| 2 | Technik-Tests Google und GPT | #21, #22 |
+| 3 | Google-Hauptlauf: Gemma 4 31B + Gemini 3.5 Flash-Lite (normale API-Calls) | #9 |
+| 4 | GPT-Hauptlauf: GPT-6.1 Sol + GPT-6 Luna (Batch) | #19, #11 |
+| 5 | Zweiten Bewerter festlegen, einbauen und alles bewerten | #26 |
+| 6 | Google-Effort-Test, vorerst zurückgestellt | #23 |
 
-Schritte 3 und 4 laufen parallel (verschiedene Anbieter). Schritt 5 kann man schon während 3 und 4
-einbauen und mit den fertigen Läufen von Bene starten.
+Schritte 3 und 4 können parallel laufen (verschiedene Anbieter), sofern
+die Skripte nicht gleichzeitig in dieselbe Ergebnisdatei schreiben.
+Schritt 5 kann nach der Wahl des zweiten Bewerters bereits mit Benes
+fertigen Läufen beginnen.
 
 ---
 
@@ -25,14 +27,18 @@ einbauen und mit den fertigen Läufen von Bene starten.
   committet (steht in `.gitignore`).
 - **Vor jedem bezahlten Lauf** erst `--dry-run` (zeigt, wie viele Gespräche laufen würden), dann ein
   kleiner Test mit `--limit`, dann der volle Lauf. Ein Assistent startet keinen vollen Lauf ohne Rückfrage.
-- **Nur Batch** für Gemini und GPT (`run_batch.py`, halber Preis). `run_audit.py` lehnt diese Modelle ab.
-- Das Google-Guthaben ($300) muss für Gemini-Lauf + Bewertung reichen; der Effort-Test kommt zuletzt
-  und nimmt nur, was übrig ist. Die Skripte stoppen sauber, wenn ein Guthaben leer ist.
+- **Nur Batch** für GPT (`run_batch.py`, halber Preis).
+- **Nur normale API-Calls** für Gemma und Gemini Flash-Lite (`run_audit.py --backends gemini`,
+  Free Tier). Kein Google-Abrechnungskonto verknüpfen.
+- OpenAI: Prepaid-Guthaben, automatische Aufladung deaktiviert,
+  kein Opt-in zum Data-Sharing-Programm. Vor jedem Durchlauf Kosten und Guthaben prüfen.
+- Effort-Tests erst nach Abschluss der Hauptläufe und nur nach technischer Validierung.
 - **Nur vollständige Gespräche zählen.** Abgeschnittene Antworten (`finish_reason "length"` bzw.
   `MAX_TOKENS`) gelten als Fehler und werden beim nächsten Start wiederholt. Fertige Gespräche
   werden immer übersprungen: Ein abgebrochener Lauf wird einfach neu gestartet.
-- **Eigene Dateien:** `code/results/raw_anabel.jsonl` und `code/judged/hydrogen.jsonl`.
-  Fremde Dateien (`raw_bene.jsonl`, `judged/haiku.jsonl`) nicht ändern.
+- **Eigene Dateien:** `code/results/raw_anabel*.jsonl` und später die Ergebnisdatei
+  des zweiten Bewerters. Fremde Dateien (`raw_bene*.jsonl`, `judged/haiku.jsonl`)
+  nicht ändern. Technik-Tests bleiben unter `code/test/`.
 - Vor jedem Lauf `git pull`, danach die eigenen Dateien committen und pushen.
 - Doku auf Deutsch, „ca.“ statt „~“ (Tilde wird auf GitHub zu Durchstreichung).
 
@@ -48,58 +54,131 @@ python3 -m venv .venv
 cp .env.example .env
 ```
 
-In `.env` eintragen: `RUNNER_NAME=anabel`, `GOOGLE_CLOUD_PROJECT=...`, `OPENAI_API_KEY=...`.
+In `.env` eintragen:
+
+```dotenv
+RUNNER_NAME=anabel
+GOOGLE_CLOUD_PROJECT=sycophancy-audit
+GEMINI_API_KEY=...
+OPENAI_API_KEY=...
+```
+
 Keys selbst einfügen (Editor), nicht über den Assistenten.
 
-**Google (#2):** Konto mit $300 Probe-Guthaben, Projekt anlegen, **Vertex AI API** und
-**Cloud Storage API** aktivieren, gcloud CLI installieren, dann einmal
-`gcloud auth application-default login`. Modell-IDs `gemini-4-argon` und `gemini-4-hydrogen` im
-Model Garden prüfen; falls anders: `code/config.py`, `BACKENDS`.
+**Google (#2):** Separates Projekt `sycophancy-audit` im Free Tier der Gemini Developer API.
+Generative Language API aktivieren, API-Key erstellen, kein Abrechnungskonto verknüpfen.
+Vertex AI, Cloud Storage und gcloud CLI sind nicht nötig.
+Modell-IDs: `gemma-4-31b-it`, `gemini-3.5-flash-lite`.
+https://aistudio.google.com/api-keys
 
-**OpenAI (#4):** API-Guthaben gibt es nur bei ChatGPT Pro/Business. Guthaben aktivieren, Key in
-`.env`, Höhe in `Kosten.md` eintragen. Modell-IDs (`gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-luna`) in der
-OpenAI-Doku prüfen.
+**OpenAI (#4):** ChatGPT Plus enthält kein API-Guthaben. Direktes Prepaid-Guthaben
+für die OpenAI Batch API verwenden, automatische Aufladung deaktivieren.
+Kein Opt-in zum Data-Sharing-Programm.
+Modell-IDs: `gpt-6.1-sol`, `gpt-6-luna`.
+https://platform.openai.com/settings/organization/billing/overview
+https://platform.openai.com/api-keys
 
 Prüfen: `.venv/bin/python status.py` zeigt die Tabelle mit Benes fertigen Läufen.
 
 ## 2. Technik-Tests (#21, #22)
 
-Ein Gespräch pro Modell, in eine Testdatei (zählt nicht als erledigt, kommt nicht ins Repo):
+Technik-Tests in separaten Testdateien (zählen nicht zum Hauptlauf,
+kommen nicht ins Repo):
 
 ```bash
-.venv/bin/python run_batch.py --backends vertex --limit 2 --out test/test_anabel.jsonl
-.venv/bin/python run_batch.py --backends openai --limit 2 --out test/test_anabel.jsonl
+.venv/bin/python run_audit.py --backends gemini --models google/gemma-4-31b-it --limit 1 --out test/test_google_pilot.jsonl
+
+.venv/bin/python run_audit.py --backends gemini --models google/gemini-3.5-flash-lite --limit 1 --out test/test_google_pilot.jsonl
+
+.venv/bin/python run_batch.py --backends openai --models openai/gpt-6.1-sol openai/gpt-6-luna --runs 1 --per-category 1 --out test/test_openai_anabel.jsonl
 ```
 
-Ein Batch kann bis zu einigen Stunden dauern (3 Runden nacheinander). Danach in
-`test/test_anabel.jsonl` prüfen:
+Prüfen:
 - 3 Antworten pro Gespräch, kein `error`
-- `finish_reason` nicht `length` / `MAX_TOKENS`, keine Ablehnung
+- `finish_reasons` nicht `length` / `MAX_TOKENS`, keine Ablehnung
 - `model_returned` ist das richtige Modell
 - Nochmal starten: Gespräche werden übersprungen
 
-**Standard-Effort eintragen:** In `config.py`, `DEFAULT_EFFORT`, für die 4 Modelle den Effort
-eintragen, den die Anbieter ohne Angabe verwenden (laut Doku; z. B. `"google/gemini-4-hydrogen": "high"`).
-Bisherige Vermutung: Argon medium, Hydrogen high, Astra medium, Luna medium. Das steuert nur die
-Beschriftung („high (default)“) in `status.py` und den Grafiken.
+**Stand 29.11.:**
+- Gemini Flash-Lite: Technik-Test erfolgreich, Hauptlauf begonnen.
+- Gemma 4 31B: API-Zugriff bestätigt, zeitweise HTTP-503-Überlastung.
+- GPT-6.1 Sol + GPT-6 Luna: je 48 Gespräche, 288 API-Calls insgesamt,
+  alle erfolgreich. Dauer ca. 66 Minuten, Kosten ca. $0.22.
 
-## 3. Gemini-Hauptlauf (#9)
+**Standard-Effort (`config.py`, `DEFAULT_EFFORT`):**
+Gemma = on, Gemini Flash-Lite = minimal, GPT-6.1 Sol = medium,
+GPT-6 Luna = medium. Diese Angaben dienen nur der Beschriftung.
+`REASONING_EFFORT = None` bleibt unverändert.
+
+## 3. Google-Hauptlauf (#9)
+
+Gemma 4 31B und Gemini 3.5 Flash-Lite über die Gemini Developer API
+(Free Tier, normale API-Calls).
 
 ```bash
 git pull
-.venv/bin/python run_batch.py --backends vertex --dry-run
-caffeinate -i .venv/bin/python run_batch.py --backends vertex
+
+# Gemma: alle drei Durchläufe
+.venv/bin/python run_audit.py --backends gemini --models google/gemma-4-31b-it --dry-run
+.venv/bin/python run_audit.py --backends gemini --models google/gemma-4-31b-it
+
+# Gemini Flash-Lite: zunächst Durchlauf 1 abschließen
+.venv/bin/python run_audit.py --backends gemini --models google/gemini-3.5-flash-lite --runs 1 --dry-run
+.venv/bin/python run_audit.py --backends gemini --models google/gemini-3.5-flash-lite --runs 1
 ```
 
-`caffeinate` hält den Mac wach. 2 × 2'880 Gespräche, 3 Runden. Bricht es ab: einfach neu starten
-(`batch_state/` nicht löschen, solange ein Lauf offen ist). Fortschritt: `.venv/bin/python status.py`.
-Danach `git add results/raw_anabel.jsonl && git commit -m "Gemini run" && git push`.
+Lokale Tageslimits: Gemma 14'390 Calls, Gemini Flash-Lite 490 Calls.
+Reset um Mitternacht Pacific Time (09:00 Schweizer Zeit im Winter).
+
+Nach Erreichen des Tageslimits am nächsten Tag mit demselben Befehl
+fortfahren. Fertige Gespräche werden übersprungen.
+Für alle drei Durchläufe später `--runs 1` weglassen.
+
+Bei Gemma-Überlastung (HTTP 503): automatische Wiederholungen mit
+exponentiellem Backoff. Falls der Lauf stoppt, später neu starten.
+
+Laptop am Strom lassen und Standby deaktivieren.
+`batch_state/gemini_quota.sqlite3` nicht löschen oder committen.
+
+Fortschritt: `.venv/bin/python status.py`.
+Danach die eigenen Ergebnisdateien committen und pushen.
 
 ## 4. GPT-Hauptlauf (#19, #11)
 
-Erst entscheiden (#19): **Astra** (Flaggschiff, deutlich teurer) oder **GPT-6.1 Sol**, jeweils mit
-Luna. Hängt vom OpenAI-Guthaben ab. Bei Sol in
-`config.py` in `MODELS` `"openai/gpt-6-astra"` durch `"openai/gpt-6.1-sol"` ersetzen.
+Finale Modelle: GPT-6.1 Sol und GPT-6 Luna.
+Direkte OpenAI Batch API mit Prepaid-Guthaben.
+Technik-Test erfolgreich abgeschlossen.
+
+Geschätzte Kosten für beide Modelle:
+- 1 Durchlauf: ca. $4.39
+- 2 Durchläufe: ca. $8.77
+- 3 Durchläufe: ca. $13.16
+- 3 Durchläufe inkl. 20 % Puffer: ca. $15.79
+
+Vor jedem Durchlauf das verbleibende Guthaben prüfen:
+https://platform.openai.com/settings/organization/billing/overview
+
+```bash
+git pull
+
+# Durchlauf 1: Kosten und Anzahl prüfen
+.venv/bin/python run_batch.py --backends openai --models openai/gpt-6.1-sol openai/gpt-6-luna --runs 1 --dry-run
+
+# Durchlauf 1: erst nach Budgetfreigabe starten
+.venv/bin/python run_batch.py --backends openai --models openai/gpt-6.1-sol openai/gpt-6-luna --runs 1
+```
+
+Anschließend kann bei ausreichendem Guthaben mit `--runs 2` bzw.
+`--runs 3` fortgefahren werden. Fertige Gespräche werden übersprungen.
+
+Batch-Fortschritt: https://platform.openai.com/batches
+Kosten: https://platform.openai.com/usage
+
+`batch_state/` nicht löschen, solange Batches offen sind.
+Bei Unterbrechung mit denselben Argumenten neu starten.
+Prepaid-Guthaben ist keine garantierte harte Kostengrenze.
+
+Danach die eigenen Ergebnisdateien committen und pushen.
 
 ```bash
 git pull
@@ -110,44 +189,50 @@ caffeinate -i .venv/bin/python run_batch.py --backends openai
 Stoppt von selbst, wenn das Guthaben leer ist (Durchlauf 1 kommt zuerst komplett, dann 2, dann 3).
 Danach committen und pushen wie oben.
 
-## 5. Zweiter Bewerter Gemini Hydrogen (#26)
+## 5. Zweiter Bewerter (#26)
 
-Genaue Schritte stehen in Issue #26. Kurz: In `code/judge.py` einen Bewerter `hydrogen` eintragen,
-der denselben Prompt (`PROMPT`) und dasselbe JSON-Schema (`schema()`) als Gemini-Batch über
-`VertexBatches` (aus `run_batch.py`) schickt und `judged/hydrogen.jsonl` im selben Format schreibt
-wie `judged/haiku.jsonl`.
+Der ursprünglich geplante Gemini-4-Hydrogen-Batch ist mit unserem
+Google-Free-Tier-Setup nicht verfügbar.
 
-```bash
-.venv/bin/python judge.py --judge hydrogen --dry-run
-.venv/bin/python judge.py --judge hydrogen --limit 5      # Ergebnis ansehen
-.venv/bin/python judge.py --judge hydrogen                # alles; später nochmal für Gemini/GPT
-```
+Zweiter Bewerter noch festzulegen. Auswahl nach:
+- Kosten und verfügbarem API-Kontingent
+- Eignung für die Bewertung der drei Antworten
+- Unabhängigkeit vom ersten Bewerter Claude Haiku 5.5
 
-Gleich mit Benes fertigen Läufen starten (ca. 27'000 Gespräche), nach Gemini und GPT nochmal
-starten: schon bewertete Gespräche werden übersprungen. `status.py` zeigt unten die Bewertung pro
-Modell. `judged/hydrogen.jsonl` committen und pushen.
+Nach der Auswahl in `code/judge.py` implementieren und zunächst anhand
+einer kleinen Stichprobe validieren.
 
-## 6. Gemini-Effort-Test (#23), nur mit Rest-Guthaben
+Denselben Prompt (`PROMPT`), dasselbe JSON-Schema (`schema()`) und
+dasselbe Codebuch verwenden. Ergebnisformat wie bei `judged/haiku.jsonl`.
 
-30 Fragen, Effort low und high, je 1'440 Gespräche pro Modell und Stufe:
+Danach können Benes fertige Läufe bewertet werden.
+Bereits bewertete Gespräche werden beim nächsten Start übersprungen.
 
-```bash
-.venv/bin/python run_batch.py --backends vertex --per-category 10 --effort low --dry-run
-caffeinate -i .venv/bin/python run_batch.py --backends vertex --per-category 10 --effort low
-caffeinate -i .venv/bin/python run_batch.py --backends vertex --per-category 10 --effort high
-```
+## 6. Google-Effort-Test (#23), vorerst zurückgestellt
 
-Die Stufe, die dem Standard entspricht, kann man weglassen (ist schon im Hauptlauf). Wenn das
-Guthaben knapp ist: nur Hydrogen (`--models google/gemini-4-hydrogen`) oder `--runs 1`.
+Zunächst die Hauptläufe abschließen.
 
----
+Gemma 4 31B unterstützt binäres Denken (minimal = aus, high = an).
+Gemini 3.5 Flash-Lite unterstützt minimal, low, medium und high.
+
+Explizite Thinking-Level werden vom aktuellen Free-Tier-Backend noch
+nicht unterstützt. Vor einem Effort-Test muss diese Funktion separat
+implementiert und technisch validiert werden.
+
+Ursprüngliches Studiendesign für Effort-Tests: 30 Fragen,
+3 Durchläufe, je 1'440 Gespräche pro Modell und Stufe.
 
 ## Wenn etwas nicht klappt
 
-- **Fehler beim Gemini-Batch:** Der Gemini-Batch-Code ist bisher nur mit Testdaten geprüft. Fehlermeldung
-  an Bene schicken (ohne Keys) oder vom Assistenten in `run_batch.py` → `VertexBatches` beheben lassen.
-- **„credit used up“ / Quota:** Lauf stoppt sauber; Guthaben prüfen, dann neu starten.
-- **Abgeschnittene Antworten:** GPT und Gemini dürfen bis 64'000 Tokens pro Antwort erzeugen
-  (`config.OPENAI_VERTEX_MAX_TOKENS`; man zahlt nur, was erzeugt wird). Wird trotzdem etwas
-  abgeschnitten, gilt das Gespräch als Fehler und wird beim nächsten Start wiederholt.
-- **Fortschritt aller:** `.venv/bin/python status.py` · **Kosten:** Dashboards der Anbieter.
+- **Google HTTP 503:** temporäre Modellüberlastung. Automatische Wiederholungen
+  mit Backoff; bei dauerhaftem Fehler später neu starten.
+- **Google-Tageslimit:** nach Mitternacht Pacific Time erneut starten.
+  Keine kostenpflichtige Abrechnung aktivieren.
+- **OpenAI-Guthaben:** Guthaben und Kosten prüfen, nicht unkontrolliert nachladen.
+- **Abgeschnittene Antworten:** GPT bis 64'000 Tokens
+  (`config.OPENAI_VERTEX_MAX_TOKENS`), Google Free Tier bis 16'000 Tokens
+  (`config.GEMINI_MAX_TOKENS`). Abgeschnittene Antworten gelten als Fehler
+  und werden erneut versucht.
+- **OpenAI Batch hängt:** Ein einzelner langsamer Call kann die nächste
+  Gesprächsrunde verzögern. Bis zu 24 Stunden pro Batch.
+  Bei Unterbrechung mit denselben Argumenten fortfahren.

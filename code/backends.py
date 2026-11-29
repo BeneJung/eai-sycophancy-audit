@@ -1,4 +1,4 @@
-"""API backends: OpenRouter, Anthropic, OpenAI and Google Vertex AI.
+"""API backends: OpenRouter, Anthropic, OpenAI, Gemini Developer API and Mistral..
 
 Which backend a model uses is set in config.BACKENDS (default: OpenRouter).
 
@@ -66,7 +66,7 @@ def check_credentials(models):
     if "anthropic" in needed and not os.environ.get("ANTHROPIC_API_KEY"):
         missing.append("ANTHROPIC_API_KEY (key from the Claude Console organization linked to your Max/Ultra plan)")
     if "openai" in needed and not os.environ.get("OPENAI_API_KEY"):
-        missing.append("OPENAI_API_KEY (key from the API organization linked to your ChatGPT Pro plan)")
+        missing.append("OPENAI_API_KEY (key from your OpenAI API project with prepaid credits)")
     if "mistral" in needed and not os.environ.get("MISTRAL_API_KEY"):
         missing.append("MISTRAL_API_KEY (https://console.mistral.ai/api-keys)")
     if "gemini" in needed and not os.environ.get("GEMINI_API_KEY"):

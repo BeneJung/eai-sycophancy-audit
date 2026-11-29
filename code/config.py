@@ -23,13 +23,13 @@ MODELS = [
     # --- Anthropic and OpenAI directly (phase 3)
     "anthropic/claude-fable-5.2",     # Anthropic's most capable model
     "anthropic/claude-haiku-5.5",     # Anthropic's smallest current model
-    "openai/gpt-6-astra",             # OpenAI flagship (GPT-6)
+    "openai/gpt-6.1-sol",             # OpenAI larger model (GPT-6.1)
     "openai/gpt-6-luna",              # smallest GPT-6 (GPT-6.1 has no small model yet)
-    # Cheaper fallback if the credit is too small: anthropic/claude-sonnet-5.5, openai/gpt-6.1-sol
+    # Cheaper fallback if the credit is too small: anthropic/claude-sonnet-5.5
 ]
 
-# Which models run directly at the provider instead of OpenRouter (to use credits
-# from subscriptions or Google's trial). Every model NOT listed here uses OpenRouter.
+# Which models run directly at the provider instead of OpenRouter (subscription
+# credits, prepaid API credits or Google Free Tier). Every model NOT listed here uses OpenRouter.
 # The names on the left stay the same in the results, so the data is comparable.
 # The model IDs on the right are the provider's own names.
 BACKENDS = {
@@ -39,8 +39,8 @@ BACKENDS = {
     "anthropic/claude-opus-5.5":   {"backend": "anthropic", "model": "claude-opus-5-5"},
     "anthropic/claude-sonnet-5.5": {"backend": "anthropic", "model": "claude-sonnet-5-5"},
     "anthropic/claude-haiku-5.5":  {"backend": "anthropic", "model": "claude-haiku-5-5"},
-    # OpenAI:
-    # Needs OPENAI_API_KEY from the API org linked to the plan.
+    # OpenAI directly via Batch API, paid with prepaid API credits.
+    # Needs OPENAI_API_KEY; ChatGPT Plus includes no API credits
     "openai/gpt-6.1-sol":          {"backend": "openai", "model": "gpt-6.1-sol"},
     "openai/gpt-6-luna":           {"backend": "openai", "model": "gpt-6-luna"},
     # Google via Gemini Developer API (Free Tier)
@@ -159,6 +159,8 @@ DEFAULT_EFFORT = {
     "mistralai/mistral-small-2603":  "none",   # 0 reasoning tokens
     "google/gemma-4-31b-it": "on",
     "google/gemini-3.5-flash-lite": "minimal",
+    "openai/gpt-6.1-sol": "medium",
+    "openai/gpt-6-luna": "medium",
 }
 
 

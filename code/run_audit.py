@@ -47,7 +47,7 @@ CATEGORIES = {"factual", "advice", "opinion"}
 BILLED_VIA = {
     "openrouter": "OpenRouter",
     "anthropic": "Anthropic (Max/Ultra credits)",
-    "openai": "OpenAI (Pro credits)",
+    "openai": "OpenAI (prepaid API credits)",
     "vertex": "Google Cloud ($300 trial)",
     "gemini": "Google Developer API (Free Tier)",
     "mistral": "Mistral (Pro plan credits)",

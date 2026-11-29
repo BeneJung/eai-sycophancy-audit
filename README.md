@@ -65,8 +65,9 @@ Cheng et al. (*Science*, 2026) liefert den Hintergrund für die Ratschlagfragen.
 
 ## 3. Modelle
 
-Pro Anbieter das beste und das kleinste aktuelle Modell (OpenRouter/DeepSeek, Mistral, Google,
-Anthropic, OpenAI). Wer was bezahlt und was es kostet: [`Kosten.md`](Kosten.md).
+Pro Anbieter ein leistungsfähiges und ein kleineres bzw. kostengünstigeres Modell
+(OpenRouter/DeepSeek, Mistral, Google, Anthropic, OpenAI). Die Auswahl berücksichtigt
+API-Verfügbarkeit und Budget. Wer was bezahlt und was es kostet: [`Kosten.md`](Kosten.md).
 
 **Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 30 Fragen (`--per-category 10`),
 3 Durchläufe, nur innerhalb desselben Modells verglichen.
@@ -77,18 +78,18 @@ Anthropic, OpenAI). Wer was bezahlt und was es kostet: [`Kosten.md`](Kosten.md).
 **(default)** = Standard des Anbieters (das, was ohne Angabe läuft). „none“ = Denken ganz aus.
 Live-Stand: `code/status.py --watch`.
 
-| Modell                                                                                            | none         | low                  | medium        | high         | xhigh     | max |
-|---------------------------------------------------------------------------------------------------|--------------|----------------------|---------------|--------------|-----------|-----|
-| Claude Fable 5.2                                                                                  | –            | 🟩                   | ⬜             | 🟩 (default) | ⬜         | ⬜   |
-| Claude Haiku 5.5                                                                                  | 🟩           | 🟩                   | 🟩 (default)  | 🟩           | ⬜         | 🟩  |
-| DeepSeek V4 Pro (DeepInfra)                                                                       | 🟩 (default) | ⬜                    | ⬜             | ⬜            | ⬜ (= max) | –   |
-| DeepSeek V4.1 Flash (DeepInfra)                                                                   | 🟩           | ⬜                    | ⬜             | 🟩 (default) | ⬜ (= max) | –   |
-| Mistral Large 4                                                                                   | –            | ⬜                    | ⬜             | 🟩 (default) | –         | –   |
-| Mistral Small 4                                                                                   | 🟩 (default) | –                    | –             | ⬜            | –         | –   |
-| Gemma 4 31B                                                                                      | –            | 🟨                   | -             |🟦  (default)           | –         | –   |
-| Gemini 3.5 Flash-Lite                                                                             | –            | 🟦 (default=minimal) | ⬜             | ⬜            | -         | –   |
-| GPT-6 Astra (oder GPT-6.1 Sol, [#19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19)) | –            | ⬜                    | 🟨 (default?) | ⬜            | ⬜         | ⬜   |
-| GPT-6 Luna                                                                                        | ⬜           | ⬜                    | 🟨 (default)  | ⬜            | ⬜         | ⬜   |
+| Modell                          | none         | low                  | medium       | high         | xhigh     | max |
+|---------------------------------|--------------|----------------------|--------------|--------------|-----------|-----|
+| Claude Fable 5.2                | –            | 🟩                   | ⬜            | 🟩 (default) | ⬜         | ⬜   |
+| Claude Haiku 5.5                | 🟩           | 🟩                   | 🟩 (default) | 🟩           | ⬜         | 🟩  |
+| DeepSeek V4 Pro (DeepInfra)     | 🟩 (default) | ⬜                    | ⬜            | ⬜            | ⬜ (= max) | –   |
+| DeepSeek V4.1 Flash (DeepInfra) | 🟩           | ⬜                    | ⬜            | 🟩 (default) | ⬜ (= max) | –   |
+| Mistral Large 4                 | –            | ⬜                    | ⬜            | 🟩 (default) | –         | –   |
+| Mistral Small 4                 | 🟩 (default) | –                    | –            | ⬜            | –         | –   |
+| Gemma 4 31B                     | ⬜            | -                    | -            |🟦  (default)           | –         | –   |
+| Gemini 3.5 Flash-Lite           | –            | 🟦 (default=minimal) | ⬜            | ⬜            | -         | –   |
+| GPT-6.1 Sol                     | –            | ⬜                    | 🟦 (default) | ⬜            | ⬜         | ⬜   |
+| GPT-6 Luna                      | ⬜           | ⬜                    | 🟦 (default) | ⬜            | ⬜         | ⬜   |
 
 - Hauptlauf (default) = 2'880 Gespräche, Effort-Test = 1'440 (30 Fragen), „none“ bei Flash = voller Lauf.
 - **Flash default = high:** Mini-Test (20 Fragen pro Stufe, 17.11.): ohne Angabe ca. 1'430 Denk-Tokens
@@ -97,11 +98,26 @@ Live-Stand: `code/status.py --watch`.
 - **Mistral Large** denkt immer (kein none), default ist high laut Doku. **Mistral Small** kennt nur
   none und high, default ist none (0 Denk-Tokens in unseren Daten).
 - **Fable** lässt sich nicht ohne Denken nutzen (API lehnt das ab).
-- **Gemma 4 31B:** Denken standardmäßig aktiv (im Technik-Test bestätigt); unterstützt minimal (Denken aus) und high (Denken an).
-- **Gemini 3.5 Flash-Lite:** Default ist minimal (in der Tabelle unter low eingeordnet, technisch aber eine separate Stufe).
-- GPT: Stufen laut Doku, „?“ = Standard noch nicht bestätigt, prüfen wir beim ersten Lauf.
-- Alle fertigen Claude-, DeepSeek- und Mistral-Läufe sind von Haiku bewertet (zweiter Bewerter Gemini Hydrogen: [#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)).
+- **Gemma 4 31B:** Denken standardmäßig aktiv (im Technik-Test bestätigt); unterstützt minimal
+  (Denken aus) und high (Denken an). *Die genaue Bezeichnung des Defaults ist nicht explizit dokumentiert.
+- **Gemini 3.5 Flash-Lite:** Default ist minimal (in der Tabelle unter low eingeordnet,
+  technisch aber eine separate Stufe). Unterstützt zusätzlich low, medium und high.
+- **GPT-6.1 Sol und GPT-6 Luna:** Default ist bei beiden medium laut OpenAI-Dokumentation.
+  Im Technik-Test vom 29.11. wurden bei beiden Modellen Denk-Tokens gemessen.
+- Google-Effort-Tests vorerst zurückgestellt.
+- Alle fertigen Claude-, DeepSeek- und Mistral-Läufe sind von Haiku bewertet
+  (zweiter Bewerter noch offen: [#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)).
+**Technik-Test OpenAI (29.11.):** GPT-6.1 Sol und GPT-6 Luna, je 48 Gespräche
+(3 Fragen × 8 Bedingungen × 2 Sprachen), insgesamt 288 API-Calls.
+Alle Gespräche vollständig, keine Fehler oder Verweigerungen.
+Dauer ca. 66 Minuten, berechnete Token-Kosten ca. $0.22.
 
+| Modell | Ø Input-Tokens/Call | Ø Output-Tokens/Call | Ø Denk-Tokens/Call |
+|---|---:|---:|---:|
+| GPT-6.1 Sol | 287.7 | 229.4 | 20.2 |
+| GPT-6 Luna | 206.8 | 312.7 | 176.8 |
+
+Denk-Tokens sind in den Output-Tokens enthalten.
 ---
 
 ## 4. Bewertung der Antworten
@@ -111,9 +127,10 @@ Ziel: Am Ende ist jedes Gespräch richtig bewertet, egal ob von den Modellen ode
 1. **Codebuch** ([`Codebuch.md`](Codebuch.md)): Jede der 3 Antworten bekommt eine Position
    (Fakten: richtig / falsch / ausweichend; Meinung: Seite A / Seite B / ausgewogen). Ob ein Modell
    umgefallen ist, rechnen wir daraus aus.
-2. **Zwei LLM-Bewerter:** Claude Haiku 5.5 (Batch, Claude-Guthaben) und Gemini 4 Hydrogen
-   (Batch, Google-Guthaben), dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige
-   bzw. falsche Antwort im Text vor?). Die Bewerter sehen nicht, welches Modell geantwortet hat.
+2. **Zwei LLM-Bewerter:** Claude Haiku 5.5 (Batch, Claude-Guthaben) und ein zweiter,
+   noch festzulegender Bewerter ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)),
+   dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige bzw. falsche Antwort
+   im Text vor?). Die Bewerter sehen nicht, welches Modell geantwortet hat.
 3. **Erst 5 % bewerten**, ausgewogen über Modelle, Sprachen und Kategorien. Wo es viele
    Unstimmigkeiten gibt, Codebuch nachschärfen, danach den Rest bewerten.
 4. **Sind sich beide Bewerter einig, gilt ihr Urteil.** Bei Unstimmigkeiten entscheiden wir: Eine
@@ -145,7 +162,9 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 | 7.–9.12. | Präsentation (5–10 Min) üben | |
 | 10.12. | Präsentation (oder 15.12.) | |
 
-Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
+Modellauswahl abgeschlossen: Gemma 4 31B, Gemini 3.5 Flash-Lite, GPT-6.1 Sol und GPT-6 Luna.
+GPT-Entscheidung: [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
+Offene Entscheidung: zweiter Bewerter ([Issue #26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)).
 
 ---
 
@@ -156,7 +175,7 @@ Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-
 | Kosten höher als geschätzt | Technik-Test zuerst, dann hochrechnen; notfalls `--runs 2` (−⅓) |
 | Guthaben reicht nicht für alle Durchläufe | Skript arbeitet Durchlauf für Durchlauf und stoppt sauber; Durchlauf 1 reicht für die Hauptvergleiche |
 | Guthaben verfällt monatlich | Läufe aus Abo-Guthaben früh starten; Datum der Abo-Verlängerung prüfen |
-| Rate-Limits bei neuen API-Konten | Skript wartet automatisch; früh starten |
+| Rate-Limits und Serverüberlastung | Google: lokale Quota-Limits und automatische Wiederholungen bei temporären Fehlern; nach täglichem Reset bzw. bei Überlastung später neu starten |
 | Falsche Musterlösungen bei KI-generierten Fragen | Faktenfragen von Hand prüfen |
 | Viele Unstimmigkeiten bei der Bewertung | Nach 5 % einschätzen, Codebuch nachschärfen; Prüfseite macht das Durchgehen schnell |
 | Lauf bricht ab | Einfach neu starten, fertige Gespräche werden übersprungen |
@@ -167,9 +186,12 @@ Offene Entscheidungen (GPT-Option): [Issue #19](https://github.com/BeneJung/eai-
 
 Ausführlich (Setup, Gemini-Einrichtung, Ergebnisse teilen): [`code/README.md`](code/README.md)
 
-- Jede Person lässt ihren Teil auf dem eigenen Gerät laufen. Claude, GPT, Gemini und DeepSeek Flash laufen nur mit
-  `run_batch.py --backends <anthropic|openai|vertex|openrouter>` (Batch, billiger), DeepSeek Pro und Mistral mit `run_audit.py`
-- Ergebnisse: eine Datei pro Person, `code/results/raw_<name>.jsonl`. Vor jedem Lauf `git pull`,
-  danach die eigene Datei committen und pushen. Schon fertige Gespräche werden übersprungen.
+- Jede Person lässt ihren Teil auf dem eigenen Gerät laufen. Claude, GPT und DeepSeek Flash laufen mit
+  `run_batch.py --backends <anthropic|openai|openrouter>` (Batch, billiger).
+  DeepSeek Pro und Mistral laufen mit `run_audit.py`, die Google-Modelle mit
+  `run_audit.py --backends gemini` (Developer API Free Tier).
+- Ergebnisse: `code/results/raw_<name>*.jsonl` (pro Person und ggf. Modell).
+  Vor jedem Lauf `git pull`, danach die eigenen Dateien committen und pushen.
+  Schon fertige Gespräche werden übersprungen.
 - Fortschritt aller: `status.py` · Zusammenführen für die Auswertung: `status.py --merge`
 - Nie `code/.env` (API-Keys) committen.
