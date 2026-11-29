@@ -37,8 +37,8 @@ NAMES = {
     "deepseek/deepseek-v4.1-flash": "DeepSeek V4.1 Flash",
     "mistralai/mistral-large-4-0": "Mistral Large 4",
     "mistralai/mistral-small-2603": "Mistral Small 4",
-    "google/gemini-4-argon": "Gemini 4 Argon",
-    "google/gemini-4-hydrogen": "Gemini 4 Hydrogen",
+    "google/gemma-4-31b-it": "Gemma 4 31B",
+    "google/gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
     "openai/gpt-6-astra": "GPT-6 Astra",
     "openai/gpt-6-luna": "GPT-6 Luna",
 }

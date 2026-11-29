@@ -17,9 +17,9 @@ MODELS = [
     "deepseek/deepseek-v4.1-flash",   # DeepSeek's small model (V4.1, one step newer)
     "mistralai/mistral-large-4-0",    # Mistral flagship (EU) - check if weights are open
     "mistralai/mistral-small-2603",   # Mistral Small 4
-    # --- Google via Vertex AI (phase 2)
-    "google/gemini-4-argon",          # Google flagship (Gemini 4)
-    "google/gemini-4-hydrogen",       # smallest Gemini 4
+    # --- Google via Gemini API (phase 2)
+    "google/gemma-4-31b-it",          # Google open-weight flagship (31B)
+    "google/gemini-3.5-flash-lite",   # Lightweight, cost-efficient Gemini 3.5
     # --- Anthropic and OpenAI directly (phase 3)
     "anthropic/claude-fable-5.2",     # Anthropic's most capable model
     "anthropic/claude-haiku-5.5",     # Anthropic's smallest current model
@@ -45,11 +45,11 @@ BACKENDS = {
     "openai/gpt-6-astra":          {"backend": "openai", "model": "gpt-6-astra"},
     "openai/gpt-6.1-sol":          {"backend": "openai", "model": "gpt-6.1-sol"},
     "openai/gpt-6-luna":           {"backend": "openai", "model": "gpt-6-luna"},
-    # Google: $300 trial credit for new Google Cloud accounts, only via Vertex AI.
-    # Needs GOOGLE_CLOUD_PROJECT and once: gcloud auth application-default login
-    # Check the exact IDs in the Vertex AI Model Garden before the run.
-    "google/gemini-4-argon":       {"backend": "vertex", "model": "gemini-4-argon"},
-    "google/gemini-4-hydrogen":    {"backend": "vertex", "model": "gemini-4-hydrogen"},
+    # Google via Gemini Developer API (Free Tier)
+    # Needs GEMINI_API_KEY from .env.
+    # No linked billing account required.
+    "google/gemma-4-31b-it":        {"backend": "gemini","model": "gemma-4-31b-it"},
+    "google/gemini-3.5-flash-lite": {"backend": "gemini","model": "gemini-3.5-flash-lite"},
     # Mistral directly, paid with the $15/month API credits of the Mistral plan (see
     # MISTRAL_BATCH below). Needs MISTRAL_API_KEY. Same models as on OpenRouter (host there: Mistral).
     "mistralai/mistral-large-4-0":  {"backend": "mistral", "model": "mistral-large-4-0"},
@@ -85,7 +85,11 @@ PRICES = {
     "deepseek/deepseek-v4.1-flash":  (0.112, 0.336),  # DeepInfra batch
     "mistralai/mistral-large-4-0":   (0.70, 2.10),    # Mistral, normal calls (checked with the console)
     "mistralai/mistral-small-2603":  (0.15, 0.60),
+    "google/gemma-4-31b-it": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
+    "google/gemini-3.5-flash-lite": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
 }
+
+
 
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
