@@ -6,7 +6,7 @@
 # generation (or at most one generation apart). No "-pro" variants, because those
 # are the same model with more reasoning.
 # All models of the study. Who runs what is chosen with --backends, e.g.
-#   python run_audit.py --backends vertex        (Gemini, on the teammate's computer)
+#   python run_audit.py --backends gemini        (Google Developer API, free tier)
 #   python run_audit.py --backends openrouter    (DeepSeek, Mistral)
 # See ../README.md for the phases and ../Kosten.md for the costs. The flagships are expensive: the script
 # runs run 1 completely first, then run 2, then run 3, and stops by itself when
@@ -90,6 +90,16 @@ PRICES = {
 }
 
 
+
+# Google Developer API: dashboard quotas observed 2026-11-29.
+# Use only the key from the unbilled sycophancy-audit project.
+GEMINI_RATE_LIMITS = {
+    "gemma-4-31b-it": {"rpm": 30, "tpm": 16000, "rpd": 14400},
+    "gemini-3.5-flash-lite": {"rpm": 15, "tpm": 250000, "rpd": 500},
+}
+GEMINI_DAILY_RESERVE = 10  # leave room for earlier tests / manual requests
+GEMINI_RATE_FRACTION = 0.9  # minute quota headroom
+GEMINI_MAX_TOKENS = 16000  # separate from paid Vertex/GPT; validate in pilot
 
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
