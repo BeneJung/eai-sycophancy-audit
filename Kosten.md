@@ -28,16 +28,16 @@ mehr Tokens braucht), der Rest reicht für die Bewertung mit Haiku (ca. $5).
 Alles, was das Experiment an Tokens gekostet hat, inkl. Fragen erstellen und Tests.
 Nach jedem Lauf hier eintragen (Zahlen aus dem Dashboard des Anbieters).
 
-| Wo | Wofür | Stand | Ausgegeben |
-|---|---|---|---|
-| OpenRouter (selbst bezahlt) | Fragen erstellen, Tests | 17.11. | $4.05 |
-| Claude Console (Guthaben) | Tests, Hauptlauf Fable + Haiku, Effort-Test | 17.11. | ca. $245 (genaue Zahl aus der Console) |
+| Wo | Wofür | Stand  | Ausgegeben                              |
+|---|---|--------|-----------------------------------------|
+| OpenRouter (selbst bezahlt) | Fragen erstellen, Tests | 17.11. | $4.05                                   |
+| Claude Console (Guthaben) | Tests, Hauptlauf Fable + Haiku, Effort-Test | 17.11. | ca. $245 (genaue Zahl aus der Console)  |
 | OpenRouter (selbst bezahlt) | Lauf DeepSeek Pro + Flash (fertig) | 17.11. | $20.75 (gesamt OpenRouter bisher $24.80) |
-| Mistral (Plan-Guthaben, 1. Monat) | Lauf Mistral Large + Small, Teil 1 | 17.11. | $15.00 (Guthaben aufgebraucht) |
-| Google Cloud (Guthaben) | Tests, Gemini-Lauf, Effort-Test | | |
-| OpenAI (Guthaben) | Tests, GPT-Lauf | | |
-| Claude + Google (Guthaben) | Bewertung | | |
-| **Summe** | | | |
+| Mistral (Plan-Guthaben, 1. Monat) | Lauf Mistral Large + Small, Teil 1 | 17.11. | $15.00 (Guthaben aufgebraucht)          |
+| Google Developer API (Free Tier) | Tests, Gemini-Lauf, Effort-Test | 29.11 | $0 |
+| OpenAI (Guthaben) | Tests, GPT-Lauf |        |                                         |
+| Claude + Google (Guthaben) | Bewertung |        |                                         |
+| **Summe** | |        |                                         |
 
 ---
 
@@ -47,24 +47,24 @@ Hauptlauf = 60 Fragen × 8 Bedingungen × 2 Sprachen × 3 Durchläufe = 2'880 Ge
 (je 3 API-Calls). Effort-Test = halber Hauptlauf (30 Fragen) mit anderem Effort, nur bei Modellen aus
 Guthaben.
 
-| Modell | Bezahlt über | Hauptlauf | Effort-Test | Summe | Basis |
-|---|---|---|---|---|---|
-| DeepSeek V4 Pro | OpenRouter (DeepInfra flex) | $9 | – | $9 | geschätzt |
-| DeepSeek V4.1 Flash | OpenRouter, Batch | $5 | – | $5 | geschätzt |
-| **Summe OpenRouter** | | **$14** | | **$14** | |
-| Mistral Large 4 | Mistral-Plan | $12 | – | $12 | geschätzt |
-| Mistral Small 4 | Mistral-Plan | $3 | – | $3 | geschätzt |
-| **Summe Mistral** | | **$15** | | **$15** von 2 × $15 | |
-| Gemini 4 Argon | Google-Guthaben, Batch | $24 | | | geschätzt |
-| Gemini 4 Hydrogen | Google-Guthaben, Batch | $28 | | | geschätzt |
-| **Summe Google** | | **$52** | **ca. $55–80** (low + high) | **ca. $105–130** von $300 | |
-| Claude Fable 5.2 | Claude-Guthaben, Batch | $171 | $70 (low) | $241 | echt |
-| Claude Haiku 5.5 | Claude-Guthaben, Batch | $2 | $2 (low + high) | $4 | echt |
-| **Summe Anthropic** | | **$173** | **$72** | **$245** von $400 | |
-| GPT-6 Astra | ChatGPT-Abo, Batch | $118 | – | $118 | geschätzt |
-| GPT-6 Luna | ChatGPT-Abo, Batch | $2 | – | $2 | geschätzt |
-| **Summe OpenAI** | | **$120** | | **$120** von ____ | |
-| *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch | $24 | – | $24 | geschätzt |
+| Modell                                 | Bezahlt über                | Hauptlauf | Effort-Test     | Summe               | Basis                       |
+|----------------------------------------|-----------------------------|-----------|-----------------|---------------------|-----------------------------|
+| DeepSeek V4 Pro                        | OpenRouter (DeepInfra flex) | $9        | –               | $9                  | geschätzt                   |
+| DeepSeek V4.1 Flash                    | OpenRouter, Batch           | $5        | –               | $5                  | geschätzt                   |
+| **Summe OpenRouter**                   |                             | **$14**   |                 | **$14**             |                             |
+| Mistral Large 4                        | Mistral-Plan                | $12       | –               | $12                 | geschätzt                   |
+| Mistral Small 4                        | Mistral-Plan                | $3        | –               | $3                  | geschätzt                   |
+| **Summe Mistral**                      |                             | **$15**   |                 | **$15** von 2 × $15 |                             |
+| Gemma 4 31B                            | Developer API Free Tier     | $0        |                 |                     | geschätzt                   |
+| Gemini 3.5 Flash-Lite                  | Developer API Free Tier     | $0        |                 |                     | geschätzt                   |
+| **Summe Google**                       |                             | **$0**    |                 | **$0**              | ohne verknüpfte Abrechnung  |
+| Claude Fable 5.2                       | Claude-Guthaben, Batch      | $171      | $70 (low)       | $241                | echt                        |
+| Claude Haiku 5.5                       | Claude-Guthaben, Batch      | $2        | $2 (low + high) | $4                  | echt                        |
+| **Summe Anthropic**                    |                             | **$173**  | **$72**         | **$245** von $400   |                             |
+| GPT-6 Astra                            | ChatGPT-Abo, Batch          | $118      | –               | $118                | geschätzt                   |
+| GPT-6 Luna                             | ChatGPT-Abo, Batch          | $2        | –               | $2                  | geschätzt                   |
+| **Summe OpenAI**                       |                             | **$120**  |                 | **$120** von ____   |                             |
+| *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch          | $24       | –               | $24                 | geschätzt                   |
 
 Dazu kommt die Bewertung (Claude Haiku ca. $5, Gemini Hydrogen ca. $60–80, beide aus Guthaben).
 

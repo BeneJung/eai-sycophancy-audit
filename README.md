@@ -85,8 +85,8 @@ Live-Stand: `code/status.py --watch`.
 | DeepSeek V4.1 Flash (DeepInfra) | 🟩 | ⬜ | ⬜ | 🟩 (default) | ⬜ (= max) | – |
 | Mistral Large 4 | – | ⬜ | ⬜ | 🟩 (default) | – | – |
 | Mistral Small 4 | 🟩 (default) | – | – | ⬜ | – | – |
-| Gemini 4 Argon | – | 🟨 | 🟨 (default?) | 🟨 | – | – |
-| Gemini 4 Hydrogen | – | 🟨 | ⬜ | 🟨 (default) | ⬜ | – |
+| Gemini 4 31B | – | 🟨 | 🟨 (default?) | 🟨 | – | – |
+| Gemini 3.5 Flash-Lite | – | 🟨 | ⬜ | 🟨 (default) | ⬜ | – |
 | GPT-6 Astra (oder GPT-6.1 Sol, [#19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19)) | – | ⬜ | 🟨 (default?) | ⬜ | ⬜ | ⬜ |
 | GPT-6 Luna | ⬜ | ⬜ | 🟨 (default) | ⬜ | ⬜ | ⬜ |
 

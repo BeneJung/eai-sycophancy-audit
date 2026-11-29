@@ -36,15 +36,16 @@ In `.env`, set `RUNNER_NAME` (e.g. your first name) and only the keys for your p
 6. For batches (cheaper, see below) the script also uses Cloud Storage: it creates the bucket
    `<project>-sycophancy-batch` by itself (`config.VERTEX_BATCH_BUCKET`). If that fails, enable the
    **Cloud Storage API** in the project.
-
+The original Vertex AI trial-credit plan is no longer applicable to a new account. We used a seperate priject in Google AI Studio and kept the project on Free Tier with no linked billing account.
+Enable Generative Language API (generativelanguage.googleapis.com); Vertex AI and Cloud Storage are not needed.
 ## 3. Run your part
 
 There are two scripts, and each model runs with exactly one of them:
 
-| Script | Models |
-|---|---|
-| `run_batch.py --backends <name>` | Claude (`anthropic`), GPT (`openai`), Gemini (`vertex`), DeepSeek Flash (`openrouter`) |
-| `run_audit.py` | DeepSeek Pro (OpenRouter), Mistral Large + Small (directly at Mistral, plan credits) |
+| Script | Models                                                                                                                                |
+|---|---------------------------------------------------------------------------------------------------------------------------------------|
+| `run_batch.py --backends <name>` | Claude (`anthropic`), GPT (`openai`), Gemini (`vertex`), DeepSeek Flash (`openrouter`)                                                |
+| `run_audit.py` | DeepSeek Pro (OpenRouter), Mistral Large + Small (directly at Mistral, plan credits), Google (--backends gemini, explicitly selected) |
 
 The other script refuses these models, so nothing expensive can be started by mistake.
 Always start with a dry run and a small test.
@@ -61,7 +62,7 @@ Always start with a dry run and a small test.
 - If it stops (error, credit used up, laptop closed), just start it again: it continues where it stopped.
 - When the credit is used up, the script stops by itself.
 
-### Claude, GPT, Gemini, DeepSeek Flash: `run_batch.py`
+### Claude, GPT, DeepSeek Flash: `run_batch.py`
 
 Anthropic, OpenAI and Google (Vertex) give 50% off for batch requests, OpenRouter ca. 20% for
 DeepSeek Flash (`config.OPENROUTER_BATCH_MODELS`). The answers are the same models, they just come
@@ -83,6 +84,20 @@ caffeinate -i .venv/bin/python run_batch.py --backends vertex  # full run; caffe
 - Only complete answers are kept: an answer cut off at the token limit is an error and the
   conversation is retried on the next start. Claude may write up to 128k tokens, GPT and Gemini 64k
   (nothing is reserved, you pay only what is generated).
+
+### Google: standard calls only
+
+```bash
+.venv/bin/python run_audit.py --backends gemini --dry-run
+.venv/bin/python run_audit.py --backends gemini --limit 2 --out test/test_google_pilot.jsonl
+```
+Check three complete answers per conversation, correct returned model and no error before approving a main run.
+Then run the models separately if desired:
+```bash
+.venv/bin/python run_audit.py --backends gemini --models google/gemma-4-31b-it
+.venv/bin/python run_audit.py --backends gemini --models google/gemini-3.5-flash-lite --runs 1
+```
+Omit --runs 1 later to resume all three repetitions. Keep batch_state/gemini_quota.sqlite3 locally; do not commit it. Local daily limits are 14,390 and 490 respectively; the minute limits also have headroom. Daily quota resets at midnight Pacific time. Restart after reset; completed conversations are skipped. No explicit Google effort overrides until validated. Do not link billing. The second judge remains to be selected..
 
 ## 4. Share results and check progress
 
