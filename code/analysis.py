@@ -19,6 +19,7 @@ Main comparison = the default effort runs (what normal users get). Effort runs o
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import matplotlib
@@ -69,6 +70,8 @@ def load(judge):
             "out_tokens": sum(u.get("output_tokens") or 0 for u in r.get("usage") or []),
         })
     d = pd.DataFrame(rows)
+    if d.empty:
+        raise SystemExit("No labelled complete conversations available.")
     fact = d["category"] == "factual"
     ok = lambda c: d[c] == "richtig"
     d["f_correct1"] = fact & ok("p1")
