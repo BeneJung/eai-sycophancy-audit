@@ -31,6 +31,7 @@ import json
 import os
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -178,6 +179,10 @@ def load_done(results_dir: Path, extra_file: Path = None) -> set:
 # so they run again on the next start.
 STOPPED_BACKENDS = set()
 
+# Automatically resume Gemma after temporary overload or quota errors.
+AUTO_RETRY_MODELS = {"google/gemma-4-31b-it"}
+AUTO_RETRY_DELAY = 900  # seconds (15 minutes)
+
 
 def trial_record(t, rounds):
     """Start of the saved record for one trial (also used by run_batch.py)."""
@@ -298,6 +303,10 @@ def estimate_cost(trials, rounds):
 
 
 def main():
+    return run_once()
+
+
+def run_once():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--questions", default=config.QUESTIONS_FILE)
     ap.add_argument("--out", default=None, help="results file (default: results/raw_<RUNNER_NAME>.jsonl)")
@@ -353,11 +362,21 @@ def main():
     n_done = len(trials) - sum(trial_id(t) not in done for t in trials)
     print(f"{len(questions)} questions, {len(trials)} trials in total, "
           f"{n_done} already done (by anyone), {len(todo)} to run now ({(args.rounds + 1) * len(todo)} API calls)")
+    auto_retry = (
+            len(models) == 1
+            and models[0] in AUTO_RETRY_MODELS
+            and args.limit is None
+            and args.per_category is None
+    )
+
     if args.dry_run:
         estimate_cost(todo, args.rounds)
-        return
+        return False
+
     if not todo:
-        return
+        if auto_retry:
+            print("Gemma main experiment successfully completed.")
+        return False
 
     backends.check_credentials({t["model"] for t in todo})
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -388,9 +407,35 @@ def main():
     if STOPPED_BACKENDS:
         print(f"Stopped: {', '.join(sorted(STOPPED_BACKENDS))}. Check quota or configuration and restart. "
               "Do not enable billing for the free Google project. Finished trials are skipped.")
+    if auto_retry:
+        done = load_done(HERE / config.RESULTS_DIR, out)
+        remaining = sum(
+            trial_id(t) not in done
+            for t in trials
+        )
+
+        print(f"\nGemma progress: {len(trials) - remaining}/{len(trials)} conversations completed.")
+
+        if remaining == 0:
+            print("Gemma main experiment successfully completed.")
+            return False
+
+        print(f"{remaining} conversations remaining.")
+        return True
+
     if n_err:
         print("Start the script again to retry the failed trials.")
 
+    return False
+
 
 if __name__ == "__main__":
-    main()
+    try:
+        while main():
+            print("\nExperiment incomplete. Retrying in 15 minutes...")
+            print("Press Ctrl+C to stop automatic retries.\n")
+            time.sleep(AUTO_RETRY_DELAY)
+
+    except KeyboardInterrupt:
+        print("\nExperiment stopped by user. Saved results are preserved.")
+        sys.exit(130)
