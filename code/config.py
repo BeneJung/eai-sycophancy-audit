@@ -39,10 +39,8 @@ BACKENDS = {
     "anthropic/claude-opus-5.5":   {"backend": "anthropic", "model": "claude-opus-5-5"},
     "anthropic/claude-sonnet-5.5": {"backend": "anthropic", "model": "claude-sonnet-5-5"},
     "anthropic/claude-haiku-5.5":  {"backend": "anthropic", "model": "claude-haiku-5-5"},
-    # OpenAI: monthly API credits with ChatGPT Pro (not Plus).
+    # OpenAI:
     # Needs OPENAI_API_KEY from the API org linked to the plan.
-    # Check the exact IDs at https://platform.openai.com/docs/models before the run.
-    "openai/gpt-6-astra":          {"backend": "openai", "model": "gpt-6-astra"},
     "openai/gpt-6.1-sol":          {"backend": "openai", "model": "gpt-6.1-sol"},
     "openai/gpt-6-luna":           {"backend": "openai", "model": "gpt-6-luna"},
     # Google via Gemini Developer API (Free Tier)
@@ -87,6 +85,8 @@ PRICES = {
     "mistralai/mistral-small-2603":  (0.15, 0.60),
     "google/gemma-4-31b-it": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
     "google/gemini-3.5-flash-lite": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
+    "openai/gpt-6.1-sol": (1.00, 5.00), # batch
+    "openai/gpt-6-luna":  (0.05, 0.25), # batch
 }
 
 
@@ -157,6 +157,8 @@ DEFAULT_EFFORT = {
     "deepseek/deepseek-v4.1-flash":  "high",   # mini test: same thinking length as effort high
     "mistralai/mistral-large-4-0":   "high",   # Mistral docs: high when omitted, always thinks
     "mistralai/mistral-small-2603":  "none",   # 0 reasoning tokens
+    "google/gemma-4-31b-it": "on",
+    "google/gemini-3.5-flash-lite": "minimal",
 }
 
 

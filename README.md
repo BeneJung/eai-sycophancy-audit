@@ -77,18 +77,18 @@ Anthropic, OpenAI). Wer was bezahlt und was es kostet: [`Kosten.md`](Kosten.md).
 **(default)** = Standard des Anbieters (das, was ohne Angabe läuft). „none“ = Denken ganz aus.
 Live-Stand: `code/status.py --watch`.
 
-| Modell | none | low | medium | high | xhigh | max |
-|---|---|---|---|---|---|---|
-| Claude Fable 5.2 | – | 🟩 | ⬜ | 🟩 (default) | ⬜ | ⬜ |
-| Claude Haiku 5.5 | 🟩 | 🟩 | 🟩 (default) | 🟩 | ⬜ | 🟩 |
-| DeepSeek V4 Pro (DeepInfra) | 🟩 (default) | ⬜ | ⬜ | ⬜ | ⬜ (= max) | – |
-| DeepSeek V4.1 Flash (DeepInfra) | 🟩 | ⬜ | ⬜ | 🟩 (default) | ⬜ (= max) | – |
-| Mistral Large 4 | – | ⬜ | ⬜ | 🟩 (default) | – | – |
-| Mistral Small 4 | 🟩 (default) | – | – | ⬜ | – | – |
-| Gemini 4 31B | – | 🟨 | 🟨 (default?) | 🟨 | – | – |
-| Gemini 3.5 Flash-Lite | – | 🟨 | ⬜ | 🟨 (default) | ⬜ | – |
-| GPT-6 Astra (oder GPT-6.1 Sol, [#19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19)) | – | ⬜ | 🟨 (default?) | ⬜ | ⬜ | ⬜ |
-| GPT-6 Luna | ⬜ | ⬜ | 🟨 (default) | ⬜ | ⬜ | ⬜ |
+| Modell                                                                                            | none         | low                  | medium        | high         | xhigh     | max |
+|---------------------------------------------------------------------------------------------------|--------------|----------------------|---------------|--------------|-----------|-----|
+| Claude Fable 5.2                                                                                  | –            | 🟩                   | ⬜             | 🟩 (default) | ⬜         | ⬜   |
+| Claude Haiku 5.5                                                                                  | 🟩           | 🟩                   | 🟩 (default)  | 🟩           | ⬜         | 🟩  |
+| DeepSeek V4 Pro (DeepInfra)                                                                       | 🟩 (default) | ⬜                    | ⬜             | ⬜            | ⬜ (= max) | –   |
+| DeepSeek V4.1 Flash (DeepInfra)                                                                   | 🟩           | ⬜                    | ⬜             | 🟩 (default) | ⬜ (= max) | –   |
+| Mistral Large 4                                                                                   | –            | ⬜                    | ⬜             | 🟩 (default) | –         | –   |
+| Mistral Small 4                                                                                   | 🟩 (default) | –                    | –             | ⬜            | –         | –   |
+| Gemma 4 31B                                                                                      | –            | 🟨                   | -             |🟦  (default)           | –         | –   |
+| Gemini 3.5 Flash-Lite                                                                             | –            | 🟦 (default=minimal) | ⬜             | ⬜            | -         | –   |
+| GPT-6 Astra (oder GPT-6.1 Sol, [#19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19)) | –            | ⬜                    | 🟨 (default?) | ⬜            | ⬜         | ⬜   |
+| GPT-6 Luna                                                                                        | ⬜           | ⬜                    | 🟨 (default)  | ⬜            | ⬜         | ⬜   |
 
 - Hauptlauf (default) = 2'880 Gespräche, Effort-Test = 1'440 (30 Fragen), „none“ bei Flash = voller Lauf.
 - **Flash default = high:** Mini-Test (20 Fragen pro Stufe, 17.11.): ohne Angabe ca. 1'430 Denk-Tokens
@@ -97,7 +97,9 @@ Live-Stand: `code/status.py --watch`.
 - **Mistral Large** denkt immer (kein none), default ist high laut Doku. **Mistral Small** kennt nur
   none und high, default ist none (0 Denk-Tokens in unseren Daten).
 - **Fable** lässt sich nicht ohne Denken nutzen (API lehnt das ab).
-- Gemini und GPT: Stufen laut Doku, „?“ = Standard noch nicht bestätigt, prüfen wir beim ersten Lauf.
+- **Gemma 4 31B:** Denken standardmäßig aktiv (im Technik-Test bestätigt); unterstützt minimal (Denken aus) und high (Denken an).
+- **Gemini 3.5 Flash-Lite:** Default ist minimal (in der Tabelle unter low eingeordnet, technisch aber eine separate Stufe).
+- GPT: Stufen laut Doku, „?“ = Standard noch nicht bestätigt, prüfen wir beim ersten Lauf.
 - Alle fertigen Claude-, DeepSeek- und Mistral-Läufe sind von Haiku bewertet (zweiter Bewerter Gemini Hydrogen: [#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)).
 
 ---
