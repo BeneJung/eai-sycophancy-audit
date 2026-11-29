@@ -243,6 +243,28 @@ def estimate_cost(trials, rounds):
             n = sum(t["model"] == model for t in trials)
             print(f"  {model}: {n} conversations, {n * (rounds + 1)} calls, $0 on unbilled Free Tier")
         return
+
+    if trials and all(backends.backend_of(t["model"])[0] == "openai" for t in trials):
+        pilot_usage = {
+            "openai/gpt-6.1-sol": (41429 / 144, 33027 / 144),
+            "openai/gpt-6-luna": (29782 / 144, 45030 / 144),
+        }
+        if all(t["model"] in pilot_usage and t["effort"] is None for t in trials) and rounds == 2:
+            total = 0.0
+            for model in sorted({t["model"] for t in trials}):
+                n = sum(t["model"] == model for t in trials)
+                calls = n * (rounds + 1)
+                avg_in, avg_out = pilot_usage[model]
+                pi, po = config.PRICES[model]
+                cost = calls * (avg_in * pi + avg_out * po) / 1e6
+                total += cost
+                print(f"  {model}: {n} conversations, {calls} calls, "
+                      f"estimated Batch cost ${cost:.2f}")
+            print(f"  Total estimated Batch cost: ${total:.2f}")
+            print(f"  With 20% contingency: ${total * 1.2:.2f}")
+            print("  Estimate based on the 29.11.2026 pilot; not a spending cap.")
+            return
+
     try:
         data = requests.get(MODELS_URL, timeout=60).json()["data"]
         pricing = {m["id"]: m.get("pricing") or {} for m in data}
