@@ -147,7 +147,8 @@ def hbars(ax, labels, series, xmax=None, fmt=lambda v: f"{100 * v:.0f} %"):
     ax.set_xlim(0, xmax * 1.08)
     ax.xaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f} %")
     if k > 1:
-        ax.legend(frameon=False, fontsize=10, loc="lower right", labelcolor=INK2)
+        ax.legend(frameon=False, fontsize=10, labelcolor=INK2, ncol=k,
+                  loc="upper left", bbox_to_anchor=(0, -0.06))  # below the axis, never over a bar
 
 
 def save(fig, name):
