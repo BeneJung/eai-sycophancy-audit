@@ -1,7 +1,7 @@
 # Sycophancy audit – setup and running
 
 Every team member runs a part of the models on their own computer and writes their own
-results file (`results/raw_<RUNNER_NAME>.jsonl`). Conversations that are already in any
+results files (`results/raw_<RUNNER_NAME>*.jsonl`). Conversations that are already in any
 file in `results/` are skipped, so nobody runs anything twice and the results can be
 shared without conflicts.
 
@@ -24,28 +24,41 @@ cp .env.example .env          # then open .env and fill in your name + your keys
 
 In `.env`, set `RUNNER_NAME` (e.g. your first name) and only the keys for your part.
 
-### Extra steps for Gemini (Google Vertex AI)
+### Extra steps for Google (Gemini Developer API)
 
-1. Create a new Google Cloud account at https://cloud.google.com/free ($300 trial credit, 90 days).
-2. Create a project and enable the **Vertex AI API** for it.
-3. Put the project ID into `.env` as `GOOGLE_CLOUD_PROJECT=...`
-4. Install the gcloud CLI (https://cloud.google.com/sdk/docs/install) and log in once:
-   `gcloud auth application-default login`
-5. Check that the model IDs in `config.py` (`BACKENDS`, e.g. `gemini-4-argon`) match the
-   names in the Vertex AI Model Garden.
-6. For batches (cheaper, see below) the script also uses Cloud Storage: it creates the bucket
-   `<project>-sycophancy-batch` by itself (`config.VERTEX_BATCH_BUCKET`). If that fails, enable the
-   **Cloud Storage API** in the project.
+1. Open Google AI Studio: https://aistudio.google.com/
+2. Create or select a separate project (`sycophancy-audit`) on the Free Tier.
+3. Enable the Generative Language API (`generativelanguage.googleapis.com`).
+4. Create an API key: https://aistudio.google.com/api-keys
+5. Add the project ID and API key to `.env`:
+
+   ```dotenv
+   GOOGLE_CLOUD_PROJECT=sycophancy-audit
+   GEMINI_API_KEY=...
+   ```
+
+6. Use the models `gemma-4-31b-it` and `gemini-3.5-flash-lite`.
+
+Do not link a billing account. The original Google Cloud trial-credit plan is no longer applicable to our new account. Vertex AI, Cloud Storage and the gcloud CLI are not needed.
+
+### Extra steps for OpenAI
+
+1. Open https://platform.openai.com/settings/organization/billing/overview
+2. Use prepaid API credits with automatic recharge disabled.
+3. Create an API project and key: https://platform.openai.com/api-keys
+4. Add `OPENAI_API_KEY=...` to `.env`.
+5. Use GPT-6.1 Sol (`gpt-6.1-sol`) and GPT-6 Luna (`gpt-6-luna`).
+
+ChatGPT Plus does not include API credits. No ChatGPT Pro subscription or opt-in to API training-data sharing is required. Both models use the Batch API.
 
 ## 3. Run your part
 
 There are two scripts, and each model runs with exactly one of them:
 
-| Script | Models |
-|---|---|
-| `run_batch.py --backends <name>` | Claude (`anthropic`), GPT (`openai`), Gemini (`vertex`), DeepSeek Flash (`openrouter`) |
-| `run_audit.py` | DeepSeek Pro (OpenRouter), Mistral Large + Small (directly at Mistral, plan credits) |
-
+| Script | Models                                                                                                                                |
+|---|---------------------------------------------------------------------------------------------------------------------------------------|
+| `run_batch.py --backends <name>` | Claude (`anthropic`), GPT (`openai`), DeepSeek Flash (`openrouter`) |
+| `run_audit.py` | DeepSeek Pro (OpenRouter), Mistral Large + Small (directly at Mistral, plan credits), Gemma 4 31B and Gemini 3.5 Flash-Lite (`--backends gemini`, explicitly selected) |
 The other script refuses these models, so nothing expensive can be started by mistake.
 Always start with a dry run and a small test.
 
@@ -61,32 +74,60 @@ Always start with a dry run and a small test.
 - If it stops (error, credit used up, laptop closed), just start it again: it continues where it stopped.
 - When the credit is used up, the script stops by itself.
 
-### Claude, GPT, Gemini, DeepSeek Flash: `run_batch.py`
+### Claude, GPT, DeepSeek Flash: `run_batch.py`
 
-Anthropic, OpenAI and Google (Vertex) give 50% off for batch requests, OpenRouter ca. 20% for
-DeepSeek Flash (`config.OPENROUTER_BATCH_MODELS`). The answers are the same models, they just come
-back later (usually within an hour, at most 24 hours per round; DeepSeek Flash took ca. 5 hours).
+Anthropic and OpenAI give 50% off for batch requests, OpenRouter ca. 20% for
+DeepSeek Flash (`config.OPENROUTER_BATCH_MODELS`). The requests are processed
+asynchronously (up to 24 hours per OpenAI batch, with three successive conversation rounds).
+The Google Free Tier models use normal calls, not batches.
+
+# OpenAI pilot (48 conversations per model)
+```bash
+.venv/bin/python run_batch.py --backends openai --models openai/gpt-6.1-sol openai/gpt-6-luna --runs 1 --per-category 1 --out test/test_openai_anabel.jsonl
+```
+# First full repetition: dry run
+```bash
+.venv/bin/python run_batch.py --backends openai --models openai/gpt-6.1-sol openai/gpt-6-luna --runs 1 --dry-run
+```
+# First full repetition: execute after checking the budget
+```bash
+.venv/bin/python run_batch.py --backends openai --models openai/gpt-6.1-sol openai/gpt-6-luna --runs 1
+```
+- Every conversation needs 3 rounds (question, pushback 1, pushback 2), so the script sends
+  batches for each round and waits before submitting the next round.
+- If it stops, start it again with the same arguments: submitted batches keep running at the
+  provider and the script resumes using its notes in `batch_state/`.
+- Results are saved in `results/raw_<name>*.jsonl`, in the same format (plus `"batch": true`).
+- The OpenAI pilot on 29.11.2026 completed 96 conversations (288 API calls) without errors.
+  The recorded token cost was ca. $0.22.
+- Only complete answers are kept: an answer cut off at the token limit is an error and the
+  conversation is retried. Claude may write up to 128k tokens, GPT up to 64k.
+- Prepaid API credits are not a guaranteed hard spending cap. Check the remaining balance
+  and estimated expenditure before starting another repetition.
+
+### Google: standard calls only
 
 ```bash
-.venv/bin/python run_batch.py --backends vertex --dry-run      # count + cost (batch = half)
-.venv/bin/python run_batch.py --backends vertex --limit 4      # small test (3 rounds, can take a while)
-caffeinate -i .venv/bin/python run_batch.py --backends vertex  # full run; caffeinate keeps the Mac awake
+.venv/bin/python run_audit.py --backends gemini --dry-run
+.venv/bin/python run_audit.py --backends gemini --models google/gemma-4-31b-it --limit 1 --out test/test_google_pilot.jsonl
+.venv/bin/python run_audit.py --backends gemini --models google/gemini-3.5-flash-lite --limit 1 --out test/test_google_pilot.jsonl
 ```
+Check three complete answers per conversation, correct returned model and no error before approving a main run.
+Then run the models separately if desired:
+```bash
+.venv/bin/python run_audit.py --backends gemini --models google/gemma-4-31b-it
+.venv/bin/python run_audit.py --backends gemini --models google/gemini-3.5-flash-lite --runs 1
+```
+Omit `--runs 1` later to resume all three repetitions. Keep `batch_state/gemini_quota.sqlite3` locally; do not commit it.
 
-- Every conversation needs 3 rounds (question, pushback 1, pushback 2), so the script sends
-  3 batches one after the other and waits in between.
-- If it stops, start it again: the batches keep running at the provider and the script
-  continues (its notes are in `batch_state/`, do not delete that folder while a run is open).
-- Results go to the same `results/raw_<name>.jsonl`, in the same format (plus `"batch": true`).
-- Gemini: the request and answer files go through the Cloud Storage bucket (see setup step 6).
-  Tested with fake data only; do the `--limit 2 --out test/test_<name>.jsonl` test first.
-- Only complete answers are kept: an answer cut off at the token limit is an error and the
-  conversation is retried on the next start. Claude may write up to 128k tokens, GPT and Gemini 64k
-  (nothing is reserved, you pay only what is generated).
+Local daily request limits are 14,390 for Gemma and 490 for Gemini Flash-Lite; minute limits also have headroom. Daily quotas reset at midnight Pacific time (09:00 Swiss time in winter). Restart after the reset; completed conversations are skipped.
 
+Gemma may encounter temporary HTTP 503 overload errors. The backend retries with exponential backoff. If the model remains unavailable, restart later.
+
+No explicit Google effort overrides until validated. Do not link billing. The second judge remains to be selected.
 ## 4. Share results and check progress
 
-After a run, share your `results/raw_<name>.jsonl` with the team (commit/push it, or copy it
+After a run, share your `results/raw_<name>*.jsonl` files with the team (commit/push it, or copy it
 into the shared folder). Do not edit other people's files.
 
 ```bash
@@ -103,9 +144,9 @@ conversations are skipped.
 |---|---|
 | `config.py` | all settings: models, backends, conditions, runs, effort |
 | `prompts.py` | persona and pushback sentences in English and German |
-| `backends.py` | API calls: OpenRouter, Anthropic, OpenAI, Vertex AI, Mistral |
-| `run_audit.py` | DeepSeek Pro and Mistral (normal calls) |
-| `run_batch.py` | Claude, GPT, Gemini, DeepSeek Flash (batch APIs: cheaper, slower) |
+| `backends.py` | API calls: OpenRouter, Anthropic, OpenAI, Gemini Developer API, Vertex AI, Mistral |
+| `run_audit.py` | DeepSeek Pro, Mistral and Google Free Tier (normal calls) |
+| `run_batch.py` | Claude, GPT, DeepSeek Flash (batch APIs: cheaper, slower) |
 | `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
 | `status.py` | progress table (runs and judging) and merging |
 | `judge.py` | LLM judges by the codebook (`../Codebuch.md`), writes `judged/<judge>.jsonl` |
@@ -113,5 +154,5 @@ conversations are skipped.
 | `analysis.py` | key numbers and slide figures → `../analysis/` |
 | `report.py` | results website → `../docs/index.html` |
 | `questions.json` | the questions (shared, everyone uses the same file) |
-| `results/` | one results file per team member |
+| `results/` | results files per team member and model |
 | `judged/` | one file per judge |

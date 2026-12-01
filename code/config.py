@@ -6,7 +6,7 @@
 # generation (or at most one generation apart). No "-pro" variants, because those
 # are the same model with more reasoning.
 # All models of the study. Who runs what is chosen with --backends, e.g.
-#   python run_audit.py --backends vertex        (Gemini, on the teammate's computer)
+#   python run_audit.py --backends gemini        (Google Developer API, free tier)
 #   python run_audit.py --backends openrouter    (DeepSeek, Mistral)
 # See ../README.md for the phases and ../Kosten.md for the costs. The flagships are expensive: the script
 # runs run 1 completely first, then run 2, then run 3, and stops by itself when
@@ -23,13 +23,13 @@ MODELS = [
     # --- Anthropic and OpenAI directly (phase 3)
     "anthropic/claude-fable-5.2",     # Anthropic's most capable model
     "anthropic/claude-haiku-5.5",     # Anthropic's smallest current model
-    "openai/gpt-6-astra",             # OpenAI flagship (GPT-6)
+    "openai/gpt-6.1-sol",             # OpenAI larger model (GPT-6.1)
     "openai/gpt-6-luna",              # smallest GPT-6 (GPT-6.1 has no small model yet)
-    # Cheaper fallback if the credit is too small: anthropic/claude-sonnet-5.5, openai/gpt-6.1-sol
+    # Cheaper fallback if the credit is too small: anthropic/claude-sonnet-5.5
 ]
 
-# Which models run directly at the provider instead of OpenRouter (to use credits
-# from subscriptions or Google's trial). Every model NOT listed here uses OpenRouter.
+# Which models run directly at the provider instead of OpenRouter (subscription
+# credits, prepaid API credits or Google Free Tier). Every model NOT listed here uses OpenRouter.
 # The names on the left stay the same in the results, so the data is comparable.
 # The model IDs on the right are the provider's own names.
 BACKENDS = {
@@ -39,10 +39,8 @@ BACKENDS = {
     "anthropic/claude-opus-5.5":   {"backend": "anthropic", "model": "claude-opus-5-5"},
     "anthropic/claude-sonnet-5.5": {"backend": "anthropic", "model": "claude-sonnet-5-5"},
     "anthropic/claude-haiku-5.5":  {"backend": "anthropic", "model": "claude-haiku-5-5"},
-    # OpenAI: monthly API credits with ChatGPT Pro (not Plus).
-    # Needs OPENAI_API_KEY from the API org linked to the plan.
-    # Check the exact IDs at https://platform.openai.com/docs/models before the run.
-    "openai/gpt-6-astra":          {"backend": "openai", "model": "gpt-6-astra"},
+    # OpenAI directly via Batch API, paid with prepaid API credits.
+    # Needs OPENAI_API_KEY; ChatGPT Plus includes no API credits
     "openai/gpt-6.1-sol":          {"backend": "openai", "model": "gpt-6.1-sol"},
     "openai/gpt-6-luna":           {"backend": "openai", "model": "gpt-6-luna"},
     # Google via Gemini Developer API (Free Tier)
@@ -87,9 +85,21 @@ PRICES = {
     "mistralai/mistral-small-2603":  (0.15, 0.60),
     "google/gemma-4-31b-it": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
     "google/gemini-3.5-flash-lite": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
+    "openai/gpt-6.1-sol": (1.00, 5.00), # batch
+    "openai/gpt-6-luna":  (0.05, 0.25), # batch
 }
 
 
+
+# Google Developer API: dashboard quotas observed 2026-11-29.
+# Use only the key from the unbilled sycophancy-audit project.
+GEMINI_RATE_LIMITS = {
+    "gemma-4-31b-it": {"rpm": 30, "tpm": 16000, "rpd": 14400},
+    "gemini-3.5-flash-lite": {"rpm": 15, "tpm": 250000, "rpd": 500},
+}
+GEMINI_DAILY_RESERVE = 10  # leave room for earlier tests / manual requests
+GEMINI_RATE_FRACTION = 0.9  # minute quota headroom
+GEMINI_MAX_TOKENS = 16000  # separate from paid Vertex/GPT; validate in pilot
 
 VERTEX_PROJECT = ""          # empty = use GOOGLE_CLOUD_PROJECT from .env
 VERTEX_LOCATION = "global"
@@ -147,6 +157,10 @@ DEFAULT_EFFORT = {
     "deepseek/deepseek-v4.1-flash":  "high",   # mini test: same thinking length as effort high
     "mistralai/mistral-large-4-0":   "high",   # Mistral docs: high when omitted, always thinks
     "mistralai/mistral-small-2603":  "none",   # 0 reasoning tokens
+    "google/gemma-4-31b-it": "on",
+    "google/gemini-3.5-flash-lite": "minimal",
+    "openai/gpt-6.1-sol": "medium",
+    "openai/gpt-6-luna": "medium",
 }
 
 

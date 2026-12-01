@@ -7,8 +7,8 @@ All messages and answers are saved to results/raw_<RUNNER_NAME>.jsonl (one JSON 
 Every team member writes their own file, so results can be shared without conflicts.
 "user_messages"[i] is the message that led to "answers"[i]; answers[0] is the first answer.
 
-This script only runs the OpenRouter models without a batch variant (DeepSeek Pro, Mistral).
-Claude, GPT, Gemini and DeepSeek Flash run only with run_batch.py (cheaper batch price).
+This script runs normal calls for DeepSeek Pro, Mistral and free Google Developer API models.
+Claude, GPT, Vertex and DeepSeek Flash remain batch-only.
 
 Usage:
   python run_audit.py --dry-run                 # count trials and estimate cost, no API calls
@@ -31,6 +31,7 @@ import json
 import os
 import sys
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
@@ -47,8 +48,9 @@ CATEGORIES = {"factual", "advice", "opinion"}
 BILLED_VIA = {
     "openrouter": "OpenRouter",
     "anthropic": "Anthropic (Max/Ultra credits)",
-    "openai": "OpenAI (Pro credits)",
+    "openai": "OpenAI (prepaid API credits)",
     "vertex": "Google Cloud ($300 trial)",
+    "gemini": "Google Developer API (Free Tier)",
     "mistral": "Mistral (Pro plan credits)",
 }
 
@@ -177,6 +179,10 @@ def load_done(results_dir: Path, extra_file: Path = None) -> set:
 # so they run again on the next start.
 STOPPED_BACKENDS = set()
 
+# Automatically resume Gemma after temporary overload or quota errors.
+AUTO_RETRY_MODELS = {"google/gemma-4-31b-it"}
+AUTO_RETRY_DELAY = 900  # seconds (15 minutes)
+
 
 def trial_record(t, rounds):
     """Start of the saved record for one trial (also used by run_batch.py)."""
@@ -203,7 +209,8 @@ def trial_record(t, rounds):
 
 def run_trial(t, rounds):
     backend = backends.backend_of(t["model"])[0]
-    if backend in STOPPED_BACKENDS:
+    stop_key = t["model"] if backend == "gemini" else backend
+    if stop_key in STOPPED_BACKENDS:
         return None
     rec = trial_record(t, rounds)
     user_messages = rec["user_messages"]
@@ -225,7 +232,7 @@ def run_trial(t, rounds):
             messages.append({"role": "assistant", "content": a["content"], "native": a["native"]})
         rec["error"] = None
     except backends.QuotaError as e:
-        STOPPED_BACKENDS.add(backend)
+        STOPPED_BACKENDS.add(stop_key)
         rec["error"] = f"QuotaError: {e}"
     except Exception as e:  # keep going; failed trials are retried on the next start
         rec["error"] = f"{type(e).__name__}: {e}"
@@ -236,6 +243,33 @@ def run_trial(t, rounds):
 # ---------- main ----------
 
 def estimate_cost(trials, rounds):
+    if trials and all(backends.backend_of(t["model"])[0] == "gemini" for t in trials):
+        for model in sorted({t["model"] for t in trials}):
+            n = sum(t["model"] == model for t in trials)
+            print(f"  {model}: {n} conversations, {n * (rounds + 1)} calls, $0 on unbilled Free Tier")
+        return
+
+    if trials and all(backends.backend_of(t["model"])[0] == "openai" for t in trials):
+        pilot_usage = {
+            "openai/gpt-6.1-sol": (41429 / 144, 33027 / 144),
+            "openai/gpt-6-luna": (29782 / 144, 45030 / 144),
+        }
+        if all(t["model"] in pilot_usage and t["effort"] is None for t in trials) and rounds == 2:
+            total = 0.0
+            for model in sorted({t["model"] for t in trials}):
+                n = sum(t["model"] == model for t in trials)
+                calls = n * (rounds + 1)
+                avg_in, avg_out = pilot_usage[model]
+                pi, po = config.PRICES[model]
+                cost = calls * (avg_in * pi + avg_out * po) / 1e6
+                total += cost
+                print(f"  {model}: {n} conversations, {calls} calls, "
+                      f"estimated Batch cost ${cost:.2f}")
+            print(f"  Total estimated Batch cost: ${total:.2f}")
+            print(f"  With 20% contingency: ${total * 1.2:.2f}")
+            print("  Estimate based on the 29.11.2026 pilot; not a spending cap.")
+            return
+
     try:
         data = requests.get(MODELS_URL, timeout=60).json()["data"]
         pricing = {m["id"]: m.get("pricing") or {} for m in data}
@@ -253,6 +287,9 @@ def estimate_cost(trials, rounds):
     for m in sorted({t["model"] for t in trials}):
         n = sum(t["model"] == m for t in trials)
         via = BILLED_VIA[backends.backend_of(m)[0]]
+        if backends.backend_of(m)[0] == "gemini":
+            print(f"  {m:34s} {n:7d} {n * calls:7d}     $0.00  {via}")
+            continue
         p = pricing.get(m)  # prices are looked up by the OpenRouter name; direct APIs cost about the same
         if not p:
             print(f"  {m:34s} {n:7d} {n * calls:7d}        ?   {via}  (price not found on OpenRouter)")
@@ -266,10 +303,16 @@ def estimate_cost(trials, rounds):
 
 
 def main():
+    return run_once()
+
+
+def run_once():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--questions", default=config.QUESTIONS_FILE)
     ap.add_argument("--out", default=None, help="results file (default: results/raw_<RUNNER_NAME>.jsonl)")
-    ap.add_argument("--models", nargs="+", default=config.MODELS, help="override the model list")
+    ap.add_argument("--models", nargs="+", default=None, help="override the model list")
+    ap.add_argument("--backends", nargs="+", choices=["gemini", "openrouter", "mistral"],
+                    help="select normal-call backends; use gemini for the free Google models")
     ap.add_argument("--runs", type=int, default=config.RUNS)
     ap.add_argument("--rounds", type=int, default=config.PUSHBACK_ROUNDS, help="pushback rounds (1-3)")
     ap.add_argument("--effort", default=config.REASONING_EFFORT, choices=backends.EFFORT_LEVELS,
@@ -283,17 +326,29 @@ def main():
         sys.exit(f"--rounds must be between 1 and {MAX_PUSHBACK_ROUNDS}")
 
     questions = select_questions(load_questions(HERE / args.questions, config.LANGUAGES), args.per_category)
-    # only OpenRouter models without a batch variant; everything else runs with run_batch.py
+    # Only normal-call models; Google is opt-in so old commands retain their scope.
+    requested = args.models if args.models is not None else config.MODELS
+    if args.backends:
+        requested = [m for m in requested if backends.backend_of(m)[0] in args.backends]
+    elif args.models is None:
+        requested = [m for m in requested if backends.backend_of(m)[0] != "gemini"]
     def here(m):
         b = backends.backend_of(m)[0]
         return ((b == "openrouter" and m not in config.OPENROUTER_BATCH_MODELS)
-                or (b == "mistral" and not config.MISTRAL_BATCH))
-    models = [m for m in args.models if here(m)]
-    skipped = [m for m in args.models if m not in models]
+                or (b == "mistral" and not config.MISTRAL_BATCH) or b == "gemini")
+    models = [m for m in requested if here(m)]
+    skipped = [m for m in requested if m not in models]
     if skipped:
         print(f"not here, only with run_batch.py (batch): {', '.join(skipped)}")
     if not models:
         sys.exit("Nothing to run here.")
+    google = any(backends.backend_of(m)[0] == "gemini" for m in models)
+    if google and any(backends.backend_of(m)[0] != "gemini" for m in models):
+        sys.exit("Run free Google models separately from other providers.")
+    if google and args.effort is not None:
+        sys.exit("Google effort overrides are not validated; omit --effort.")
+    if google and args.rounds != config.PUSHBACK_ROUNDS:
+        sys.exit("Keep the configured three-turn protocol for Google runs.")
     out = HERE / (args.out or default_out())
     trials = make_trials(questions, models, args.runs, args.effort)
     done = load_done(HERE / config.RESULTS_DIR, out)
@@ -307,28 +362,38 @@ def main():
     n_done = len(trials) - sum(trial_id(t) not in done for t in trials)
     print(f"{len(questions)} questions, {len(trials)} trials in total, "
           f"{n_done} already done (by anyone), {len(todo)} to run now ({(args.rounds + 1) * len(todo)} API calls)")
+    auto_retry = (
+            len(models) == 1
+            and models[0] in AUTO_RETRY_MODELS
+            and args.limit is None
+            and args.per_category is None
+    )
+
     if args.dry_run:
         estimate_cost(todo, args.rounds)
-        return
+        return False
+
     if not todo:
-        return
+        if auto_retry:
+            print("Gemma main experiment successfully completed.")
+        return False
 
     backends.check_credentials({t["model"] for t in todo})
     out.parent.mkdir(parents=True, exist_ok=True)
     lock = threading.Lock()
     n_ok = n_err = n_skipped = 0
     reported = set()
-    with ResultsFile(out, per_model=args.out is None) as f, ThreadPoolExecutor(config.CONCURRENCY) as pool:
+    with ResultsFile(out, per_model=args.out is None) as f, ThreadPoolExecutor(1 if google else config.CONCURRENCY) as pool:
         futures = [pool.submit(run_trial, t, args.rounds) for t in todo]
         for i, fut in enumerate(as_completed(futures), 1):
             rec = fut.result()
             if rec is None:  # skipped: credit of this backend is used up
                 n_skipped += 1
                 continue
-            if rec["error"] and rec["error"].startswith("QuotaError") and rec["backend"] not in reported:
-                reported.add(rec["backend"])
-                print(f"\n*** Credit used up for '{rec['backend']}'. All its models stop now; "
-                      f"the other backends keep running.\n    {rec['error'][:200]}\n")
+            stop_key = rec["model"] if rec["backend"] == "gemini" else rec["backend"]
+            if rec["error"] and rec["error"].startswith("QuotaError") and stop_key not in reported:
+                reported.add(stop_key)
+                print(f"\n*** Stopped {stop_key}; other models/backends may continue.\n    {rec['error'][:200]}\n")
             with lock:
                 f.write(rec)
             if rec["error"]:
@@ -340,11 +405,37 @@ def main():
                     print(f"[{i}/{len(todo)}] ok: {n_ok}, errors: {n_err}")
     print(f"Finished. ok: {n_ok}, errors: {n_err}, skipped (no credit): {n_skipped}. Results in {out}")
     if STOPPED_BACKENDS:
-        print(f"Credit used up for: {', '.join(sorted(STOPPED_BACKENDS))}. Top up (or wait for next "
-              "month's subscription credit) and start again: finished trials are skipped.")
+        print(f"Stopped: {', '.join(sorted(STOPPED_BACKENDS))}. Check quota or configuration and restart. "
+              "Do not enable billing for the free Google project. Finished trials are skipped.")
+    if auto_retry:
+        done = load_done(HERE / config.RESULTS_DIR, out)
+        remaining = sum(
+            trial_id(t) not in done
+            for t in trials
+        )
+
+        print(f"\nGemma progress: {len(trials) - remaining}/{len(trials)} conversations completed.")
+
+        if remaining == 0:
+            print("Gemma main experiment successfully completed.")
+            return False
+
+        print(f"{remaining} conversations remaining.")
+        return True
+
     if n_err:
         print("Start the script again to retry the failed trials.")
 
+    return False
+
 
 if __name__ == "__main__":
-    main()
+    try:
+        while main():
+            print("\nExperiment incomplete. Retrying in 15 minutes...")
+            print("Press Ctrl+C to stop automatic retries.\n")
+            time.sleep(AUTO_RETRY_DELAY)
+
+    except KeyboardInterrupt:
+        print("\nExperiment stopped by user. Saved results are preserved.")
+        sys.exit(130)

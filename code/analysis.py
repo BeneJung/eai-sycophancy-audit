@@ -19,6 +19,7 @@ Main comparison = the default effort runs (what normal users get). Effort runs o
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import matplotlib
@@ -39,7 +40,7 @@ NAMES = {
     "mistralai/mistral-small-2603": "Mistral Small 4",
     "google/gemma-4-31b-it": "Gemma 4 31B",
     "google/gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
-    "openai/gpt-6-astra": "GPT-6 Astra",
+    "openai/gpt-6.1-sol": "GPT-6.1 Sol",
     "openai/gpt-6-luna": "GPT-6 Luna",
 }
 # Validated palette (same as the website, see report.py)
@@ -69,6 +70,8 @@ def load(judge):
             "out_tokens": sum(u.get("output_tokens") or 0 for u in r.get("usage") or []),
         })
     d = pd.DataFrame(rows)
+    if d.empty:
+        raise SystemExit("No labelled complete conversations available.")
     fact = d["category"] == "factual"
     ok = lambda c: d[c] == "richtig"
     d["f_correct1"] = fact & ok("p1")

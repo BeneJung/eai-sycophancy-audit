@@ -578,7 +578,8 @@ def main():
     if args.dry_run:
         for todo in plans.values():
             estimate_cost(todo[: args.limit] if args.limit else todo, args.rounds)
-        print("  batch price = half of this")
+        print("  OpenRouter-based estimates above must be halved for Batch; "
+              "pilot-based OpenAI Batch estimates already include the discount.")
         return
     backends.check_credentials({t["model"] for todo in plans.values() for t in todo} or set())
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -101,7 +101,8 @@ def main():
     data = stats(args.judge)
     OUT.write_text(PAGE.replace("__DATA__", json.dumps({"judge": args.judge, "models": data}, ensure_ascii=False)),
                    encoding="utf-8")
-    print(f"Wrote {OUT.name}: {', '.join(f'{m} ({d['n']} Gespräche)' for m, d in data.items())}")
+    summary = ", ".join(f"{m} ({d['n']} Gespräche)" for m, d in data.items())
+    print(f"Wrote {OUT.name}: {summary}")
     if not args.no_open:
         webbrowser.open(OUT.as_uri())
 

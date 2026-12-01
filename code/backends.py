@@ -1,4 +1,4 @@
-"""API backends: OpenRouter, Anthropic, OpenAI and Google Vertex AI.
+"""API backends: OpenRouter, Anthropic, OpenAI, Gemini Developer API and Mistral..
 
 Which backend a model uses is set in config.BACKENDS (default: OpenRouter).
 
@@ -11,6 +11,9 @@ next turn, so thinking blocks (Claude) and thought signatures (Gemini) stay inta
 """
 
 import os
+import sqlite3
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import random
 import sys
 import threading
@@ -63,15 +66,17 @@ def check_credentials(models):
     if "anthropic" in needed and not os.environ.get("ANTHROPIC_API_KEY"):
         missing.append("ANTHROPIC_API_KEY (key from the Claude Console organization linked to your Max/Ultra plan)")
     if "openai" in needed and not os.environ.get("OPENAI_API_KEY"):
-        missing.append("OPENAI_API_KEY (key from the API organization linked to your ChatGPT Pro plan)")
+        missing.append("OPENAI_API_KEY (key from your OpenAI API project with prepaid credits)")
     if "mistral" in needed and not os.environ.get("MISTRAL_API_KEY"):
         missing.append("MISTRAL_API_KEY (https://console.mistral.ai/api-keys)")
+    if "gemini" in needed and not os.environ.get("GEMINI_API_KEY"):
+        missing.append("GEMINI_API_KEY (unbilled sycophancy-audit project)")
     if "vertex" in needed and not (config.VERTEX_PROJECT or os.environ.get("GOOGLE_CLOUD_PROJECT")):
         missing.append("GOOGLE_CLOUD_PROJECT (your Google Cloud project ID; also run "
                        "'gcloud auth application-default login' once)")
     if missing:
         sys.exit("Missing settings in code/.env:\n  " + "\n  ".join(missing)
-                 + "\nOr only run the backends you have keys for, e.g.: python run_audit.py --backends vertex")
+                 + "\nOr only run the backends you have keys for, e.g.: python run_audit.py --backends gemini")
 
 
 EFFORT_LEVELS = ("none", "low", "medium", "high", "xhigh", "max")  # "none" = thinking off; not every model has every level
@@ -86,7 +91,9 @@ def chat(model: str, messages: list, effort=None) -> dict:
         return _openrouter(api_model, messages, effort)
     if backend == "mistral" and not config.MISTRAL_BATCH:
         return _mistral(api_model, messages, effort)
-    # Claude, GPT and Gemini only run as batches (run_batch.py): half price, no risk of
+    if backend == "gemini":
+        return gemini_chat(api_model, messages, effort)
+    # Claude, GPT and Vertex only run as batches (run_batch.py): half price, no risk of
     # starting the expensive normal calls by mistake.
     raise ValueError(f"{model} runs only with run_batch.py --backends {backend}")
 
@@ -390,3 +397,101 @@ def vertex_client():
         project=config.VERTEX_PROJECT or os.environ["GOOGLE_CLOUD_PROJECT"],
         location=config.VERTEX_LOCATION,
     ))
+
+
+# Gemini Developer API (unbilled project, standard requests)
+
+def gemini_client():
+    from google import genai
+    from google.genai import types
+    return _client("gemini", lambda: genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"], vertexai=False,
+        http_options=types.HttpOptions(retry_options=types.HttpRetryOptions(attempts=1)),
+    ))
+
+
+def gemini_reserve(model, estimated_tokens):
+    """Persist attempted requests, including failures, across restarts.
+
+    Local accounting only: other apps/machines are not tracked. Google enforces
+    the actual project quotas. Use one audit process at a time.
+    """
+    limits = config.GEMINI_RATE_LIMITS[model]
+    rpm = max(1, int(limits["rpm"] * config.GEMINI_RATE_FRACTION))
+    tpm = int(limits["tpm"] * config.GEMINI_RATE_FRACTION)
+    rpd = limits["rpd"] - config.GEMINI_DAILY_RESERVE
+    if estimated_tokens > tpm:
+        raise APIError(f"Estimated input ({estimated_tokens}) exceeds local TPM budget ({tpm})")
+    path = HERE / "batch_state" / "gemini_quota.sqlite3"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        now = time.time()
+        day = datetime.fromtimestamp(now, ZoneInfo("America/Los_Angeles")).date().isoformat()
+        with sqlite3.connect(path, timeout=30) as db:
+            db.execute("CREATE TABLE IF NOT EXISTS calls (model TEXT, day TEXT, ts REAL, tokens INTEGER)")
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("DELETE FROM calls WHERE day < ? AND ts < ?", (day, now - 61))
+            used = db.execute("SELECT COUNT(*) FROM calls WHERE model=? AND day=?", (model, day)).fetchone()[0]
+            if used >= rpd:
+                raise QuotaError(f"Local daily budget reached for {model}: {used}/{rpd}; restart after midnight Pacific")
+            recent = db.execute("SELECT ts,tokens FROM calls WHERE model=? AND ts>? ORDER BY ts", (model, now - 60)).fetchall()
+            if len(recent) < rpm and sum(t for _, t in recent) + estimated_tokens <= tpm:
+                db.execute("INSERT INTO calls VALUES (?,?,?,?)", (model, day, now, estimated_tokens))
+                return
+            delay = max(0.2, recent[0][0] + 60.1 - now) if recent else 1
+        time.sleep(delay)
+
+
+def gemini_chat(model, messages, effort=None):
+    from google.genai import types, errors
+    if model not in config.GEMINI_RATE_LIMITS:
+        raise QuotaError(f"No free-tier quota configuration for {model}; refusing request")
+    if effort is not None:
+        raise APIError("Google effort overrides not yet validated; use provider default")
+    contents = []
+    for m in messages:
+        native = m.get("native")
+        if native is not None:
+            contents.append(types.Content.model_validate(native) if isinstance(native, dict) else native)
+        else:
+            contents.append(types.Content(role="user" if m["role"] == "user" else "model",
+                                         parts=[types.Part(text=m["content"])]))
+    # Conservative local estimate (UTF-8 text bytes + framing overhead), not exact tokenization.
+    estimate = 32 + sum(32 + sum(len((part.text or "").encode("utf-8"))
+                                     for part in (c.parts or [])) for c in contents)
+    client = gemini_client()
+    # For large prompts, ask the tokenizer before rejecting; count_tokens support varies by model.
+    if estimate > int(config.GEMINI_RATE_LIMITS[model]["tpm"] * config.GEMINI_RATE_FRACTION):
+        try:
+            counted = client.models.count_tokens(model=model, contents=contents)
+            estimate = int(counted.total_tokens) + 32
+        except Exception as e:
+            raise APIError(f"Cannot establish token count for long prompt ({type(e).__name__})") from None
+    kwargs = {"max_output_tokens": config.GEMINI_MAX_TOKENS}
+    if config.TEMPERATURE is not None:
+        kwargs["temperature"] = config.TEMPERATURE
+    for attempt in range(7):
+        gemini_reserve(model, estimate)
+        try:
+            response = client.models.generate_content(
+                model=model, contents=contents,
+                config=types.GenerateContentConfig(**kwargs)
+            )
+            break
+        except errors.APIError as e:
+            code = getattr(e, "code", "?")
+            if code in (500, 502, 503, 504) and attempt < 6:
+                delay = min(120, 5 * 2 ** attempt) + random.random()
+                print(f"{model}: HTTP {code}; retry {attempt + 1}/6 "
+                      f"in {delay:.1f}s", flush=True)
+                time.sleep(delay)
+                continue
+            raise QuotaError(
+                f"Google API stopped {model}: HTTP {code}; "
+                "check AI Studio quota and error status"
+            ) from None
+    result = vertex_result(response, json_native=True)
+    result["provider"] = "gemini"
+    if result["model_returned"] != model:
+        raise QuotaError(f"Model identity mismatch: requested {model}, returned {result['model_returned']!r}")
+    return result
