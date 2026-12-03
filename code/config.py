@@ -47,6 +47,7 @@ BACKENDS = {
     # Needs GEMINI_API_KEY from .env.
     # No linked billing account required.
     "google/gemma-4-31b-it":        {"backend": "gemini","model": "gemma-4-31b-it"},
+    "google/gemma-4-26b-a4b-it":    {"backend": "gemini","model": "gemma-4-26b-a4b-it"},
     "google/gemini-3.5-flash-lite": {"backend": "gemini","model": "gemini-3.5-flash-lite"},
     # Mistral directly, paid with the $15/month API credits of the Mistral plan (see
     # MISTRAL_BATCH below). Needs MISTRAL_API_KEY. Same models as on OpenRouter (host there: Mistral).
@@ -84,6 +85,7 @@ PRICES = {
     "mistralai/mistral-large-4-0":   (0.70, 2.10),    # Mistral, normal calls (checked with the console)
     "mistralai/mistral-small-2603":  (0.15, 0.60),
     "google/gemma-4-31b-it": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
+    "google/gemma-4-26b-a4b-it": (0.0, 0.0),  # Google Gemini Developer API (Free Tier)
     "google/gemini-3.5-flash-lite": (0.0, 0.0), # Google Gemini Developer API (Free Tier)
     "openai/gpt-6.1-sol": (1.00, 5.00), # batch
     "openai/gpt-6-luna":  (0.05, 0.25), # batch
@@ -96,6 +98,7 @@ PRICES = {
 GEMINI_RATE_LIMITS = {
     "gemma-4-31b-it": {"rpm": 30, "tpm": 16000, "rpd": 14400},
     "gemini-3.5-flash-lite": {"rpm": 15, "tpm": 250000, "rpd": 500},
+    "gemma-4-26b-a4b-it": {"rpm": 30, "tpm": 16000, "rpd": 14400},
 }
 GEMINI_DAILY_RESERVE = 10  # leave room for earlier tests / manual requests
 GEMINI_RATE_FRACTION = 0.9  # minute quota headroom

@@ -303,6 +303,7 @@ def estimate_cost(trials, rounds):
 
 
 def main():
+    STOPPED_BACKENDS.clear()
     return run_once()
 
 
