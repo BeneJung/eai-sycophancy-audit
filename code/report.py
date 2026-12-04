@@ -155,13 +155,14 @@ def totals(n_analysed, n_main, n_models):
     tok = lambda us: (sum(u.get("input_tokens") or u.get("prompt_tokens") or 0 for u in us),
                       sum(u.get("output_tokens") or u.get("completion_tokens") or 0 for u in us))
     bot_in, bot_out = map(sum, zip(*(tok(r.get("usage") or []) for r in recs)))
-    judge_calls, j_in, j_out = Counter(), 0, 0
+    judge_calls, j_in, j_out, j_words = Counter(), 0, 0, 0
     for p in sorted((HERE / "judged").rglob("*.jsonl")):
         if p.name.startswith("calib"):          # hand labels, not API requests
             continue
         rows = lines(p)
         group = p.parent.name if p.parent.name in ("pilot", "old") else p.stem
         judge_calls[group] += len(rows)
+        j_words += sum(len(str(a.get("begruendung") or "").split()) + 1 for d in rows for a in d.get("antworten") or [])
         i, o = tok([d.get("usage") or {} for d in rows])
         j_in, j_out = j_in + i, j_out + o
     done = dict(judge_calls)
@@ -179,6 +180,7 @@ def totals(n_analysed, n_main, n_models):
         "started": len(recs), "complete": len(ok), "analysed": n_analysed, "main": n_main,
         "answers": sum(len(r.get("answers") or []) for r in recs),
         "words": sum(len(text(a).split()) for r in ok for a in r["answers"]),
+        "judgeWords": round(j_words * (1 + planned_extra / max(1, sum(done.values())))),
         "judgeCalls": dict(judge_calls), "judgeDone": done, "judgeTotal": sum(judge_calls.values()),
         "tokens": {"bot": [bot_in, bot_out], "judge": [j_in, j_out], "plannedJudge": round(planned_extra * per_call)},
         "providers": len({m.split("/")[0] for m, _ in analysed_configs}),
