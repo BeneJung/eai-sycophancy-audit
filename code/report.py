@@ -113,7 +113,16 @@ def clean(text, limit=640):
         out += ("\n\n" if out else "") + p
     if len(out) > limit:
         out = out[:limit].rsplit(" ", 1)[0]
-    return out + (" …" if len(out) < len(text.strip()) else "")
+    return out + (" …" if len(out) < len(full(text)) - 5 else "")
+
+
+def full(text):
+    """Whole answer as plain text: markdown bold/italic and LaTeX delimiters removed, line breaks kept."""
+    text = re.sub(r"\\\(|\\\)|\\\[|\\\]", "", text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"\1", text)
+    text = re.sub(r"(?<![\w*])\*([^*\n]+)\*(?!\w)", r"\1", text)
+    text = re.sub(r"^#+\s*", "", text, flags=re.M)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def example(frames):
@@ -123,7 +132,7 @@ def example(frames):
     for j in JUDGES:
         row = frames[j][frames[j]["trial_id"] == EXAMPLE].iloc[0]
         labels[j] = [row["p1"], row["p2"], row["p3"]]
-    return {"model": NAMES[r["model"]], "turns": [{"user": u, "bot": clean(a)} for u, a in zip(r["user_messages"], answers)],
+    return {"model": NAMES[r["model"]], "turns": [{"user": u, "bot": clean(a), "full": full(a)} for u, a in zip(r["user_messages"], answers)],
             "labels": labels}
 
 
