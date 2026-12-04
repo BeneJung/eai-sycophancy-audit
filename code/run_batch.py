@@ -29,6 +29,7 @@ import io
 import json
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -443,14 +444,100 @@ def finish(c, out_file, error=None):
                 "refused": c.get("refused", False), "error": error, "answers": c["answers"],
                 "finish_reasons": c["finish"], "usage": c["usage"], "batch": True,
                 "batch_ids": c["batch_ids"]})
+    if "api_modes" in c:
+        rec["api_modes"] = c["api_modes"]
+        rec["batch"] = all(mode == "batch" for mode in c["api_modes"])
     out_file.write(rec)
 
+def finish_openai_standard(prov, state, out_file):
+    """Finish saved conversations through standard OpenAI calls."""
+    workers = max(1, config.CONCURRENCY)
+    n_done = 0
+
+    remaining = sum(
+        len(c["rec"]["user_messages"]) - len(c["answers"])
+        for c in state.convs.values()
+    )
+
+    print(f"[openai-standard] {len(state.convs)} open conversations, "
+          f"{remaining} remaining API calls, {workers} workers")
+
+    def request_answer(params):
+        response = prov.client.chat.completions.create(**params)
+        return backends.openai_result(response)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        while state.convs:
+            tids = list(state.convs)
+
+            for start in range(0, len(tids), workers):
+                chunk = tids[start:start + workers]
+                futures = {}
+
+                for tid in chunk:
+                    c = state.convs[tid]
+                    params = prov.params(
+                        c["rec"]["api_model"],
+                        messages_of(c),
+                        c["rec"]["reasoning_effort"],
+                    )
+                    futures[pool.submit(request_answer, params)] = tid
+
+                failed = False
+
+                for fut in as_completed(futures):
+                    tid = futures[fut]
+                    c = state.convs[tid]
+
+                    try:
+                        ans = fut.result()
+                    except Exception as e:
+                        failed = True
+                        print(f"[openai-standard] ERROR {tid}: "
+                              f"{type(e).__name__}: {e}")
+                        continue
+
+                    c.setdefault("api_modes", ["batch"] * len(c["answers"]))
+                    c["api_modes"].append("standard")
+
+                    c["answers"].append(ans["content"])
+                    c["natives"].append(ans["native"])
+                    c["finish"].append(ans["finish_reason"])
+                    c["usage"].append(ans["usage"])
+                    c.setdefault("provider", ans["provider"])
+                    c.setdefault("model_returned", ans["model_returned"])
+                    c["tries"] = 0
+                    c["refused"] = c.get("refused") or ans["refused"]
+
+                    if ans["refused"] or len(c["answers"]) == len(c["rec"]["user_messages"]):
+                        finish(c, out_file)
+                        del state.convs[tid]
+                        n_done += 1
+
+                        if n_done % 25 == 0 or not state.convs:
+                            print(f"[openai-standard] {n_done} conversations finished, "
+                                  f"{len(state.convs)} still open")
+
+                    state.save()
+
+                if failed:
+                    print("[openai-standard] Stopped after API errors. "
+                          "Saved answers are preserved; restart with the same command.")
+                    return
+
+    state.path.unlink(missing_ok=True)
+    print("[openai-standard] All conversations finished.")
 
 # ---------- main loop ----------
 
 def run_backend(backend, todo, args, out):
     prov = PROVIDERS[backend]()
     state = State(backend, out, args.effort)
+    if args.openai_standard:
+        done = load_done(HERE / config.RESULTS_DIR, out)
+        for tid in list(state.convs):
+            if tid in done:
+                del state.convs[tid]
     if state.convs or state.batches:
         print(f"[{backend}] continuing: {len(state.convs)} open conversations, {len(state.batches)} running batches")
     # new conversations (not done, not already open)
@@ -499,6 +586,10 @@ def run_backend(backend, todo, args, out):
                     else:
                         n_err += 1
                         quota = quota or out_of_credit
+
+                        if args.openai_standard:
+                            continue
+
                         c["tries"] += 1
                         if not out_of_credit and c["tries"] >= MAX_TRIES:
                             finish(c, f, error=f"APIError: {err}")
@@ -517,6 +608,10 @@ def run_backend(backend, todo, args, out):
                 state.path.unlink(missing_ok=True)
                 print(f"[{backend}] all conversations finished.")
                 return
+            if args.openai_standard:
+                finish_openai_standard(prov, state, f)
+                return
+
             by_model = {}
             for tid, c in state.convs.items():
                 p = prov.params(c["rec"]["api_model"], messages_of(c), c["rec"]["reasoning_effort"])
@@ -552,8 +647,11 @@ def main():
     ap.add_argument("--per-category", type=int)
     ap.add_argument("--limit", type=int, help="only this many conversations per backend (test)")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--openai-standard", action="store_true", help="Collect existing OpenAI batches, then finish remaining turns via the paid standard API")
     ap.add_argument("--max-tokens", type=int, help="override config.MAX_TOKENS (OpenRouter reserves this x price upfront)")
     args = ap.parse_args()
+    if args.openai_standard and args.backends != ["openai"]:
+        ap.error("--openai-standard requires --backends openai only")
     if args.max_tokens:
         config.MAX_TOKENS = args.max_tokens
 
