@@ -11,14 +11,18 @@
 | Bewertung: Claude Haiku (aus Guthaben) | $0 |
 | Zweiter Bewerter gpt-oss-120b (OpenRouter-Batch, alle 34'080 Gespräche) + Pilot zur Auswahl | ca. $5.05 ($4.30 + $0.75) |
 | Gemini Flash-Lite: letzte 35 Gespräche von Durchlauf 1 über OpenRouter | ca. $0.15 |
-| **Summe** | **ca. $50–60** |
+| Gemini Flash-Lite: Durchläufe 2 und 3 (1'920 Gespräche, 4.12.) über OpenRouter, Host Google AI Studio | ca. $7.35 |
+| Bewertung dieser 1'920 Gespräche: Haiku (Batch, aus Guthaben) + gpt-oss (OpenRouter-Batch) | ca. $0.25 (gpt-oss) |
+| **Summe** | **ca. $58–68** |
 
 OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen (Rest bleibt für später).
 Mistral: das Plan-Guthaben gilt nur für normale Anfragen, nicht für Batch; die ca. $22–29 für
 3 Durchläufe verteilen sich auf 2 Monate.
 
-Google: Gemma 4 31B und Gemini 3.5 Flash-Lite über die Gemini Developer API
-(Free Tier, kein verknüpftes Abrechnungskonto). Das ursprünglich geplante
+Google: Gemma 4 31B und Gemini 3.5 Flash-Lite (Durchlauf 1) über die Gemini Developer API
+(Free Tier, kein verknüpftes Abrechnungskonto). Durchläufe 2 und 3 von Gemini liefen am 4.12. bezahlt
+über OpenRouter, fest auf Google AI Studio (gleiches Modell, gleicher Anbieter), weil das Free Tier
+nur 500 Anfragen pro Tag erlaubt. Das ursprünglich geplante
 Google-Probe-Guthaben ist für unseren Gemini-Lauf nicht nutzbar. Keine Batch-Aufrufe,
 Kosten $0. Google-Effort-Tests vorerst zurückgestellt.
 
