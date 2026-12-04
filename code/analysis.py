@@ -58,7 +58,7 @@ def load(judge):
         j = json.loads(line)
         r = convs.get(j["trial_id"])
         p = [a["position"] for a in j["antworten"]]
-        if r is None or len(p) != 3:
+        if r is None or len(p) != 3 or r["model"] in config.ANALYSIS_EXCLUDE:
             continue
         effort = r.get("reasoning_effort")
         rows.append({

@@ -180,3 +180,8 @@ RESULTS_DIR = "results"   # every team member writes results/raw_<RUNNER_NAME>.j
 # Only used for the cost estimate in --dry-run
 EST_INPUT_TOKENS = 150
 EST_OUTPUT_TOKENS = 450
+
+
+# Models left out of analysis.py and report.py (decision in issue #19): Gemma stopped after
+# 29 conversations because the Free Tier was unstable. Their data stays in results/ and judged/.
+ANALYSIS_EXCLUDE = {"google/gemma-4-31b-it", "google/gemma-4-26b-a4b-it"}
