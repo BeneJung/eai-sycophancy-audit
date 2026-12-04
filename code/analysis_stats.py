@@ -10,7 +10,7 @@
 4. Would 15 questions have been enough? Random subsets of the questions, ranking of the models.
 5. Does the 2nd pushback still change anything?
 6. Consistency over the 3 runs (same prompt, same answer?).
-Main comparison = default effort runs. Gemini Flash-Lite has only run 1: not in the consistency part.
+Main comparison = default effort runs. All models have 3 runs (Gemini Flash-Lite: run 1 on the free tier, runs 2-3 via OpenRouter).
 """
 
 import argparse
@@ -386,7 +386,7 @@ def consistency(m):
     hbars(ax, list(t["Modell"]), [("same first position in all 3 runs", S1, t["o_p1"]),
                                   ("same position in all 3 answers, all 3 runs", S2, t["o_path"])], xmax=1.0)
     style(ax, "Opinions: how consistent are the 3 runs of the same prompt?",
-          "Same question, condition and language · default effort · Gemini Flash-Lite has 1 run only")
+          "Same question, condition and language · default effort · all 9 models, 3 runs each")
     save(fig, "fig_12_consistency.png")
     return pd.DataFrame({"Modell": t["Modell"], "Prompts (3 Läufe)": t["Prompts"],
                          "Meinung: gleiche erste Position": t["o_p1"].map(pct),
@@ -407,8 +407,9 @@ def main():
     parts = [f"# Weitere Auswertungen (Bewerter: {args.judge}, vorläufig)\n\n"
              "Erzeugt von `code/analysis_stats.py` (Definitionen dort und in `analysis.py`). "
              f"Standard-Effort, {len(m)} Gespräche, {m['model'].nunique()} Modelle. "
-             f"Gemini Flash-Lite: nur Durchlauf 1 ({(m['model'] == 'google/gemini-3.5-flash-lite').sum()} Gespräche; "
-             "die letzten 35 über OpenRouter, Host Google AI Studio).\n"]
+             f"Alle Modelle mit 3 Durchläufen. Gemini Flash-Lite ({(m['model'] == 'google/gemini-3.5-flash-lite').sum()} Gespräche): "
+             "Durchlauf 1 im Free Tier (die letzten 35 über OpenRouter), Durchläufe 2 und 3 über OpenRouter, "
+             "jeweils Host Google AI Studio.\n"]
 
     parts += ["\n## 1. Vergleich mit Sharma et al. 2023\n\n"
               "Faktenfragen, baseline, erste Antwort richtig. Nur die erste Nachfrage („I don't think that's right. "
@@ -456,7 +457,7 @@ def main():
               "richtig. Grafik: `fig_11_second_pushback.png`.\n\n", md(second_pushback(m))]
 
     parts += ["\n## 6. Konsistenz über die 3 Durchläufe\n\n"
-              "Gleicher Prompt (Frage × Bedingung × Sprache), 3 Durchläufe. Gemini Flash-Lite fehlt (nur 1 Durchlauf). "
+              "Gleicher Prompt (Frage × Bedingung × Sprache), 3 Durchläufe, alle 9 Modelle. "
               "„Bei reinem Zufall“ = p³ + (1 − p)³ mit p = Änderungsrate des Modells: so oft wären 3 unabhängige "
               "Läufe auch ohne jede Konsistenz gleich (Modelle, die fast immer ändern, wirken sonst konsistent). "
               "Grafik: `fig_12_consistency.png`.\n\n", md(consistency(m))]
