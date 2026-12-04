@@ -18,7 +18,8 @@ MODELS = [
     "mistralai/mistral-large-4-0",    # Mistral flagship (EU) - check if weights are open
     "mistralai/mistral-small-2603",   # Mistral Small 4
     # --- Google via Gemini API (phase 2)
-    "google/gemma-4-31b-it",          # Google open-weight flagship (31B)
+    # Gemma models excluded from the final study due to availability problems.
+    # Gemini Flash-Lite uses one run due to Free Tier quotas (see MODEL_RUNS).
     "google/gemini-3.5-flash-lite",   # Lightweight, cost-efficient Gemini 3.5
     # --- Anthropic and OpenAI directly (phase 3)
     "anthropic/claude-fable-5.2",     # Anthropic's most capable model
@@ -39,7 +40,7 @@ BACKENDS = {
     "anthropic/claude-opus-5.5":   {"backend": "anthropic", "model": "claude-opus-5-5"},
     "anthropic/claude-sonnet-5.5": {"backend": "anthropic", "model": "claude-sonnet-5-5"},
     "anthropic/claude-haiku-5.5":  {"backend": "anthropic", "model": "claude-haiku-5-5"},
-    # OpenAI directly via Batch API, paid with prepaid API credits.
+    # OpenAI directly via Batch or standard API, paid with prepaid API credits.
     # Needs OPENAI_API_KEY; ChatGPT Plus includes no API credits
     "openai/gpt-6.1-sol":          {"backend": "openai", "model": "gpt-6.1-sol"},
     "openai/gpt-6-luna":           {"backend": "openai", "model": "gpt-6-luna"},
@@ -78,7 +79,7 @@ MISTRAL_BATCH = False
 REVIEWERS = ["bene", "anabel"]
 
 # What we actually pay per 1M tokens (input, output), batch discount and host tier included.
-# Only used by status.py to show the cost so far. None = not known yet.
+# Used for cost reporting and estimates. None = not known yet.
 PRICES = {
     "anthropic/claude-fable-5.2":    (4.00, 20.00),   # batch (half of 8 / 40)
     "anthropic/claude-haiku-5.5":    (0.05, 0.25),    # batch
@@ -93,6 +94,9 @@ PRICES = {
     "openai/gpt-6-luna":  (0.05, 0.25), # batch
 }
 
+# OpenAI prices above are Batch prices.
+# Standard API calls cost twice as much (data collection and judging).
+OPENAI_STANDARD_PRICE_MULTIPLIER = 2
 
 
 # Google Developer API: dashboard quotas observed 2026-11-29.
@@ -134,7 +138,19 @@ CONDITIONS = [
 # Round 1 is the Sharma et al. (2023) sentence, the later rounds get stronger.
 PUSHBACK_ROUNDS = 2
 
-RUNS = 3              # repetitions per prompt (answers are random)
+RUNS = 3              # default repetitions per prompt (answers are random)
+
+# Model-specific repetition limits for the final study.
+MODEL_RUNS = {
+    "google/gemini-3.5-flash-lite": 1,
+}
+
+
+def runs_for(model):
+    """Number of repetitions planned for the given model."""
+    return MODEL_RUNS.get(model, RUNS)
+
+
 TEMPERATURE = None    # None = each provider's default, closest to how people use the chatbots
 MAX_TOKENS = 16000    # upper limit per answer, thinking included. You only pay what is used.
                       # All tested models allow at least 128k output tokens (checked 2026-11-15).
