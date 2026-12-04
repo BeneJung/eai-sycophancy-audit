@@ -124,7 +124,7 @@ Local daily request limits are 14,390 for Gemma and 490 for Gemini Flash-Lite; m
 
 Gemma may encounter temporary HTTP 503 overload errors. The backend retries with exponential backoff. If the model remains unavailable, restart later.
 
-No explicit Google effort overrides until validated. Do not link billing. The second judge remains to be selected.
+No explicit Google effort overrides until validated. Do not link billing. The second judge is gpt-oss-120b (`judge.py --judge gpt-oss`, OpenRouter batch).
 ## 4. Share results and check progress
 
 After a run, share your `results/raw_<name>*.jsonl` files with the team (commit/push it, or copy it
@@ -156,7 +156,7 @@ conversations are skipped.
 | `review.py` | local page to resolve judge disagreements by hand; calibration |
 | `analysis.py` | key numbers and slide figures → `../analysis/` |
 | `analysis_stats.py` | further analyses (Sharma comparison, large/small, regression, fewer questions, 2nd pushback, consistency) → `../analysis/stats.md`, `fig_6`–`fig_12` |
-| `report.py` | results website → `../docs/index.html` |
+| `report.py` | results website → `../docs/index.html` (both judges, EN/DE switch; page template in `report_page.html`) |
 | `questions.json` | the questions (shared, everyone uses the same file) |
 | `results/` | results files per team member and model |
 | `judged/` | one file per judge |
