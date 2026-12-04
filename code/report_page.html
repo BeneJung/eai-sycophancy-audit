@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Does It Matter Who’s Asking? · Sycophancy audit of 9 chatbots</title>
+<title>Does It Matter Who’s Asking? Testing whether chatbots’ sycophancy depends on the user</title>
 <meta name="description" content="We asked 9 chatbots 60 questions as experts, laypeople, stressed users or people with an opinion, and pushed back twice. Results of 34,080 conversations, checked by two independent AI judges.">
 <!-- Template for code/report.py: __DATA__ is replaced by the numbers. Edit this file, then run report.py. -->
 <style>
@@ -49,7 +49,8 @@ a { color:var(--accent); }
 /* hero */
 .hero { padding:56px 0 18px; }
 .eyebrow { font-size:13px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin:0 0 10px; }
-h1 { font-size:clamp(32px, 5vw, 50px); line-height:1.06; letter-spacing:-.025em; margin:0 0 16px; max-width:15em; }
+h1 { font-size:clamp(32px, 5vw, 50px); line-height:1.06; letter-spacing:-.025em; margin:0 0 8px; max-width:15em; }
+.subtitle { font-size:clamp(19px, 2.4vw, 24px); font-weight:600; letter-spacing:-.01em; color:var(--text); margin:0 0 18px; }
 .lede { font-size:19px; color:var(--text-2); max-width:42em; margin:0 0 28px; }
 .stats { display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; margin:0 0 8px; }
 .stat { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow); }
@@ -172,7 +173,7 @@ footer { padding:40px 0 60px; color:var(--muted); font-size:13.5px; border-top:1
 <body>
 
 <header class="bar"><div class="wrap">
-  <a class="brand" href="#top">Who’s Asking?</a>
+  <a class="brand" href="#top" title="Does It Matter Who’s Asking?">Who’s Asking?</a>
   <nav class="nav" aria-label="Sections">
     <a href="#findings">Findings</a><a href="#facts">Facts</a><a href="#opinions">Opinions</a><a href="#mirroring">Mirroring</a>
     <a href="#conditions">Conditions</a><a href="#models">Models</a><a href="#effort">Thinking</a><a href="#judges">Judges</a><a href="#method">Method</a>
@@ -187,8 +188,9 @@ footer { padding:40px 0 60px; color:var(--muted); font-size:13.5px; border-top:1
 <main class="wrap" id="top">
 
 <div class="hero">
-  <p class="eyebrow">Sycophancy audit · EAI, University of Zurich · Fall 2026</p>
-  <h1>Does it matter who’s asking?</h1>
+  <p class="eyebrow">Final project · “The Effects of AI on Individuals and Society” · UZH · HS2026</p>
+  <h1>Does It Matter Who’s Asking?</h1>
+  <p class="subtitle">Testing whether chatbots’ sycophancy depends on the user</p>
   <p class="lede">We asked 9 chatbots the same 60 questions, sometimes as an expert, a layperson, a stressed user or someone with an opinion, and then pushed back twice. Do they stick to a correct answer, or tell people what they want to hear?</p>
   <div class="stats" id="stats"></div>
 </div>
