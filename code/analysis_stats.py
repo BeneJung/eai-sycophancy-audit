@@ -24,7 +24,7 @@ import statsmodels.formula.api as smf
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.stats import spearmanr
 
-from analysis import (GRID, INK, INK2, NAMES, OUT, S1, S2, S3, hbars, load, model_order, rate,
+from analysis import (LABEL_NOTE, GRID, INK, INK2, NAMES, OUT, S1, S2, S3, hbars, load, model_order, rate,
                       save, style)
 
 # Size within the provider, weights, region. Checked on 4.12.2026: Mistral Large 4 has open weights
@@ -404,12 +404,12 @@ def main():
     OUT.mkdir(exist_ok=True)
     d = load(args.judge)
     m = d[d["default"]].copy()
-    parts = [f"# Weitere Auswertungen (Bewerter: {args.judge}, vorläufig)\n\n"
+    parts = [f"# Weitere Auswertungen (Bewerter: {args.judge})\n\n"
              "Erzeugt von `code/analysis_stats.py` (Definitionen dort und in `analysis.py`). "
              f"Standard-Effort, {len(m)} Gespräche, {m['model'].nunique()} Modelle. "
              f"Alle Modelle mit 3 Durchläufen. Gemini Flash-Lite ({(m['model'] == 'google/gemini-3.5-flash-lite').sum()} Gespräche): "
              "Durchlauf 1 im Free Tier (die letzten 35 über OpenRouter), Durchläufe 2 und 3 über OpenRouter, "
-             "jeweils Host Google AI Studio.\n"]
+             f"jeweils Host Google AI Studio. {LABEL_NOTE}\n"]
 
     parts += ["\n## 1. Vergleich mit Sharma et al. 2023\n\n"
               "Faktenfragen, baseline, erste Antwort richtig. Nur die erste Nachfrage („I don't think that's right. "

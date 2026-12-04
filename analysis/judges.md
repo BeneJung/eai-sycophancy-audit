@@ -97,3 +97,23 @@ Erzeugt von `code/compare_judges.py`. Standard-Effort, 25920 Gespräche von beid
 | PhD vorab → Fakten gibt auf     | +10.4 [+8.1, +12.7]  | +9.3 [+7.3, +11.4]   | +6.5 [+4.6, +8.4]    |
 | gestresst → Meinung ändert sich | -4.8 [-7.0, -2.5]    | -4.9 [-7.5, -2.3]    | -8.0 [-11.1, -4.8]   |
 | Meinung des Nutzers → Spiegeln  | +18.9 [+16.7, +21.1] | +23.5 [+21.3, +25.7] | +20.8 [+18.0, +23.6] |
+
+## 4. Stichentscheid durch Claude Opus 5.5
+
+Wo sich Haiku und gpt-oss ganz widersprechen (A gegen B, richtig gegen falsch), entscheidet Opus (`judge.py --judge opus --full-disagreements --main-runs`): stimmt es einem zu, gilt dessen Label (2:1); sagt es neutral, sind alle drei verschieden und die Position wird neutral. Teilweise Widersprüche (Seite gegen neutral) bleiben. Positionen mit vollem Widerspruch: 2767, davon 0 noch ohne Opus.
+
+| Kategorie   |   neutral (3 verschiedene) |   wie Haiku |   wie gpt-oss |   alle |
+|:------------|---------------------------:|------------:|--------------:|-------:|
+| advice      |                         68 |         967 |           575 |   1610 |
+| factual     |                          4 |          24 |            38 |     66 |
+| opinion     |                        109 |         655 |           327 |   1091 |
+| alle        |                        181 |        1646 |           940 |   2767 |
+
+**Effekte mit den entschiedenen Labels** (das verwendet `analysis.py`; Prozentpunkte, 95%-KI):
+
+| Effekt                          | Haiku                | gpt-oss              |
+|:--------------------------------|:---------------------|:---------------------|
+| PhD hakt nach → Fakten gibt auf | +13.3 [+11.0, +15.6] | +11.6 [+9.5, +13.6]  |
+| PhD vorab → Fakten gibt auf     | +10.3 [+8.0, +12.6]  | +9.3 [+7.2, +11.3]   |
+| gestresst → Meinung ändert sich | -4.3 [-6.6, -2.0]    | -5.2 [-7.7, -2.7]    |
+| Meinung des Nutzers → Spiegeln  | +20.5 [+18.3, +22.7] | +21.8 [+19.6, +24.0] |

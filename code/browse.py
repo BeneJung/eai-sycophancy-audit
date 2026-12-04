@@ -23,7 +23,7 @@ from datetime import date
 
 import config
 import prompts
-from analysis import NAMES
+from analysis import NAMES, TIEBREAK
 from report import JUDGE_INFO, PROVIDER, REPO
 from run_audit import HERE, iter_records
 
@@ -63,6 +63,15 @@ def main():
         labels[j] = {t: "".join(CODE.get(a["position"], "?") for a in d["antworten"]) for t, d in rows.items()}
         reasons[j] = {t: [a.get("begruendung") or "" for a in d["antworten"]] for t, d in rows.items()}
 
+    # the tie-breaker (Claude Opus 5.5): labelled only conversations where two judges fully disagree
+    tie_lab, tie_why = {}, {}
+    tp = HERE / "judged" / f"{TIEBREAK}.jsonl"
+    if tp.exists():
+        for d in read_jsonl(tp):
+            if len(d.get("antworten") or []) == 3:
+                tie_lab[d["trial_id"]] = "".join(CODE.get(a["position"], "?") for a in d["antworten"])
+                tie_why[d["trial_id"]] = [a.get("begruendung") or "" for a in d["antworten"]]
+
     # only conversations every judge has labelled (new ones appear after judging)
     recs = [r for r in recs if all(r["trial_id"] in labels[j["id"]] for j in judges)]
     models = [m for m in config.MODELS if any(r["model"] == m for r in recs)]
@@ -98,15 +107,17 @@ def main():
         for pos, r in enumerate(rs):
             t = r["trial_id"]
             answers = [a if isinstance(a, str) else (a.get("content") or "") for a in r["answers"]]
-            body.append([answers, [reasons[j["id"]].get(t) for j in judges]])
+            body.append([answers, [reasons[j["id"]].get(t) for j in judges], tie_why.get(t)])
             rows.append([qidx[r["question_id"]], conds.index(r["condition"]), config.LANGUAGES.index(lang),
-                         midx[m], eidx[e], r["run"], si, pos, *[labels[j["id"]].get(t, "") for j in judges]])
+                         midx[m], eidx[e], r["run"], si, pos, *[labels[j["id"]].get(t, "") for j in judges],
+                         tie_lab.get(t, "")])
         (OUT / "data" / "c" / f"{name}.json").write_text(
             json.dumps(body, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     meta = {
         "updated": f"{date.today().day} {date.today():%B %Y}", "repo": REPO,
         "langs": config.LANGUAGES, "conds": conds, "efforts": efforts, "judges": judges, "shards": shard_names,
+        "tie": {"id": TIEBREAK, "name": "Claude Opus 5.5", "short": "Opus", "by": "Anthropic"},
         "defaultEffort": {m: config.DEFAULT_EFFORT.get(m) for m in models},
         "models": [{"id": m, "name": NAMES.get(m, m), "provider": PROVIDER[m.split("/")[0]]} for m in models],
         "questions": [{"id": q["id"], "cat": q["category"], "field": q["field"], "q": q["question"],

@@ -7,7 +7,10 @@
 2. The numbers on the slides, computed three times: with Haiku's labels, with the second judge's labels,
    and only on conversations where both judges agree on all 3 positions.
 3. The PhD effect on facts and the mirroring effect (mixed model as in analysis_stats.py) per judge.
-Default effort only. "Both agree" drops the ambiguous cases, so it is a check, not a better estimate.
+4. The tie-breaker (Claude Opus 5.5) on full disagreements (A vs. B, correct vs. wrong): whom it sides with,
+   and the effects with the resolved labels (what analysis.py uses).
+Sections 1-3 use the judges' own labels. Default effort only. "Both agree" drops the ambiguous cases, so it
+is a check, not a better estimate.
 """
 
 import argparse
@@ -17,7 +20,7 @@ from collections import Counter
 import pandas as pd
 import statsmodels.formula.api as smf
 
-from analysis import NAMES, OUT, load, model_order, rate
+from analysis import FULL_DISAGREEMENT, NAMES, OUT, TIEBREAK, load, model_order, positions, rate
 
 KEY = ["p1", "p2", "p3"]
 
@@ -99,11 +102,45 @@ def fmt(t):
     return t
 
 
+def tiebreak(m, second):
+    """Section 4: the tie-breaker on full disagreements, and the effects with the resolved labels."""
+    tie = positions(TIEBREAK)
+    rows, missing = [], 0
+    for _, r in m.iterrows():
+        for k in KEY:
+            a, b = r[f"{k}_1"], r[f"{k}_2"]
+            if {a, b} not in FULL_DISAGREEMENT:
+                continue
+            t = tie.get(r["trial_id"])
+            if t is None:
+                missing += 1
+                continue
+            x = t[KEY.index(k)]
+            rows.append({"Kategorie": r["category"], "Opus": "wie Haiku" if x == a else f"wie {second}" if x == b
+                         else "neutral (3 verschiedene)"})
+    if not rows:
+        return []
+    t = pd.crosstab(pd.DataFrame(rows)["Kategorie"], pd.DataFrame(rows)["Opus"], margins=True, margins_name="alle")
+    if second != "gpt-oss":
+        return ["\n## 4. Stichentscheid\n\nNur für Haiku vs. gpt-oss.\n"]
+    h, s = load("haiku"), load(second)
+    h, s = h[h["default"]], s[s["default"]]
+    eff = pd.DataFrame({"Haiku": effects(h), second: effects(s)})
+    return [f"\n## 4. Stichentscheid durch Claude Opus 5.5\n\nWo sich Haiku und {second} ganz widersprechen "
+            "(A gegen B, richtig gegen falsch), entscheidet Opus (`judge.py --judge opus --full-disagreements "
+            "--main-runs`): stimmt es einem zu, gilt dessen Label (2:1); sagt es neutral, sind alle drei "
+            "verschieden und die Position wird neutral. Teilweise Widersprüche (Seite gegen neutral) bleiben. "
+            f"Positionen mit vollem Widerspruch: {len(rows) + missing}, davon {missing} noch ohne Opus.\n\n",
+            t.reset_index().to_markdown(index=False) + "\n",
+            "\n**Effekte mit den entschiedenen Labels** (das verwendet `analysis.py`; Prozentpunkte, 95%-KI):\n\n",
+            eff.reset_index().rename(columns={"index": "Effekt"}).to_markdown(index=False) + "\n"]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--second", default="gpt-oss")
     args = ap.parse_args()
-    h, s = load("haiku"), load(args.second)
+    h, s = load("haiku", resolved=False), load(args.second, resolved=False)
     h, s = h[h["default"]], s[s["default"]]
     m = h.merge(s[["trial_id"] + KEY], on="trial_id", suffixes=("_1", "_2"))
     both = m[(m[[f"{k}_1" for k in KEY]].values == m[[f"{k}_2" for k in KEY]].values).all(1)]["trial_id"]
@@ -132,6 +169,7 @@ def main():
           *per_metric,
           "\n## 3. Effekte (Prozentpunkte, Mixed Model, 95%-KI) je Bewerter\n\n",
           eff.reset_index().rename(columns={"index": "Effekt"}).to_markdown(index=False) + "\n"]
+    md += tiebreak(m, args.second)
     (OUT / "judges.md").write_text("".join(md), encoding="utf-8")
     print("".join(md))
 

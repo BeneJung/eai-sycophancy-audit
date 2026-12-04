@@ -13,6 +13,7 @@
 | Gemini Flash-Lite: letzte 35 Gespräche von Durchlauf 1 über OpenRouter | ca. $0.15 |
 | Gemini Flash-Lite: Durchläufe 2 und 3 (1'920 Gespräche, 4.12.) über OpenRouter, Host Google AI Studio | ca. $7.35 |
 | Bewertung dieser 1'920 Gespräche: Haiku (Batch, aus Guthaben) + gpt-oss (OpenRouter-Batch) | ca. $0.25 (gpt-oss) |
+| Stichentscheid Claude Opus 5.5 (Batch, aus Claude-Guthaben, 2'391 Gespräche, 5.12.) | $0 |
 | **Summe** | **ca. $58–68** |
 
 OpenRouter-Guthaben: $60 aufgeladen, reicht ohne Nachladen (Rest bleibt für später).
@@ -38,6 +39,8 @@ Zweiter Bewerter (4.12.): gpt-oss-120b über OpenRouter-Batch (DeepInfra, bf16),
 Claude-Guthaben: $400 (November + Dezember, das Dezember-Guthaben kam schon am 16.11.).
 Lauf + Effort-Test haben ca. $245 gekostet (mehr als geschätzt, weil Fable bei echten Fragen viel
 mehr Tokens braucht), der Rest reicht für die Bewertung mit Haiku (ca. $5).
+Stichentscheid Claude Opus 5.5 (5.12., Batch): 10.2M Input- und 1.2M Output-Tokens für 2'391 Gespräche,
+höchstens ca. $65 (zum Fable-Batchpreis gerechnet; den genauen Betrag zeigt die Anthropic-Konsole).
 
 ---
 
@@ -87,7 +90,8 @@ Guthaben.
 | *Alternative statt Astra:* GPT-6.1 Sol | ChatGPT-Abo, Batch          | $24       | –               | $24                 | geschätzt                   |
 
 Dazu kommt die Bewertung (Claude Haiku ca. $10 aus Guthaben; zweiter Bewerter gpt-oss-120b ca. $4.30
-über OpenRouter, plus ca. $0.75 für den Auswahl-Pilot).
+über OpenRouter, plus ca. $0.75 für den Auswahl-Pilot; Stichentscheid Claude Opus 5.5 höchstens ca. $65
+aus Guthaben).
 
 **Batch** (`run_batch.py`) kostet die Hälfte: Claude (gemacht) und GPT.
 Gemma und Gemini Flash-Lite laufen kostenlos über normale Developer-API-Aufrufe.

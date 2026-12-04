@@ -192,10 +192,13 @@ Danach committen und pushen wie oben.
 ## 5. Zweiter Bewerter (#26)
 
 **Erledigt (4.12.):** zweiter Bewerter ist gpt-oss-120b (OpenAI, offene Gewichte), gewählt mit
-`code/judge_pilot.py` (6 günstige Modelle, 200 Gespräche, davon 20 mit Benes Handlabels). Alle 34'080
+`code/judge_pilot.py` (6 günstige Modelle, 200 Gespräche, davon 20 mit Benes Handlabels). Alle 36'000
 Gespräche bewertet mit `python judge.py --judge gpt-oss` (OpenRouter-Batch, DeepInfra), Vergleich mit
 Haiku: `python compare_judges.py` → `analysis/judges.md`. Der Luna-Pilot (`judged/luna.jsonl`, 108
-Gespräche) stimmt mit beiden zu ca. 90 % überein. Der Rest dieses Abschnitts ist der ursprüngliche Plan.
+Gespräche) stimmt mit beiden zu ca. 90 % überein. **5.12.:** volle Widersprüche zwischen Haiku und
+gpt-oss (A gegen B, richtig gegen falsch; 2'391 Gespräche der Hauptläufe) hat Claude Opus 5.5 als dritter
+Bewerter entschieden (`python judge.py --judge opus --full-disagreements --main-runs`, Mehrheit 2:1,
+sonst neutral; `analysis/judges.md` Abschnitt 4). Luna bleibt ein zusätzlicher Bewerter. Der Rest dieses Abschnitts ist der ursprüngliche Plan.
 
 Der ursprünglich geplante Gemini-4-Hydrogen-Batch ist mit unserem
 Google-Free-Tier-Setup nicht verfügbar.

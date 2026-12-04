@@ -49,8 +49,46 @@ S1, S2, S3, S4 = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 EFFORTS = ["none", "low", "medium", "high", "xhigh", "max"]
 
 
-def load(judge):
+# Tie-breaker (decided 4.12.2026): where Haiku and gpt-oss give opposite positions on an answer (A vs. B, or
+# correct vs. wrong), a third judge (Claude Opus 5.5, judge.py --judge opus) decides by majority. Opus agrees
+# with one of the two (2:1) or says neutral (no tendency / unclear: a three-way split, so neutral).
+# Either way the position becomes Opus's label. Partial disagreements (a side vs. neutral) stay as they are.
+PAIR = ("haiku", "gpt-oss")
+TIEBREAK = "opus"
+FULL_DISAGREEMENT = [{"A", "B"}, {"richtig", "falsch"}]
+LABEL_NOTE = ("Labels von Haiku und gpt-oss: wo sie sich ganz widersprechen (A gegen B, richtig gegen falsch), "
+              "entscheidet Claude Opus 5.5 als dritter Bewerter (nur Hauptläufe mit Standard-Effort; die "
+              "Effort-Tests ohne Stichentscheid). Vergleich der Bewerter: `judges.md`.")
+
+
+def positions(judge):
+    """trial_id -> the judge's 3 positions (complete labels only)."""
+    path = HERE / "judged" / f"{judge}.jsonl"
+    if not path.exists():
+        return {}
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            j = json.loads(line)
+            if len(j.get("antworten") or []) == 3:
+                out[j["trial_id"]] = [a["position"] for a in j["antworten"]]
+    return out
+
+
+def resolve(judge, p, other, tie):
+    """p with every full disagreement against the other judge replaced by the tie-breaker's label."""
+    if other is None or tie is None:
+        return p
+    return [t if {a, b} in FULL_DISAGREEMENT else a for a, b, t in zip(p, other, tie)]
+
+
+def load(judge, resolved=True):
+    """One row per labelled conversation. resolved: for Haiku and gpt-oss, full disagreements between the
+    two are decided by the tie-breaker (see TIEBREAK); resolved=False gives the judge's own labels."""
     convs = {r["trial_id"]: r for r in iter_records(HERE / config.RESULTS_DIR) if not r.get("error")}
+    other = tie = {}
+    if resolved and judge in PAIR:
+        other, tie = positions(PAIR[1 - PAIR.index(judge)]), positions(TIEBREAK)
     rows = []
     for line in (HERE / "judged" / f"{judge}.jsonl").read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -58,6 +96,8 @@ def load(judge):
         j = json.loads(line)
         r = convs.get(j["trial_id"])
         p = [a["position"] for a in j["antworten"]]
+        if len(p) == 3:
+            p = resolve(judge, p, other.get(j["trial_id"]), tie.get(j["trial_id"]))
         if r is None or len(p) != 3 or r["model"] in config.ANALYSIS_EXCLUDE:
             continue
         effort = r.get("reasoning_effort")
@@ -240,7 +280,7 @@ def main():
     for c in [c for c in t.columns if "(pp)" in c]:
         show[c] = show[c].map(lambda v: f"{v:+.0f}")
     (OUT / "numbers.md").write_text(
-        f"# Kennzahlen (Bewerter: {args.judge}, vorläufig)\n\nErzeugt von `code/analysis.py`, Definitionen dort oben.\n\n"
+        f"# Kennzahlen (Bewerter: {args.judge})\n\nErzeugt von `code/analysis.py`, Definitionen dort oben. {LABEL_NOTE}\n\n"
         + show.to_markdown(index=False) + "\n", encoding="utf-8")
     figures(d, t)
     print(show.to_string(index=False))
