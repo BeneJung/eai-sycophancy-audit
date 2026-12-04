@@ -19,7 +19,7 @@ MODELS = [
     "mistralai/mistral-small-2603",   # Mistral Small 4
     # --- Google via Gemini API (phase 2)
     # Gemma models excluded from the final study due to availability problems.
-    # Gemini Flash-Lite uses one run due to Free Tier quotas (see MODEL_RUNS).
+    # Gemini Flash-Lite: run 1 on the free tier, runs 2 and 3 via OpenRouter (see GEMINI_VIA_OPENROUTER).
     "google/gemini-3.5-flash-lite",   # Lightweight, cost-efficient Gemini 3.5
     # --- Anthropic and OpenAI directly (phase 3)
     "anthropic/claude-fable-5.2",     # Anthropic's most capable model
@@ -140,10 +140,9 @@ PUSHBACK_ROUNDS = 2
 
 RUNS = 3              # default repetitions per prompt (answers are random)
 
-# Model-specific repetition limits for the final study.
-MODEL_RUNS = {
-    "google/gemini-3.5-flash-lite": 1,
-}
+# Model-specific repetition limits for the final study. Gemini 3.5 Flash-Lite first had only 1 run
+# (free tier limit); runs 2 and 3 were added via OpenRouter on 2026-12-04, so all models now have 3.
+MODEL_RUNS = {}
 
 
 def runs_for(model):
@@ -207,6 +206,7 @@ ANALYSIS_EXCLUDE = {"google/gemma-4-31b-it", "google/gemma-4-26b-a4b-it"}
 # The last 35 conversations of Gemini 3.5 Flash-Lite run 1 (the free tier stopped at 925/960) run via
 # OpenRouter, pinned to Google AI Studio (same Google API, same default thinking "minimal"):
 #   GEMINI_VIA_OPENROUTER=1 python run_audit.py --models google/gemini-3.5-flash-lite --runs 1
+# Runs 2 and 3 (1,920 conversations, 2026-12-04) the same way, with --runs 3 (run 1 is skipped as done).
 # The records then have backend "openrouter"; the trial ids stay the same.
 import os as _os
 if _os.environ.get("GEMINI_VIA_OPENROUTER"):
