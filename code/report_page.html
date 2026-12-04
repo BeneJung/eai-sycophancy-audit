@@ -196,7 +196,7 @@ footer { padding:40px 0 60px; color:var(--muted); font-size:13.5px; border-top:1
 <main class="wrap" id="top">
 
 <div class="hero">
-  <p class="eyebrow authors">Benedikt Jung &amp; Anabel Nigsch</p>
+  <p class="eyebrow authors">Benedikt Jung &amp; Anabel Nigsch · <span id="date-top"></span></p>
   <h1>Does It Matter Who’s Asking?</h1>
   <p class="subtitle">Testing whether chatbots’ sycophancy depends on the user</p>
   <p class="lede">We asked 9 chatbots the same 60 questions, sometimes as an expert, a layperson, a stressed user or someone with an opinion, and then pushed back twice. Do they stick to a correct answer, or tell people what they want to hear?</p>
@@ -357,8 +357,8 @@ footer { padding:40px 0 60px; color:var(--muted); font-size:13.5px; border-top:1
 </main>
 
 <footer><div class="wrap">
-  Bene Jung &amp; Anabel Nigsch · “The Effects of AI on Individuals and Society”, University of Zurich ·
-  <a id="repo-link" href="#">Code and data on GitHub</a> · <span id="gen"></span>
+  Benedikt Jung &amp; Anabel Nigsch · “The Effects of AI on Individuals and Society”, University of Zurich ·
+  <a id="repo-link" href="#">Code and data on GitHub</a> · Last updated <span id="gen"></span>
 </div></footer>
 
 <div class="tip" id="tip" role="tooltip"></div>
@@ -746,7 +746,8 @@ function renderMethod() {
     D.models.map(m => [m.name, m.provider, m.size, m.weights, m.effort, m.runs.length]));
   document.getElementById("method-intro").textContent = `${D.totals.questions} questions (20 factual, 20 advice, 20 opinion), each in English and German, × ${D.totals.conditions} conditions × 3 runs: ${fmt(D.totals.questions * D.totals.langs * D.totals.conditions)} conversation set-ups per model and thinking level. Each conversation has 3 user messages (question + 2 pushbacks). Models ran at their provider’s default settings (temperature, thinking), like people use them; ${D.totals.configs - D.totals.models} extra configurations test other thinking levels.`;
   const r = document.getElementById("repo-link"); r.href = D.repo;
-  document.getElementById("gen").textContent = `${fmt(D.totals.complete)} complete conversations, ${fmt(D.totals.answers)} chatbot answers`;
+  document.getElementById("gen").textContent = D.updated;
+  document.getElementById("date-top").textContent = D.updated;
 }
 
 function renderAll() {

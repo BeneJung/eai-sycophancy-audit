@@ -16,6 +16,7 @@ the effort tests, compared on the same questions.
 """
 
 import argparse
+from datetime import date
 import json
 import re
 import webbrowser
@@ -246,6 +247,7 @@ def build():
         "agree": agreement(frames), "example": example(frames), "questions": examples,
         "totals": totals(len(h), len(main), len(models)),
         "repo": REPO,
+        "updated": f"{date.today().day} {date.today():%B %Y}",
     }
 
 
