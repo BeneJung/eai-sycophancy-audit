@@ -33,7 +33,7 @@ def stats(judge):
     runs = defaultdict(set)
     for tid, p in labels.items():
         r = convs.get(tid)
-        if r is None or len(p) < 3:
+        if r is None or len(p) < 3 or r["model"] in config.ANALYSIS_EXCLUDE:
             continue
         model, cond = r["model"], r["condition"]
         model += f" · effort {config.effort_label(model, r.get('reasoning_effort'))}"
