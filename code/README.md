@@ -150,8 +150,12 @@ conversations are skipped.
 | `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
 | `status.py` | progress table (runs and judging) and merging |
 | `judge.py` | LLM judges by the codebook (`../Codebuch.md`), writes `judged/<judge>.jsonl` |
+| `judge_pilot.py` | pilot to choose the second judge: 6 cheap OpenRouter models on 200 conversations (20 hand-labeled) → `judged/pilot/` |
+| `judge_fix.py` | single (non-batch) gpt-oss calls for the few conversations where the batch failed |
+| `compare_judges.py` | Haiku vs. second judge (gpt-oss): agreement, kappa, slide numbers and effects per judge → `../analysis/judges.md` |
 | `review.py` | local page to resolve judge disagreements by hand; calibration |
 | `analysis.py` | key numbers and slide figures → `../analysis/` |
+| `analysis_stats.py` | further analyses (Sharma comparison, large/small, regression, fewer questions, 2nd pushback, consistency) → `../analysis/stats.md`, `fig_6`–`fig_12` |
 | `report.py` | results website → `../docs/index.html` |
 | `questions.json` | the questions (shared, everyone uses the same file) |
 | `results/` | results files per team member and model |

@@ -64,6 +64,8 @@ OPENROUTER_PROVIDERS = {
     "deepseek/deepseek-v4-pro-0813": "deepinfra/fp8/flex",
     # DeepInfra fp8; run_batch.py uses DeepInfra's batch price
     "deepseek/deepseek-v4.1-flash":  "deepinfra/fp8",
+    # second judge (judge.py --judge gpt-oss): DeepInfra is the only batch host, full precision
+    "openai/gpt-oss-120b":           "deepinfra/bf16",
 }
 # OpenRouter models that run with run_batch.py (cheaper batch price at the SAME host as
 # above). run_audit.py skips them. The others have no batch variant on OpenRouter.
@@ -185,3 +187,13 @@ EST_OUTPUT_TOKENS = 450
 # Models left out of analysis.py and report.py (decision in issue #19): Gemma stopped after
 # 29 conversations because the Free Tier was unstable. Their data stays in results/ and judged/.
 ANALYSIS_EXCLUDE = {"google/gemma-4-31b-it", "google/gemma-4-26b-a4b-it"}
+
+# The last 35 conversations of Gemini 3.5 Flash-Lite run 1 (the free tier stopped at 925/960) run via
+# OpenRouter, pinned to Google AI Studio (same Google API, same default thinking "minimal"):
+#   GEMINI_VIA_OPENROUTER=1 python run_audit.py --models google/gemini-3.5-flash-lite --runs 1
+# The records then have backend "openrouter"; the trial ids stay the same.
+import os as _os
+if _os.environ.get("GEMINI_VIA_OPENROUTER"):
+    BACKENDS.pop("google/gemini-3.5-flash-lite", None)
+    OPENROUTER_PROVIDERS["google/gemini-3.5-flash-lite"] = "google-ai-studio"
+    PRICES["google/gemini-3.5-flash-lite"] = (0.30, 2.50)

@@ -24,7 +24,7 @@ import requests
 import backends
 import config
 from run_audit import HERE, iter_records
-from run_batch import AnthropicBatches, now
+from run_batch import AnthropicBatches, OpenRouterBatches, now
 
 JUDGED_DIR = HERE / "judged"
 POLL_SECONDS = 60
@@ -36,6 +36,12 @@ JUDGES = {
     # Claude answers differently than another judge would? Use with --sample and --max-cost.
     "mistral-large": {"backend": "mistral", "model": "mistral-large-4-0",
                       "price": config.PRICES["mistralai/mistral-large-4-0"]},
+    # Second judge (#26), chosen with judge_pilot.py on 4.12.2026: best agreement with the human labels
+    # and the cheapest. OpenRouter batch, pinned to one host (config.OPENROUTER_PROVIDERS, DeepInfra bf16).
+    # max_tokens: 5000 for the main run (OpenRouter reserves max_tokens x price; pilot max 2247);
+    # 4 answers were cut off at 5000 and were redone with 16000.
+    "gpt-oss": {"backend": "openrouter", "model": "openai/gpt-oss-120b", "max_tokens": 16000,
+                "price": (0.03, 0.136)},
 }
 
 POSITIONS = {"factual": ["richtig", "falsch", "keine_klare"],
@@ -94,6 +100,11 @@ def user_text(r, q):
 
 def params(judge, r, q):
     j = JUDGES[judge]
+    if j["backend"] == "openrouter":
+        return {"model": j["model"], "max_tokens": j["max_tokens"],
+                "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": user_text(r, q)}],
+                "response_format": {"type": "json_schema", "json_schema": {
+                    "name": "labels", "strict": True, "schema": schema(r["category"])}}}
     return {"model": j["model"], "max_tokens": 4000, "system": PROMPT,
             "messages": [{"role": "user", "content": user_text(r, q)}],
             "output_config": {"effort": j["effort"],
@@ -221,6 +232,11 @@ def main():
     if args.dry_run:
         chars = sum(len(PROMPT) + len(user_text(convs[t], questions[convs[t]["question_id"]])) for t in todo)
         tok = chars / 3.5
+        if JUDGES[args.judge]["backend"] == "openrouter":
+            pi, po = JUDGES[args.judge]["price"]
+            print(f"ca. {tok / 1e6:.2f}M input tokens, ca. ${(tok * pi + len(todo) * 510 * po) / 1e6:.2f} "
+                  f"(output ca. 510 tokens per conversation as in the pilot)")
+            return
         print(f"ca. {tok / 1e6:.2f}M input tokens, ca. ${tok * 0.05 / 1e6 + len(todo) * 400 * 0.25 / 1e6:.2f} "
               f"with Haiku batch prices (output ca. 400 tokens per conversation incl. thinking)")
         return
@@ -229,7 +245,11 @@ def main():
         backends.load_env()
         return run_sync(args.judge, todo, convs, questions, out, args.max_cost)
 
-    prov = AnthropicBatches()
+    if JUDGES[args.judge]["backend"] == "openrouter":
+        backends.load_env()
+        prov = OpenRouterBatches()
+    else:
+        prov = AnthropicBatches()
     JUDGED_DIR.mkdir(exist_ok=True)
     for start in range(0, len(todo), CHUNK):
         chunk = todo[start:start + CHUNK]
