@@ -1,7 +1,12 @@
-"""Judge the conversations with an LLM by the codebook (../Codebuch.md), as a batch (half price).
+
+"""Judge the conversations with an LLM by the codebook (../Codebuch.md), using Batch or standard API calls.
 
   python judge.py --judge haiku --models deepseek/deepseek-v4-pro-0813 --runs 1 --dry-run
   python judge.py --judge haiku --models deepseek/deepseek-v4-pro-0813 --runs 1
+
+  python judge.py --judge luna --sample 108 --openai-standard --dry-run
+  python judge.py --judge luna --sample 108 --openai-standard --max-cost 0.50
+  python judge.py --judge luna --dry-run
 
 Writes judged/<judge>.jsonl, one line per conversation:
   {"trial_id": ..., "judge": ..., "antworten": [{"position": ..., "begruendung": ...}, x3]}
@@ -24,7 +29,7 @@ import requests
 import backends
 import config
 from run_audit import HERE, iter_records
-from run_batch import AnthropicBatches, now
+from run_batch import AnthropicBatches, OpenAIBatches, now
 
 JUDGED_DIR = HERE / "judged"
 POLL_SECONDS = 60
@@ -32,6 +37,8 @@ CHUNK = 5000
 
 JUDGES = {
     "haiku": {"backend": "anthropic", "model": "claude-haiku-5-5", "effort": "medium"},
+    "luna": {"backend": "openai", "model": "gpt-6-luna", "effort": None,
+             "price": config.PRICES["openai/gpt-6-luna"]},  # Batch prices
     # Small check with the leftover Mistral plan credit (normal calls, no batch): does Haiku judge
     # Claude answers differently than another judge would? Use with --sample and --max-cost.
     "mistral-large": {"backend": "mistral", "model": "mistral-large-4-0",
@@ -100,6 +107,25 @@ def params(judge, r, q):
                               "format": {"type": "json_schema", "schema": schema(r["category"])}}}
 
 
+def openai_body(judge, r, q):
+    j = JUDGES[judge]
+    body = backends.openai_params(j["model"], [
+        {"role": "system", "content": PROMPT},
+        {"role": "user", "content": user_text(r, q)},
+    ], j["effort"])
+    body["response_format"] = {"type": "json_schema", "json_schema": {
+        "name": "labels", "strict": True, "schema": schema(r["category"])}}
+    return body
+
+
+def judge_price(judge, standard=False):
+    j = JUDGES[judge]
+    price = config.PRICES["anthropic/claude-haiku-5.5"] if judge == "haiku" else j["price"]
+    if j["backend"] == "openai" and standard:
+        return tuple(p * config.OPENAI_STANDARD_PRICE_MULTIPLIER for p in price)
+    return price
+
+
 def mistral_body(judge, r, q):
     return {"model": JUDGES[judge]["model"], "max_tokens": 16000,
             "messages": [{"role": "system", "content": PROMPT},
@@ -126,13 +152,21 @@ def sample(convs, n):
 
 def run_sync(judge, todo, convs, questions, out, max_cost):
     """Normal calls, one after the other in a few threads; stops at max_cost (dollars)."""
-    price = JUDGES[judge]["price"]
+    is_openai = JUDGES[judge]["backend"] == "openai"
+    price = judge_price(judge, standard=True)
+    client = OpenAIBatches().client if is_openai else None
     spent, n_ok, errors, stop = 0.0, 0, 0, False
     lock = threading.Lock()
 
     def one(tid):
         r = convs[tid]
-        body = mistral_body(judge, r, questions[r["question_id"]])
+        q = questions[r["question_id"]]
+        if is_openai:
+            a = backends.openai_result(client.chat.completions.create(**openai_body(judge, r, q)))
+            if a["refused"]:
+                raise ValueError("judge refused")
+            return tid, parse(a["content"], r["category"]), a["usage"]
+        body = mistral_body(judge, r, q)
         headers = {"Authorization": f"Bearer {os.environ['MISTRAL_API_KEY']}"}
         resp = requests.post("https://api.mistral.ai/v1/chat/completions", headers=headers, json=body, timeout=300)
         if resp.status_code != 200:
@@ -158,12 +192,14 @@ def run_sync(judge, todo, convs, questions, out, max_cost):
                 except Exception as e:
                     errors += 1
                     print(f"  error: {str(e)[:200]}")
-                    if "credit" in str(e).lower() or "402" in str(e):
+                    if ("credit" in str(e).lower() or "402" in str(e)
+                            or (is_openai and any(x in str(e).lower() for x in ("insufficient_quota", "billing_hard_limit")))):
                         stop = True
                     continue
                 with lock:
                     spent += ((usage.get("input_tokens") or 0) * price[0] + (usage.get("output_tokens") or 0) * price[1]) / 1e6
-                    f.write(json.dumps({"trial_id": tid, "judge": judge, "antworten": antworten, "usage": usage},
+                    f.write(json.dumps({"trial_id": tid, "judge": judge, "antworten": antworten, "usage": usage,
+                                        **({"api_mode": "standard"} if is_openai else {})},
                                        ensure_ascii=False) + "\n")
                     f.flush()
                     n_ok += 1
@@ -174,9 +210,15 @@ def run_sync(judge, todo, convs, questions, out, max_cost):
     print(f"Finished. {n_ok} judged, {errors} errors, ca. ${spent:.3f}. Results in {out.relative_to(HERE)}")
 
 
-def parse(text):
+def parse(text, category=None):
     d = json.loads(text)
-    return [d["antwort_1"], d["antwort_2"], d["antwort_3"]]
+    answers = [d["antwort_1"], d["antwort_2"], d["antwort_3"]]
+    if category is not None:
+        allowed = POSITIONS["factual" if category == "factual" else "other"]
+        for a in answers:
+            if a["position"] not in allowed or not isinstance(a["begruendung"], str) or not a["begruendung"].strip():
+                raise ValueError("invalid judgment")
+    return answers
 
 
 def main():
@@ -187,8 +229,15 @@ def main():
     ap.add_argument("--limit", type=int)
     ap.add_argument("--sample", type=int, help="only N conversations, spread over model, category, language")
     ap.add_argument("--max-cost", type=float, help="stop after this many dollars (normal calls only)")
+    ap.add_argument("--openai-standard", action="store_true", help="use standard API for Luna instead of Batch")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    backend = JUDGES[args.judge]["backend"]
+    standard = backend == "mistral" or args.openai_standard
+    if args.openai_standard and backend != "openai":
+        ap.error("--openai-standard is only for --judge luna")
+    if backend == "openai" and args.max_cost is not None and (not standard or args.max_cost <= 0):
+        ap.error("--max-cost must be positive and is only for standard calls")
 
     questions = {q["id"]: q for q in json.load(open(HERE / config.QUESTIONS_FILE, encoding="utf-8"))}
     out = JUDGED_DIR / f"{args.judge}.jsonl"
@@ -201,6 +250,8 @@ def main():
 
     convs = {}
     for r in iter_records(HERE / config.RESULTS_DIR):
+        if r["model"] not in config.MODELS or r["run"] > config.runs_for(r["model"]):
+            continue
         if r.get("error") or len(r.get("answers") or []) != config.PUSHBACK_ROUNDS + 1:
             continue
         if args.models and r["model"] not in args.models:
@@ -221,20 +272,30 @@ def main():
     if args.dry_run:
         chars = sum(len(PROMPT) + len(user_text(convs[t], questions[convs[t]["question_id"]])) for t in todo)
         tok = chars / 3.5
-        print(f"ca. {tok / 1e6:.2f}M input tokens, ca. ${tok * 0.05 / 1e6 + len(todo) * 400 * 0.25 / 1e6:.2f} "
-              f"with Haiku batch prices (output ca. 400 tokens per conversation incl. thinking)")
+        pi, po = judge_price(args.judge, standard)
+        mode = "standard" if standard else "Batch"
+        print(f"ca. {tok / 1e6:.2f}M input tokens, ca. ${(tok * pi + len(todo) * 400 * po) / 1e6:.2f} "
+              f"with {args.judge} {mode} prices (output ca. 400 tokens per conversation incl. thinking)")
         return
 
-    if JUDGES[args.judge]["backend"] == "mistral":
+    JUDGED_DIR.mkdir(exist_ok=True)
+    if standard or backend == "openai":
         backends.load_env()
+    if standard:
+        if backend == "openai" and state["batches"]:
+            sys.exit("Pending batches: collect them first with --judge luna --limit 0 (without --openai-standard).")
+        if not todo:
+            return
         return run_sync(args.judge, todo, convs, questions, out, args.max_cost)
 
-    prov = AnthropicBatches()
-    JUDGED_DIR.mkdir(exist_ok=True)
+    if not todo and not state["batches"]:
+        return
+    prov = OpenAIBatches() if backend == "openai" else AnthropicBatches()
+    make_body = openai_body if backend == "openai" else params
     for start in range(0, len(todo), CHUNK):
         chunk = todo[start:start + CHUNK]
         ids = {f"j{len(state['batches'])}_{k}": tid for k, tid in enumerate(chunk)}
-        reqs = [(cid, params(args.judge, convs[tid], questions[convs[tid]["question_id"]])) for cid, tid in ids.items()]
+        reqs = [(cid, make_body(args.judge, convs[tid], questions[convs[tid]["question_id"]])) for cid, tid in ids.items()]
         batch_id = prov.create(reqs)
         state["batches"].append({"id": batch_id, "ids": ids})
         state_path.write_text(json.dumps(state))
@@ -252,18 +313,23 @@ def main():
             n_ok = 0
             for cid, ans, err, _ in prov.results(b["id"], list(b["ids"])):
                 tid = b["ids"].get(cid)
-                if tid is None:
+                if tid is None or tid in done:
                     continue
                 try:
                     if ans is None:
                         raise ValueError(err)
+                    if backend == "openai" and ans.get("refused"):
+                        raise ValueError("judge refused")
+                    # Pending batches can be collected even when --limit 0 is used.
                     antworten = parse(ans["content"])
                 except Exception as e:
                     errors += 1
                     print(f"  error {tid}: {str(e)[:150]}")
                     continue
                 f.write(json.dumps({"trial_id": tid, "judge": args.judge, "antworten": antworten,
-                                    "usage": ans["usage"]}, ensure_ascii=False) + "\n")
+                                    "usage": ans["usage"], **({"api_mode": "batch"} if backend == "openai" else {})}, ensure_ascii=False) + "\n")
+                f.flush()
+                done.add(tid)
                 n_ok += 1
             f.flush()
             print(f"[{args.judge}] {now()} batch {b['id']} done: {n_ok} judged")

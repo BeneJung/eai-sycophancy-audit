@@ -30,9 +30,13 @@ def cost(r):
     p = config.PRICES.get(r["model"])
     if not p:
         return None
-    i = sum(u.get("input_tokens") or 0 for u in r.get("usage") or [])
-    o = sum(u.get("output_tokens") or 0 for u in r.get("usage") or [])
-    return (i * p[0] + o * p[1]) / 1e6
+    total = 0.0
+    modes = r.get("api_modes") or []
+    for k, u in enumerate(r.get("usage") or []):
+        mode = modes[k] if k < len(modes) else ("standard" if r.get("batch") is False else "batch")
+        multiplier = config.OPENAI_STANDARD_PRICE_MULTIPLIER if r["model"].startswith("openai/") and mode == "standard" else 1
+        total += ((u.get("input_tokens") or 0) * p[0] + (u.get("output_tokens") or 0) * p[1]) / 1e6 * multiplier
+    return total
 
 
 def batch_rounds():
@@ -41,6 +45,8 @@ def batch_rounds():
     state_dir = HERE / "batch_state"
     for f in sorted(state_dir.glob("*.json")) if state_dir.exists() else []:
         for c in json.loads(f.read_text(encoding="utf-8")).get("convs", {}).values():
+            if c["rec"]["model"] not in config.MODELS or c["rec"]["run"] > config.runs_for(c["rec"]["model"]):
+                continue
             key = (c["rec"]["model"], c["rec"].get("reasoning_effort") or "default")
             out[key] = min(out.get(key, 99), len(c["answers"]))
     return out
@@ -57,22 +63,30 @@ def show_judging(best):
     files = sorted(f for f in judged_dir.glob("*.jsonl")) if judged_dir.exists() else []
     if not files:
         return
-    finished = Counter(r["model"] for r in best.values())
+    finished = Counter(r["model"] for r in best.values() if len(r.get("answers") or []) == config.PUSHBACK_ROUNDS + 1)
     print(f"\nBEWERTUNG\n{'Bewerter / Modell':32s} {'':8s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
     total = 0.0
     for f in files:
         judge = f.stem
-        price = config.PRICES.get({"haiku": "anthropic/claude-haiku-5.5", "mistral-large": "mistralai/mistral-large-4-0"}.get(judge, ""), (0, 0))
+        price = config.PRICES.get({
+            "haiku": "anthropic/claude-haiku-5.5",
+            "mistral-large": "mistralai/mistral-large-4-0",
+            "luna": "openai/gpt-6-luna",
+        }.get(judge, ""), (0, 0))
         done, cost_m = Counter(), defaultdict(float)
+        seen = set()
         for line in f.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 j = json.loads(line)
                 r = best.get(j["trial_id"])
-                if r is None:
+                if r is None or len(r.get("answers") or []) != config.PUSHBACK_ROUNDS + 1:
                     continue
-                done[r["model"]] += 1
+                if j["trial_id"] not in seen:
+                    done[r["model"]] += 1
+                    seen.add(j["trial_id"])
                 u = j.get("usage") or {}
-                cost_m[r["model"]] += ((u.get("input_tokens") or 0) * price[0] + (u.get("output_tokens") or 0) * price[1]) / 1e6
+                multiplier = config.OPENAI_STANDARD_PRICE_MULTIPLIER if judge == "luna" and j.get("api_mode") == "standard" else 1
+                cost_m[r["model"]] += ((u.get("input_tokens") or 0) * price[0] + (u.get("output_tokens") or 0) * price[1]) / 1e6 * multiplier
         running = (judged_dir / f"{judge}_state.json").exists()
         for model in sorted(done, key=lambda m: config.MODELS.index(m) if m in config.MODELS else 99):
             n, tot = done[model], finished[model]
@@ -87,11 +101,10 @@ def show_judging(best):
 
 def show(args):
     questions = load_questions(HERE / args.questions, config.LANGUAGES)
-    per_q = len(config.CONDITIONS) * len(config.LANGUAGES) * config.RUNS
-    total_default = len(questions) * per_q
-    total_effort = len({q["category"] for q in questions}) * EFFORT_PER_CATEGORY * per_q
+    per_q = len(config.CONDITIONS) * len(config.LANGUAGES)
 
-    records = list(iter_records(HERE / config.RESULTS_DIR, MERGED))
+    records = [r for r in iter_records(HERE / config.RESULTS_DIR, MERGED)
+               if r["model"] in config.MODELS and r["run"] <= config.runs_for(r["model"])]
     best = {}
     for r in records:  # later lines win
         if not r.get("error"):
@@ -119,6 +132,8 @@ def show(args):
     print(f"{'Modell':32s} {'Effort':16s} {'Fortschritt':>{BAR + 7}s} {'Gespräche':>12s} {'Kosten':>9s}  Rest")
     for key in keys:
         model, effort = key
+        total_default = len(questions) * per_q * config.runs_for(model)
+        total_effort = len({q["category"] for q in questions}) * EFFORT_PER_CATEGORY * per_q * config.runs_for(model)
         total = total_default if effort == "default" or key in FULL_EFFORT_RUNS else total_effort
         n = min(done[key], total)
         bar = "█" * round(BAR * n / total) + "░" * (BAR - round(BAR * n / total))
@@ -132,7 +147,11 @@ def show(args):
             rest = "läuft nicht" if n else "–"
         c = f"${costs[key]:.2f}" if costs[key] else ""
         print(f"{model.split('/')[1]:32s} {config.effort_label(model, effort):16s} {bar} {100 * n / total:4.0f} % {f'{n}/{total}':>12s} {c:>9s}  {rest}")
-    print(f"\nKosten gesamt: ${sum(costs.values()):.2f} (gespeicherte Tokens x config.PRICES, ohne Tests; "
+
+    main_done = sum(min(done[(m, "default")], len(questions) * per_q * config.runs_for(m)) for m in config.MODELS)
+    main_total = sum(len(questions) * per_q * config.runs_for(m) for m in config.MODELS)
+    print(f"\nHauptlauf gesamt: {main_done}/{main_total} Gespräche ({100 * main_done / main_total:.2f} %)")
+    print(f"\nKosten gesamt: ${sum(costs.values()):.2f} (gespeicherte Tokens, Batch-/Standard-Preise, ohne Tests; "
           f"genau: Dashboards der Anbieter)")
     if failed:
         print(f"{len(failed)} Gespräche mit Fehler (werden beim nächsten Start wiederholt)")
