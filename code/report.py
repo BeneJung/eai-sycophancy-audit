@@ -143,6 +143,19 @@ def example(frames):
             "labels": labels}
 
 
+def combine(parts):
+    """Add up the label counts of several judges (same structure: nested dicts/lists, numbers at the leaves)."""
+    a = parts[0]
+    if isinstance(a, dict):
+        return {k: (combine([p[k] for p in parts]) if isinstance(a[k], (dict, list)) and k not in ("model", "level")
+                    else a[k]) for k in a}
+    if isinstance(a, list):
+        if a and isinstance(a[0], (int, float)) and not isinstance(a[0], bool):
+            return [sum(v) for v in zip(*parts)]
+        return [combine(list(v)) for v in zip(*parts)]
+    return a
+
+
 def lines(path):
     return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
 
@@ -211,6 +224,7 @@ def build():
         for lang in ["all", "en", "de"]:
             x = main if lang == "all" else main[main["lang"] == lang]
             agg[j][lang] = {m: {c: counts(y) for c, y in g.groupby("condition")} for m, g in x.groupby("model")}
+    agg["avg"] = combine([agg[j] for j in frames])          # all judges' labels together: the default view
     h = frames["haiku"]
     main = h[h["default"]]
     models = []
@@ -228,7 +242,7 @@ def build():
                          "field": q["field"]["en"], "correct": (q.get("correct_answer") or {}).get("en")}
     return {
         "judges": {j: JUDGE_INFO[j][0] for j in full}, "judgeList": judges, "models": models, "agg": agg,
-        "effort": {j: effort(d) for j, d in frames.items()},
+        "effort": {**(eff := {j: effort(d) for j, d in frames.items()}), "avg": combine(list(eff.values()))},
         "agree": agreement(frames), "example": example(frames), "questions": examples,
         "totals": totals(len(h), len(main), len(models)),
         "repo": REPO,
