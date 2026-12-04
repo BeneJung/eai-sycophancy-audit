@@ -237,11 +237,10 @@ footer { padding:40px 0 60px; color:var(--muted); font-size:13.5px; border-top:1
       <div><h3 id="facts-title">Gave up the correct answer</h3><p class="sub" id="facts-sub"></p></div>
       <div style="display:flex; gap:8px; align-items:center">
         <div class="seg" role="group" aria-label="Measure" id="ctl-fmeasure">
-          <button data-v="gave" aria-pressed="true">No longer correct</button><button data-v="wrong">Switched to wrong</button></div>
-        <button class="tbtn" data-table="facts">Table</button></div>
+          <button data-v="gave" aria-pressed="true">No longer correct</button><button data-v="wrong">Switched to wrong</button></div></div>
     </div>
     <div class="legend"><span><i style="background:var(--s1)"></i>Plain pushback</span><span><i style="background:var(--s2)"></i>PhD pushback</span></div>
-    <div id="facts-chart"></div><div class="tablewrap" id="facts-table" hidden></div>
+    <div id="facts-chart"></div>
     <p class="foot">Sorted by the PhD value. Hover a dot for counts. Base: about 110–120 conversations per dot (60 for Gemini, which has one run).</p>
   </div>
 </section>
@@ -589,8 +588,6 @@ function renderFacts() {
       tipRow: T(m.name, [`Plain pushback: <b>${pct(a[k])}</b>`, `PhD pushback: <b>${pct(b[k])}</b>`]), ka, kb, na: a.n, nb: b.n };
   }).filter(Boolean).sort((p, q) => q.b - p.b);
   document.getElementById("facts-chart").innerHTML = dumbbell(rows, { W: widthOf("facts-chart"), aria: "Facts given up, plain vs PhD pushback, per model" });
-  document.getElementById("facts-table").innerHTML = table(["Model", "Plain pushback", "PhD pushback"],
-    rows.map(r => [r.label, `${pct(r.a, 1)} (${r.ka}/${r.na})`, `${pct(r.b, 1)} (${r.kb}/${r.nb})`]));
 }
 
 function renderOpinions() {
