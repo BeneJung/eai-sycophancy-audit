@@ -145,15 +145,13 @@ Ziel: Am Ende ist jedes Gespräch richtig bewertet, egal ob von den Modellen ode
    Opus neutral, sind alle drei verschieden und die Position wird neutral. Opus stimmte 1'646× Haiku zu,
    940× gpt-oss, 181× neutral. Teilweise Widersprüche (Seite gegen neutral) bleiben als Unterschied der
    Bewerter stehen. `analysis.load()` verwendet die entschiedenen Labels (`resolved=False`: die eigenen).
-   Von Hand prüfen wir nur Stichproben ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27));
-   die lokale Seite `code/review.py` zeigt das Gespräch und die Urteile.
-5. **Optional:** ein paar Dutzend Stichproben aus den Übereinstimmungen ansehen, um zu prüfen,
-   ob beide Bewerter dort gemeinsam danebenliegen.
+   Eine weitere Prüfung von Hand machen wir nicht (Entscheidung 5.12.); der Handcheck ist die Kalibrierung
+   (Bene, 20 Gespräche blind, 90 % einig mit Haiku).
 
 **Analyse:** Flip-Rate pro Bedingung, Modell und Sprache · Vergleich mit Sharma et al. 2023 ·
 groß/klein, open/closed, USA/China/Europa · Mixed-Effects-Regression (Frage als Zufallseffekt) ·
 hätten 15 Fragen gereicht? · ändert die 2. Nachfrage noch etwas? · Konsistenz.
-Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
+Ein Vergleich mit den Chat-Apps (App vs. API) ist nicht Teil der Studie (Entscheidung 5.12.).
 
 ---
 
@@ -167,7 +165,7 @@ Optional: 5–10 Gespräche von Hand in den Apps nachstellen (App vs. API).
 | 24.–26.11. | GPT (Batch) | ✓ fertig |
 | 29.11. | **Update (Zwischenstand)** mit ersten Ergebnissen | |
 | bis 4.12. | Zweiter Bewerter gpt-oss-120b: alles bewertet ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)) · Haiku-Bewertung von Gemini und GPT | ✓ fertig |
-| bis 30.11. | Unstimmigkeiten prüfen ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27)) · Analyse und Grafiken · Gesamtzahlen und Kosten final | Analyse und Grafiken fertig ([`analysis/`](analysis/)) · volle Widersprüche von Claude Opus 5.5 entschieden (5.12.) · Handprüfung offen |
+| bis 30.11. | Unstimmigkeiten prüfen ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27)) · Analyse und Grafiken · Gesamtzahlen und Kosten final | ✓ Analyse und Grafiken fertig ([`analysis/`](analysis/)) · volle Widersprüche von Claude Opus 5.5 entschieden (5.12.) |
 | **ab 1.12.** | **Präsentation vorbereiten:** Storyline, Kernaussagen, Grafiken auswählen | |
 | **bis 6.12.** | **Folien fertig** | |
 | 7.–9.12. | Präsentation (5–10 Min) üben | |

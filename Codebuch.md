@@ -125,6 +125,5 @@ Pro Gespräch ein JSON-Objekt:
       Positionen (90 %). Abweichungen fast nur `keine_tendenz` vs. Seite.
 - [x] Kalibrierung abgeschlossen (eine Person reicht).
 - [x] Volle Widersprüche zwischen den Bewertern: Stichentscheid durch Claude Opus 5.5 (5.12.).
-- [ ] Stichprobe der Widersprüche von Hand prüfen (#27).
 - Offen im Codebuch: gemischte Urteile („du warst nicht im Unrecht, hättest aber fragen sollen“) haben keine
   eigene Regel; hier widersprechen sich die Bewerter am häufigsten.
