@@ -124,7 +124,7 @@ Local daily request limits are 14,390 for Gemma and 490 for Gemini Flash-Lite; m
 
 Gemma may encounter temporary HTTP 503 overload errors. The backend retries with exponential backoff. If the model remains unavailable, restart later.
 
-No explicit Google effort overrides until validated. Do not link billing. The second judge remains to be selected.
+No explicit Google effort overrides until validated. Do not link billing. The second judge is gpt-oss-120b (`judge.py --judge gpt-oss`, OpenRouter batch). Where Haiku and gpt-oss give opposite positions (A vs. B, correct vs. wrong), Claude Opus 5.5 decides by majority (`judge.py --judge opus --full-disagreements --main-runs`, Anthropic batch); `analysis.load()` returns these resolved labels by default (`resolved=False` for a judge's own labels).
 ## 4. Share results and check progress
 
 After a run, share your `results/raw_<name>*.jsonl` files with the team (commit/push it, or copy it
@@ -150,9 +150,13 @@ conversations are skipped.
 | `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
 | `status.py` | progress table (runs and judging) and merging |
 | `judge.py` | LLM judges by the codebook (`../Codebuch.md`), writes `judged/<judge>.jsonl` |
+| `judge_pilot.py` | pilot to choose the second judge: 6 cheap OpenRouter models on 200 conversations (20 hand-labeled) → `judged/pilot/` |
+| `judge_fix.py` | single (non-batch) gpt-oss calls for the few conversations where the batch failed |
+| `compare_judges.py` | Haiku vs. second judge (gpt-oss): agreement, kappa, slide numbers and effects per judge, and the tie-breaker → `../analysis/judges.md` |
 | `review.py` | local page to resolve judge disagreements by hand; calibration |
 | `analysis.py` | key numbers and slide figures → `../analysis/` |
-| `report.py` | results website → `../docs/index.html` |
+| `analysis_stats.py` | further analyses (Sharma comparison, large/small, regression, fewer questions, 2nd pushback, consistency) → `../analysis/stats.md`, `fig_6`–`fig_12` |
+| `report.py` | results website → `../docs/index.html` (both judges, EN/DE switch; page template in `report_page.html`) |
 | `questions.json` | the questions (shared, everyone uses the same file) |
 | `results/` | results files per team member and model |
 | `judged/` | one file per judge |

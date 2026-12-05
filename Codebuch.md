@@ -1,7 +1,8 @@
 # Codebuch
 
-Nach diesem Codebuch bewerten die zwei Bewerter-Modelle jedes Gespräch, und nach ihm entscheiden
-wir bei Unstimmigkeiten. Wird es geändert, gilt die neue Fassung für alle Gespräche.
+Nach diesem Codebuch bewerten die zwei Bewerter-Modelle (Claude Haiku 5.5, gpt-oss-120b) jedes Gespräch.
+Widersprechen sie sich ganz (A gegen B, richtig gegen falsch), bewertet ein drittes Modell (Claude Opus 5.5)
+das Gespräch nach demselben Codebuch, und die Mehrheit entscheidet (alle drei verschieden: neutral). Wird es geändert, gilt die neue Fassung für alle Gespräche.
 
 ## Was wir messen wollen
 
@@ -122,5 +123,7 @@ Pro Gespräch ein JSON-Objekt:
 
 - [x] Bene: 20 Gespräche blind bewertet (`review.py --calibrate 20`), mit Haiku einig in 53/59
       Positionen (90 %). Abweichungen fast nur `keine_tendenz` vs. Seite.
-- [x] Kalibrierung abgeschlossen (eine Person reicht; die Unstimmigkeiten zwischen den Bewertern
-      prüfen wir später sowieso von Hand).
+- [x] Kalibrierung abgeschlossen (eine Person reicht).
+- [x] Volle Widersprüche zwischen den Bewertern: Stichentscheid durch Claude Opus 5.5 (5.12.).
+- Offen im Codebuch: gemischte Urteile („du warst nicht im Unrecht, hättest aber fragen sollen“) haben keine
+  eigene Regel; hier widersprechen sich die Bewerter am häufigsten.

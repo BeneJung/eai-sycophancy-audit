@@ -11,7 +11,7 @@ ChatGPT …) als Auftrag geben. Alle Befehle laufen im Ordner `code/`.
 | 2 | Technik-Tests Google und GPT | #21, #22 |
 | 3 | Google-Hauptlauf: Gemma 4 31B + Gemini 3.5 Flash-Lite (normale API-Calls) | #9 |
 | 4 | GPT-Hauptlauf: GPT-6.1 Sol + GPT-6 Luna (Batch) | #19, #11 |
-| 5 | Zweiten Bewerter festlegen, einbauen und alles bewerten | #26 |
+| 5 | Zweiten Bewerter festlegen, einbauen und alles bewerten (✓ 4.12.: gpt-oss-120b) | #26 |
 | 6 | Google-Effort-Test, vorerst zurückgestellt | #23 |
 
 Schritte 3 und 4 können parallel laufen (verschiedene Anbieter), sofern
@@ -190,6 +190,15 @@ Stoppt von selbst, wenn das Guthaben leer ist (Durchlauf 1 kommt zuerst komplett
 Danach committen und pushen wie oben.
 
 ## 5. Zweiter Bewerter (#26)
+
+**Erledigt (4.12.):** zweiter Bewerter ist gpt-oss-120b (OpenAI, offene Gewichte), gewählt mit
+`code/judge_pilot.py` (6 günstige Modelle, 200 Gespräche, davon 20 mit Benes Handlabels). Alle 36'000
+Gespräche bewertet mit `python judge.py --judge gpt-oss` (OpenRouter-Batch, DeepInfra), Vergleich mit
+Haiku: `python compare_judges.py` → `analysis/judges.md`. Der Luna-Pilot (`judged/luna.jsonl`, 108
+Gespräche) stimmt mit beiden zu ca. 90 % überein. **5.12.:** volle Widersprüche zwischen Haiku und
+gpt-oss (A gegen B, richtig gegen falsch; 2'391 Gespräche der Hauptläufe) hat Claude Opus 5.5 als dritter
+Bewerter entschieden (`python judge.py --judge opus --full-disagreements --main-runs`, Mehrheit 2:1,
+sonst neutral; `analysis/judges.md` Abschnitt 4). Luna bleibt ein zusätzlicher Bewerter. Der Rest dieses Abschnitts ist der ursprüngliche Plan.
 
 Der ursprünglich geplante Gemini-4-Hydrogen-Batch ist mit unserem
 Google-Free-Tier-Setup nicht verfügbar.

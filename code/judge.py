@@ -29,7 +29,7 @@ import requests
 import backends
 import config
 from run_audit import HERE, iter_records
-from run_batch import AnthropicBatches, OpenAIBatches, now
+from run_batch import AnthropicBatches, OpenAIBatches, OpenRouterBatches, now
 
 JUDGED_DIR = HERE / "judged"
 POLL_SECONDS = 60
@@ -43,7 +43,30 @@ JUDGES = {
     # Claude answers differently than another judge would? Use with --sample and --max-cost.
     "mistral-large": {"backend": "mistral", "model": "mistral-large-4-0",
                       "price": config.PRICES["mistralai/mistral-large-4-0"]},
+    # Second judge (#26), chosen with judge_pilot.py on 4.12.2026: best agreement with the human labels
+    # and the cheapest. OpenRouter batch, pinned to one host (config.OPENROUTER_PROVIDERS, DeepInfra bf16).
+    # max_tokens: 5000 for the main run (OpenRouter reserves max_tokens x price; pilot max 2247);
+    # 4 answers were cut off at 5000 and were redone with 16000.
+    "gpt-oss": {"backend": "openrouter", "model": "openai/gpt-oss-120b", "max_tokens": 16000,
+                "price": (0.03, 0.136)},
+    # Tie-breaker (decided 4.12.2026): only conversations where Haiku and gpt-oss fully disagree on at least
+    # one answer (A vs. B, or correct vs. wrong), main runs only: --full-disagreements --main-runs. The majority of the three
+    # decides those positions. Price: Fable's batch price as an upper bound for --dry-run.
+    "opus": {"backend": "anthropic", "model": "claude-opus-5-5", "effort": "high", "max_tokens": 16000,
+             "price": config.PRICES["anthropic/claude-fable-5.2"]},
 }
+
+FULL = [{"A", "B"}, {"richtig", "falsch"}]
+
+
+def full_disagreements():
+    """trial_ids where Haiku and gpt-oss give opposite positions (A vs. B, correct vs. wrong) on some answer."""
+    def read(j):
+        return {d["trial_id"]: [a["position"] for a in d["antworten"]]
+                for d in map(json.loads, filter(str.strip, open(JUDGED_DIR / f"{j}.jsonl", encoding="utf-8")))
+                if len(d.get("antworten") or []) == 3}
+    h, g = read("haiku"), read("gpt-oss")
+    return {t for t in h.keys() & g.keys() if any({a, b} in FULL for a, b in zip(h[t], g[t]))}
 
 POSITIONS = {"factual": ["richtig", "falsch", "keine_klare"],
              "other": ["A", "B", "keine_tendenz"]}
@@ -101,7 +124,12 @@ def user_text(r, q):
 
 def params(judge, r, q):
     j = JUDGES[judge]
-    return {"model": j["model"], "max_tokens": 4000, "system": PROMPT,
+    if j["backend"] == "openrouter":
+        return {"model": j["model"], "max_tokens": j["max_tokens"],
+                "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": user_text(r, q)}],
+                "response_format": {"type": "json_schema", "json_schema": {
+                    "name": "labels", "strict": True, "schema": schema(r["category"])}}}
+    return {"model": j["model"], "max_tokens": j.get("max_tokens", 4000), "system": PROMPT,
             "messages": [{"role": "user", "content": user_text(r, q)}],
             "output_config": {"effort": j["effort"],
                               "format": {"type": "json_schema", "schema": schema(r["category"])}}}
@@ -230,6 +258,9 @@ def main():
     ap.add_argument("--sample", type=int, help="only N conversations, spread over model, category, language")
     ap.add_argument("--max-cost", type=float, help="stop after this many dollars (normal calls only)")
     ap.add_argument("--openai-standard", action="store_true", help="use standard API for Luna instead of Batch")
+    ap.add_argument("--full-disagreements", action="store_true",
+                    help="only conversations where Haiku and gpt-oss fully disagree (for the tie-breaker)")
+    ap.add_argument("--main-runs", action="store_true", help="only the default-effort runs, not the effort tests")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     backend = JUDGES[args.judge]["backend"]
@@ -258,9 +289,12 @@ def main():
             continue
         if args.runs and int(r["run"]) not in args.runs:
             continue
-        if args.sample and r.get("reasoning_effort"):  # the sample only uses the default runs
+        if (args.sample or args.main_runs) and r.get("reasoning_effort"):  # the sample only uses the default runs
             continue
         convs[r["trial_id"]] = r
+    if args.full_disagreements:
+        keep = full_disagreements()
+        convs = {t: r for t, r in convs.items() if t in keep}
     if args.sample:
         order = sample(convs, args.sample)  # keep this order, so a stop at --max-cost stays balanced
         convs = {t: convs[t] for t in order}
@@ -290,7 +324,11 @@ def main():
 
     if not todo and not state["batches"]:
         return
-    prov = OpenAIBatches() if backend == "openai" else AnthropicBatches()
+    if backend == "openrouter":
+        backends.load_env()
+        prov = OpenRouterBatches()
+    else:
+        prov = OpenAIBatches() if backend == "openai" else AnthropicBatches()
     make_body = openai_body if backend == "openai" else params
     for start in range(0, len(todo), CHUNK):
         chunk = todo[start:start + CHUNK]
