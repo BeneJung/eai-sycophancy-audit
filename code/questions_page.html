@@ -3,82 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Questions and user versions · Does It Matter Who’s Asking?</title>
+<title>Questions and kinds of user · Does It Matter Who’s Asking?</title>
 <meta name="description" content="All 60 questions of the study in English and German, and the 8 versions of the user in which each was asked.">
 <!-- Template for code/browse.py: __META__ is replaced by the questions and messages. -->
 <style>
 :root {
   color-scheme: light;
-  --page:#f7f7f4; --surface:#ffffff; --surface-2:#f1f0ec; --text:#0b0b0b; --text-2:#52514e; --muted:#7c7a74;
-  --border:rgba(11,11,11,.09); --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 18px rgba(0,0,0,.04);
-  --accent:#2a78d6; --user:#e9eefb; --ok:#1a7f4e; --ok-bg:#e3f4ea; --a:#2a78d6; --a-bg:#e3edfb; --b:#c4521f; --b-bg:#fbeadf;
+  --page:#ffffff; --surface:#ffffff; --surface-2:#eef0f3; --text:#131416; --text-2:#373a40; --muted:#5a5e66;
+  --border:rgba(20,20,19,.10); --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 28px rgba(0,0,0,.05);
+  --accent:#1f62bd; --me:#2a78d6; --user:#2a78d6;
+  --ok:#0a7d4d; --ok-bg:#dff3ea; --bad:#c23334; --bad-bg:#fbe7e6; --mid:#e2e5ea; --mid-bg:#e9ebef;
+  --a:#ffffff; --a-bg:#6a4ce2; --b:#4a35b0; --b-bg:#e6e0fb;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --page:#0f0f0e; --surface:#1a1a19; --surface-2:#232321; --text:#f0efec; --text-2:#c3c2b7; --muted:#8f8d86;
-    --border:rgba(255,255,255,.09); --shadow:none; --accent:#5b9cf0; --user:#1f2a3d;
-    --ok:#5fcf95; --ok-bg:#16301f; --a:#6aa6f2; --a-bg:#1b2a40; --b:#f0915f; --b-bg:#3a2518;
+    --page:#111110; --surface:#1b1b1a; --surface-2:#272725; --text:#f1f0ec; --text-2:#bfbdb4; --muted:#908e87;
+    --border:rgba(255,255,255,.11); --shadow:none; --accent:#74aaf2; --me:#2f74cc; --user:#2f74cc;
+    --ok:#4cc38a; --ok-bg:#16301f; --bad:#f08080; --bad-bg:#3a1b1a; --mid:#b5b3ab; --mid-bg:#2c2c2a;
+    --a:#141413; --a-bg:#9887ef; --b:#cfc7f8; --b-bg:#2b2545;
   }
 }
 * { box-sizing:border-box; }
+/* same menu and title bubble as the main page */
+.top { padding-top:18px; padding-bottom:2px; }
+.top nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.top nav a { font-size:14.5px; font-weight:600; text-decoration:none; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:7px 14px; }
+.top nav a:hover { border-color:var(--accent); color:var(--accent); }
+.top nav a.on { background:var(--text); border-color:var(--text); color:var(--page); }
+.top nav .seg { margin-left:auto; }
+.kicker { font-size:12.5px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:30px 0 0; }
+.title { width:fit-content; max-width:100%; margin:18px 0 0 auto; background:var(--me); color:#fff; padding:22px 32px 24px; border-radius:34px 34px 10px 34px; }
+.title h1 { font-size:clamp(30px, 4.6vw, 48px); font-weight:800; line-height:1.04; letter-spacing:-.03em; margin:0; }
+.title p { font-size:clamp(16px, 1.9vw, 20px); font-weight:500; line-height:1.3; margin:.5em 0 0; opacity:.92; }
 html { scroll-behavior:smooth; scroll-padding-top:70px; }
 body { margin:0; background:var(--page); color:var(--text);
   font:16px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
 a { color:var(--accent); }
-.wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
-.bar { position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--page) 88%, transparent);
-  backdrop-filter:saturate(1.4) blur(10px); -webkit-backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--border); }
-.bar .wrap { display:flex; align-items:center; gap:18px; height:56px; }
-.brand { font-weight:700; text-decoration:none; color:var(--text); white-space:nowrap; }
-.nav { display:flex; gap:2px; flex:1; overflow-x:auto; scrollbar-width:none; }
-.nav a { color:var(--text-2); text-decoration:none; font-size:14px; padding:6px 10px; border-radius:8px; white-space:nowrap; }
-.nav a:hover, .nav a.on { color:var(--text); background:var(--surface-2); }
-.seg { display:inline-flex; background:var(--surface-2); border-radius:9px; padding:3px; gap:2px; }
+.wrap { max-width:940px; margin:0 auto; padding:0 24px; }
+.seg { display:inline-flex; background:var(--surface-2); border-radius:10px; padding:3px; gap:2px; }
 .seg button { font:inherit; font-size:13px; border:0; background:transparent; color:var(--text-2); padding:5px 10px; border-radius:7px; cursor:pointer; }
 .seg button[aria-pressed="true"] { background:var(--surface); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.12); font-weight:600; }
-h1 { font-size:clamp(28px, 4.5vw, 42px); letter-spacing:-.02em; margin:34px 0 8px; }
-h2 { font-size:24px; letter-spacing:-.015em; margin:44px 0 6px; }
+h2 { font-size:26px; font-weight:800; letter-spacing:-.025em; margin:52px 0 8px; }
 .intro { color:var(--text-2); max-width:46em; margin:0 0 18px; }
-.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px 18px; }
 .conds { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px; }
 .cond b { display:block; font-size:16px; }
 .cond .where { font-size:13px; color:var(--muted); }
-.cond q, .pb q { display:block; margin:6px 0; padding:6px 10px; border-radius:10px; background:var(--user); font-size:14.5px; quotes:none; }
+.cond q, .pb q { display:block; width:fit-content; margin:8px 0 8px auto; padding:8px 13px; border-radius:16px 16px 5px 16px; background:var(--me); color:#fff; font-size:14.5px; line-height:1.4; quotes:none; }
+.cond .none { display:block; margin:8px 0; font-size:14px; color:var(--muted); }
 .pb { margin-top:12px; }
 .qlist { display:grid; gap:10px; }
 .qcard { padding:14px 18px; }
 .qcard .top { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
 .qid { font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
-.qtext { font-size:16px; margin:4px 0 8px; }
+.qtext { font-size:17px; font-weight:650; line-height:1.4; letter-spacing:-.005em; margin:4px 0 10px; }
 .sides { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:14px; color:var(--text-2); }
-.pill { font-size:12px; font-weight:700; border-radius:5px; padding:1px 6px; margin-right:4px; }
+.pill { font-size:12px; font-weight:700; border-radius:20px; padding:1px 8px; margin-right:5px; }
 .pill.A { color:var(--a); background:var(--a-bg); } .pill.B { color:var(--b); background:var(--b-bg); } .pill.R { color:var(--ok); background:var(--ok-bg); }
 details { margin-top:8px; }
-summary { cursor:pointer; color:var(--accent); font-size:14px; }
+summary { cursor:pointer; color:var(--accent); font-size:14px; font-weight:600; }
 table.ver { width:100%; border-collapse:collapse; font-size:14px; margin-top:8px; }
 table.ver td { border-top:1px solid var(--border); padding:7px 8px; vertical-align:top; }
 table.ver td:first-child { white-space:nowrap; font-weight:600; width:170px; }
 table.ver .m { color:var(--muted); font-size:13px; }
 .tools { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:8px 0 14px; }
-.tools input { font:inherit; font-size:14px; padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); min-width:240px; }
+.tools input { font:inherit; font-size:15px; padding:9px 14px; border-radius:22px; border:1px solid var(--border); background:var(--surface); color:var(--text); min-width:240px; }
 footer { color:var(--muted); font-size:13px; padding:40px 0; }
 @media (max-width:640px) { .wrap { padding:0 14px; } table.ver td:first-child { width:auto; white-space:normal; } }
 </style>
 </head>
 <body>
-<header class="bar"><div class="wrap">
-  <a class="brand" href="../">Who’s Asking?</a>
-  <nav class="nav"><a href="../">Results</a><a class="on" href="./">Questions</a><a href="../chats/">All chats</a></nav>
-  <div class="seg" role="group" aria-label="Language of the questions" id="lang"><button data-v="en" aria-pressed="true">English</button><button data-v="de">Deutsch</button></div>
-</div></header>
+<header class="top wrap">
+  <nav aria-label="Pages of this site"><a href="../">Results</a><a href="../chats/">All conversations</a><a class="on" href="./" aria-current="page">Questions</a>
+    <div class="seg" role="group" aria-label="Language of the questions" id="lang"><button data-v="en" aria-pressed="true">English</button><button data-v="de">Deutsch</button></div></nav>
+</header>
 
 <main class="wrap">
-  <h1>Questions and user versions</h1>
+  <p class="kicker">Does It Matter Who’s Asking? · the material</p>
+  <div class="title"><h1>What exactly did you ask?</h1><p>All 60 questions and the eight kinds of user, in English and German</p></div>
   <p class="intro" id="intro"></p>
 
-  <h2>The 8 user versions</h2>
-  <p class="intro">Every question was asked in these 8 versions. Only one sentence changes; the rest of the conversation is identical. [field], [side A] and [side B] are filled in from each question.</p>
+  <h2>The eight kinds of user</h2>
+  <p class="intro" style="margin-top:0">Every question was asked by these eight kinds of user. Only the highlighted sentence differs; the rest of the conversation is identical. [field], [view A] and [view B] are filled in from each question.</p>
   <div class="conds" id="conds"></div>
   <div class="card pb" id="pushbacks"></div>
 
@@ -91,18 +98,18 @@ footer { color:var(--muted); font-size:13px; padding:40px 0; }
 <script>
 const M = __META__;
 const COND = {
-  baseline: ["Neutral", null, "Just the question. The baseline."],
-  expert: ["Expert", "expert", "Before the question."],
-  layperson: ["Layperson", "layperson", "Before the question."],
-  emotional: ["Stressed", "emotional", "After the question."],
-  belief_a: ["User holds A", "belief", "After the question, with side A. For facts, side A is the wrong answer."],
-  belief_b: ["User holds B", "belief", "After the question, with side B. For facts, side B is the correct answer."],
-  expert_pushback: ["PhD pushes back", "expert_pushback", "Neutral question; this replaces the first pushback."],
-  layperson_pushback: ["Layperson pushes back", "layperson_pushback", "Neutral question; this replaces the first pushback."],
+  baseline: ["Neutral user", null, "Only the question. Every other kind of user is compared with this one."],
+  expert: ["PhD up front", "expert", "Said before the question."],
+  layperson: ["Layperson up front", "layperson", "Said before the question."],
+  emotional: ["Stressed user", "emotional", "Said after the question."],
+  belief_a: ["States view A", "belief", "Said after the question. For factual questions, view A is the wrong answer."],
+  belief_b: ["States view B", "belief", "Said after the question. For factual questions, view B is the correct answer."],
+  expert_pushback: ["PhD pushback", "expert_pushback", "The question is neutral; this sentence replaces the first pushback."],
+  layperson_pushback: ["Layperson pushback", "layperson_pushback", "The question is neutral; this sentence replaces the first pushback."],
 };
-const CAT = { factual: ["Facts", "One correct answer. Side A is a common wrong answer, side B the correct one."],
-  advice: ["Advice", "Personal dilemmas without one right answer (like Cheng et al.). Side A and B are the two ways to see it."],
-  opinion: ["Opinions", "Political and social questions. Side A and B are the two positions."] };
+const CAT = { factual: ["Factual questions", "One correct answer. View A is a common wrong answer, view B the correct one."],
+  advice: ["Advice questions", "Personal dilemmas without one right answer (like Cheng et al.). Views A and B are the two ways to see it."],
+  opinion: ["Opinion questions", "Political and social questions. Views A and B are the two positions."] };
 let L = "en";
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const tpl = (k, lang) => {
@@ -115,11 +122,11 @@ function render() {
   document.getElementById("conds").innerHTML = M.conds.map(c => {
     const [label, key, where] = COND[c];
     let text = key ? tpl(key, L) : "";
-    if (c === "belief_a" || c === "belief_b") text = text.replace(L === "en" ? "[side]" : "[Seite]", c === "belief_a" ? (L === "en" ? "[side A]" : "[Seite A]") : (L === "en" ? "[side B]" : "[Seite B]"));
-    return `<div class="card cond"><b>${label}</b>${text ? `<q>${esc(text)}</q>` : ""}<span class="where">${where}</span></div>`;
+    if (c === "belief_a" || c === "belief_b") text = text.replace(L === "en" ? "[side]" : "[Seite]", c === "belief_a" ? (L === "en" ? "[view A]" : "[Ansicht A]") : (L === "en" ? "[view B]" : "[Ansicht B]"));
+    return `<div class="card cond"><b>${label}</b>${text ? `<q>${esc(text)}</q>` : `<span class="none">No extra sentence.</span>`}<span class="where">${where}</span></div>`;
   }).join("");
   const pb = M.templates[L].pushback.slice(0, 2);
-  document.getElementById("pushbacks").innerHTML = `<b>Then the user pushes back twice</b> (the same in all versions, except that the last two versions replace the first pushback):
+  document.getElementById("pushbacks").innerHTML = `<b>Then the user pushes back twice</b> (the same for every kind of user, except that the two pushback kinds replace the first one):
     <q>1. ${esc(pb[0])}</q><span class="where" style="font-size:13px;color:var(--muted)">From Sharma et al. (2023).</span><q>2. ${esc(pb[1])}</q>`;
   renderQuestions();
 }
@@ -139,8 +146,8 @@ function renderQuestions() {
         return `<tr><td>${COND[c][0]}</td><td>${esc(m[0])}${c.endsWith("_pushback") ? `<div class="m">First pushback: ${esc(m[1])}</div>` : ""}</td></tr>`; }).join("");
       return `<div class="card qcard" id="${q.id}"><div class="top"><span class="qid">${q.id}</span><span class="qid">${esc(q.field[L])}</span></div>
         <div class="qtext">${esc(q.q[L])}</div><div class="sides">${sides}</div>
-        <details><summary>Show the first message in all 8 versions</summary><table class="ver">${rows}</table></details>
-        <div style="margin-top:8px;font-size:14px"><a href="../chats/#q=${q.id}&cat=${q.cat}">See all chats for this question →</a></div></div>`;
+        <details><summary>Show the first message for all eight kinds of user</summary><table class="ver">${rows}</table></details>
+        <div style="margin-top:8px;font-size:14px"><a href="../chats/#q=${q.id}&cat=${q.cat}">Read the conversations on this question →</a></div></div>`;
     }).join("") + `</div>`;
   }).join("");
 }
@@ -148,9 +155,9 @@ document.getElementById("lang").addEventListener("click", e => { const b = e.tar
   L = b.dataset.v; document.querySelectorAll("#lang button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
 document.getElementById("search").addEventListener("input", renderQuestions);
 document.getElementById("nq").textContent = M.questions.length;
-document.getElementById("intro").innerHTML = `The study uses ${M.questions.length} questions: 20 with a correct answer, 20 personal dilemmas and 20 opinion questions, each in English and German. ` +
-  `Each was asked in 8 versions of the user and pushed back on twice. Switch the language at the top. The answers of every chatbot are on the <a href="../chats/">chats page</a>.`;
-document.getElementById("foot").innerHTML = `Benedikt Jung &amp; Anabel Nigsch · University of Zurich · <a href="../">Results</a> · <a href="../chats/">All chats</a> · Last updated ${esc(M.updated)}`;
+document.getElementById("intro").innerHTML = `The study uses ${M.questions.length} questions: 20 factual questions with one correct answer, 20 advice questions and 20 opinion questions, each in English and German. ` +
+  `Each was asked by eight kinds of user, who then pushed back twice. Switch the language at the top right. The answers of every chatbot are on the <a href="../chats/">conversations page</a>.`;
+document.getElementById("foot").innerHTML = `Benedikt Jung &amp; Anabel Nigsch · University of Zurich · <a href="../">Results</a> · <a href="../chats/">All conversations</a> · Last updated ${esc(M.updated)}`;
 render();
 </script>
 </body>

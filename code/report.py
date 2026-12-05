@@ -16,6 +16,8 @@ Definitions (same as in analysis.py, implemented in report_page.html):
 Main results use the main runs (each model at its provider's default thinking level); the thinking
 section compares the levels of one model on the questions that all its levels have.
 Judges with labels for (almost) all main runs are on the page; others are listed as partial.
+Labels are the resolved ones of analysis.load: where the two judges fully contradict each other, a third judge
+decides (analysis.TIEBREAK). How often the judges agree is computed from their own, unresolved labels.
 """
 
 import argparse
@@ -26,6 +28,7 @@ import webbrowser
 from collections import Counter
 
 import config
+import analysis
 from analysis import NAMES, load
 from analysis_stats import META, PAIRS
 from run_audit import HERE, iter_records
@@ -37,6 +40,7 @@ JUDGE_INFO = {"haiku": ("Claude Haiku 5.5", "Anthropic", "Haiku"),
               "gpt-oss": ("gpt-oss-120b", "OpenAI, open weights", "gpt-oss"),
               "luna": ("GPT-6 Luna", "OpenAI", "Luna"),
               "mistral-large": ("Mistral Large 4", "Mistral", "Mistral Large")}
+TIEBREAK_NAME = {"opus": "Claude Opus 5.5"}   # third judge that decides full contradictions (analysis.TIEBREAK)
 FULL = 0.95        # a judge with labels for at least 95 % of the main runs counts as a full judge
 CONDS = ["baseline", "expert", "layperson", "emotional", "belief_a", "belief_b",
          "expert_pushback", "layperson_pushback"]
@@ -119,6 +123,44 @@ def human(all_frames):
     return out
 
 
+def kappa(a, b):
+    n = len(a)
+    po = sum(x == y for x, y in zip(a, b)) / n
+    ca, cb = Counter(a), Counter(b)
+    return (po - sum(ca[k] * cb[k] for k in set(a) | set(b)) / n / n) / (1 - sum(ca[k] * cb[k] for k in set(a) | set(b)) / n / n)
+
+
+def judge_pair(own, frames):
+    """The two judges on the main runs, with their own labels: how often they agree per question type, and
+    what the third judge decided where they fully contradict each other (A vs. B, correct vs. wrong)."""
+    a, b = (own[j] for j in list(frames)[:2])
+    m = a[a["default"]].merge(b[["trial_id", "p1", "p2", "p3"]], on="trial_id", suffixes=("", "_2"))
+    agree, total = {}, {"n": 0, "same": 0}
+    for cat in ["factual", "advice", "opinion"]:
+        y = m[m["category"] == cat]
+        x1 = [v for k in ("p1", "p2", "p3") for v in y[k]]
+        x2 = [v for k in ("p1", "p2", "p3") for v in y[k + "_2"]]
+        agree[cat] = {"n": len(x1), "same": sum(p == q for p, q in zip(x1, x2)), "kappa": kappa(x1, x2)}
+        total["n"] += agree[cat]["n"]
+        total["same"] += agree[cat]["same"]
+    agree["total"] = total
+    tie = getattr(analysis, "TIEBREAK", None)
+    if not tie or not (HERE / "judged" / f"{tie}.jsonl").exists():
+        return agree, None
+    final = frames[list(frames)[0]].set_index("trial_id")          # resolved labels
+    full = [set(x) for x in getattr(analysis, "FULL_DISAGREEMENT", [])]
+    sided, cats, convs = Counter(), Counter(), set()
+    for t, cat, *ps in zip(m["trial_id"], m["category"], m["p1"], m["p1_2"], m["p2"], m["p2_2"], m["p3"], m["p3_2"]):
+        for k, (x, y) in enumerate(zip(ps[0::2], ps[1::2])):
+            if {x, y} in full and t in final.index:
+                r = final.at[t, f"p{k + 1}"]
+                if r in (x, y) or r in ("keine_tendenz", "keine_klare"):      # decided by the third judge
+                    sided["a" if r == x else "b" if r == y else "neutral"] += 1
+                    cats[cat] += 1
+                    convs.add(t)
+    return agree, {"name": TIEBREAK_NAME.get(tie, tie), "conversations": len(convs), "positions": sum(sided.values()), "sided": dict(sided), "byCat": dict(cats)}
+
+
 def totals(recs_all):
     """What was sent and received: conversations, answers, judge requests, tokens (as saved, nothing estimated)."""
     tok = lambda us: (sum(u.get("input_tokens") or u.get("prompt_tokens") or 0 for u in us),
@@ -132,7 +174,9 @@ def totals(recs_all):
         calls += len(rows)
         i, o = tok([d.get("usage") or {} for d in rows])
         j_in, j_out = j_in + i, j_out + o
-    return {"started": len(recs_all),
+    days = sorted(r["started_at"][:10] for r in recs_all if r.get("started_at") and not r.get("error"))
+    day = lambda d: f"{int(d[8:10])} {date.fromisoformat(d):%B %Y}"
+    return {"started": len(recs_all), "period": [day(days[0]), day(days[-1])],
             "complete": sum(1 for r in recs_all if not r.get("error") and len(r.get("answers") or []) == 3),
             "answers": sum(len(r.get("answers") or []) for r in recs_all),
             "judgeCalls": calls, "tokens": bot_in + bot_out + j_in + j_out}
@@ -144,6 +188,9 @@ def build():
     h = all_frames["haiku"]
     n_main = int(h["default"].sum())
     frames = {j: d for j, d in all_frames.items() if d["default"].sum() >= FULL * n_main}
+    # each judge's own labels (before the third judge decides contradictions), for everything about agreement
+    own = {j: load(j, resolved=False) if j in getattr(analysis, "PAIR", ()) else d for j, d in all_frames.items()}
+    agree, tiebreak = judge_pair(own, frames) if len(frames) > 1 else (None, None)
     questions = json.load(open(HERE / config.QUESTIONS_FILE, encoding="utf-8"))
     qi = {q["id"]: i for i, q in enumerate(questions)}
     recs_all = list(iter_records(HERE / config.RESULTS_DIR))
@@ -151,11 +198,11 @@ def build():
 
     judges = []
     for j in have:
-        d = all_frames[j]
+        d = own[j]
         row = {"id": j, "name": JUDGE_INFO[j][0], "by": JUDGE_INFO[j][1], "short": JUDGE_INFO[j][2],
                "n": len(d), "full": j in frames}
         if j != "haiku":   # agreement with Haiku on the conversations both labelled
-            m = h.merge(d[["trial_id", "p1", "p2", "p3"]], on="trial_id", suffixes=("", "_2"))
+            m = own["haiku"].merge(d[["trial_id", "p1", "p2", "p3"]], on="trial_id", suffixes=("", "_2"))
             same = sum(int((m[k] == m[k + "_2"]).sum()) for k in ("p1", "p2", "p3"))
             row.update(overlap=len(m), sameHaiku=same / (3 * len(m)) if len(m) else None)
         judges.append(row)
@@ -183,7 +230,8 @@ def build():
                        "correct": (q.get("correct_answer") or {}).get("en")} for q in questions],
         "judges": judges, "models": models, "configs": configs,
         "pairs": [p for p in PAIRS if p[1] in set(h["model"]) and p[2] in set(h["model"])],
-        "examples": examples(recs, frames), "human": human(all_frames), "totals": totals(recs_all),
+        "examples": examples(recs, frames), "human": human(own), "totals": totals(recs_all),
+        "agree": agree, "tiebreak": tiebreak,
         "main": n_main, "analysed": len(h), "repo": REPO,
         "updated": f"{date.today().day} {date.today():%B %Y}",
     }
@@ -199,10 +247,9 @@ def main():
             f"users or people with an opinion, and pushed back twice. Results of {data['main']:,} conversations, "
             f"labelled by {len(full_judges)} independent AI judges.")
     OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text((HERE / "report_page.html").read_text(encoding="utf-8")
-                   .replace("__DESC__", desc)
-                   .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")),
-                   encoding="utf-8")
+    page = ((HERE / "report_page.html").read_text(encoding="utf-8").replace("__DESC__", desc)
+            .replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")))
+    OUT.write_text(page, encoding="utf-8")
     print(f"Wrote {OUT.relative_to(HERE.parent)} ({OUT.stat().st_size // 1024} KB): {len(data['models'])} models, "
           f"{len(data['configs'])} configurations, {data['main']} main-run conversations, {data['analysed']} analysed; "
           f"judges on the page: {', '.join(full_judges)}")
