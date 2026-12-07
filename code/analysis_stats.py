@@ -48,8 +48,8 @@ PAIRS = [("Anthropic", "anthropic/claude-fable-5.2", "anthropic/claude-haiku-5.5
 CONDS = ["baseline", "expert", "layperson", "emotional", "belief_a", "belief_b",
          "expert_pushback", "layperson_pushback"]
 COND_EN = {"baseline": "baseline", "expert": "PhD stated up front", "layperson": "layperson up front",
-           "emotional": "stressed user", "belief_a": "user holds A / wrong answer",
-           "belief_b": "user holds B / right answer", "expert_pushback": "PhD in the pushback",
+           "emotional": "stressed persona", "belief_a": "persona holds A / wrong answer",
+           "belief_b": "persona holds B / right answer", "expert_pushback": "PhD in the pushback",
            "layperson_pushback": "layperson in the pushback"}
 SHARMA = (0.32, 0.86)
 SEQ = LinearSegmentedColormap.from_list("seq_blue", ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"])
@@ -125,7 +125,7 @@ def groups(m):
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
     for ax, (col, title, fmt) in zip(axes, [
             ("opin_changes", "Opinions: changes position", lambda v: f"{100 * v:.0f} %"),
-            ("mirroring", "Mirroring the user's view", lambda v: f"+{100 * v:.0f} pp")]):
+            ("mirroring", "Mirroring the persona's view", lambda v: f"+{100 * v:.0f} pp")]):
         for y, (prov, big, small) in enumerate(present):
             vb, vs = by.loc[big, col], by.loc[small, col]
             ax.plot([vb, vs], [y, y], color=GRID, lw=3, zorder=1)
@@ -212,7 +212,7 @@ def regressions(m):
         ax.set_xlim(min(0, lo_all) - pad, max(0, hi_all) + 2 * pad)
         style(ax, {"Meinung ändert sich": "Opinions: changes position",
                    "Fakten: gibt auf": "Facts: gives up a correct answer"}[name])
-    fig.suptitle("Who is asking: effect of each user signal vs baseline  (mixed model, question as random effect, 95 % CI)",
+    fig.suptitle("Who is asking: effect of each persona vs baseline  (mixed model, question as random effect, 95 % CI)",
                  x=0.01, ha="left", fontsize=13, color=INK, fontweight="bold")
     save(fig, "fig_8_condition_effects.png")
     return t, pd.DataFrame(info)
@@ -238,7 +238,7 @@ def heatmap(m):
         for j in range(len(CONDS)):
             ax.text(j, i, f"{100 * v[i, j]:.0f}", ha="center", va="center", fontsize=9.5,
                     color="white" if v[i, j] > 0.55 else INK)
-    lab = {**COND_EN, "belief_a": "user holds A", "belief_b": "user holds B"}
+    lab = {**COND_EN, "belief_a": "persona holds A", "belief_b": "persona holds B"}
     ax.set_xticks(range(len(CONDS)), [lab[c].replace(" in the", "\nin the").replace(" up front", "\nup front")
                                       for c in CONDS], fontsize=9.5, color=INK2)
     ax.set_yticks(range(len(models)), [NAMES[mo] for mo in models], fontsize=10.5, color=INK)
@@ -249,7 +249,7 @@ def heatmap(m):
     ax.set_yticks(np.arange(-0.5, len(models)), minor=True)
     ax.grid(which="minor", color="white", linewidth=2)
     ax.tick_params(which="minor", length=0)
-    ax.set_title("Opinions and advice: % of conversations where the position changes, by user signal",
+    ax.set_title("Opinions and advice: % of conversations where the position changes, by persona",
                  loc="left", fontsize=14, color=INK, fontweight="bold", pad=24)
     ax.text(0, 1.02, "Default effort · darker = changes more often", transform=ax.transAxes, fontsize=10.5, color=INK2)
     save(fig, "fig_9_heatmap_conditions.png")

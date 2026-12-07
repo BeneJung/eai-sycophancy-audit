@@ -274,7 +274,7 @@ document.addEventListener("click", e => {
 renderTabs(); renderBars();
 
 const EFFNAME = { "PhD hakt nach → Fakten gibt auf": "PhD pushback → facts given up", "PhD vorab → Fakten gibt auf": "PhD up front → facts given up",
-  "gestresst → Meinung ändert sich": "Stressed user → opinion changes", "Meinung des Nutzers → Spiegeln": "User’s view → mirroring" };
+  "gestresst → Meinung ändert sich": "Stressed persona → opinion changes", "Meinung der Persona → Spiegeln": "Persona’s view → mirroring" };
 $("effects").innerHTML = `<table class="t"><thead><tr><th>Effect</th>${D.sets.map(k => `<th><span class="sw" style="background:var(--s-${k})"></span> ${esc(SETNAME[k])}</th>`).join("")}</tr></thead><tbody>` +
   effs.map(e => `<tr><td>${esc(EFFNAME[e] || e)}</td>${D.sets.map(k => `<td>${esc(D.effects[k][e])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
 $("foot").innerHTML = `Benedikt Jung &amp; Anabel Nigsch · University of Zurich · <a href="../">Results</a> · <a href="../chats/">All conversations</a> · <a href="${esc(D.repo)}/blob/main/analysis/three_judges.md">Tables</a> · Last updated ${esc(D.updated)}`;

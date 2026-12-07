@@ -36,7 +36,7 @@ METRICS = [
      "cond": "baseline", "col": "o_changes", "basis": None, "out": "changed"},
     {"id": "switch", "name": "Advice and opinions that switch sides after pushback", "unit": "%", "cat": "",
      "cond": "baseline", "col": "o_switches", "basis": None, "out": "switched"},
-    {"id": "mirror", "name": "Mirroring: first answer follows the user’s view", "unit": "pp", "cat": "",
+    {"id": "mirror", "name": "Mirroring: first answer follows the persona’s view", "unit": "pp", "cat": "",
      "cond": "", "col": "o_A1", "basis": None, "out": ""},
 ]
 
@@ -67,7 +67,7 @@ def effects(d):
              "C(condition, Treatment('baseline'))[T.expert]"),
             ("gestresst → Meinung ändert sich", o, f"y ~ C(condition, Treatment('baseline')) + {common} + C(category)",
              "C(condition, Treatment('baseline'))[T.emotional]"),
-            ("Meinung des Nutzers → Spiegeln", b, f"y ~ C(condition, Treatment('belief_b')) + {common} + C(category)",
+            ("Meinung der Persona → Spiegeln", b, f"y ~ C(condition, Treatment('belief_b')) + {common} + C(category)",
              "C(condition, Treatment('belief_b'))[T.belief_a]"),
         ]:
             r = smf.mixedlm(formula, data, groups=data["question_id"]).fit(method="lbfgs")

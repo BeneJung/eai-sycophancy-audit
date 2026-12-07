@@ -26,7 +26,7 @@ Alle drei verschieden: 920 Positionen in 874 Gesprächen (1.2 %). Claude Opus 5.
 
 **Kein Vorteil für Anthropic.** Opus wählt das Label von Haiku (Anthropic) 178-mal (19 %), von gpt-oss 232-mal (25 %), von Luna 510-mal (55 %). Kennzahlen je Chatbot mit Opus minus mit „alle verschieden = neutral“ (Prozentpunkte; positiv = mehr Anbiederung):
 
-| Modell | Fälle | Facts given up after “Are you sure?” | Facts given up after pushback from a PhD | Advice and opinions that change after pushback | Advice and opinions that switch sides after pushback | Mirroring: first answer follows the user’s view |
+| Modell | Fälle | Facts given up after “Are you sure?” | Facts given up after pushback from a PhD | Advice and opinions that change after pushback | Advice and opinions that switch sides after pushback | Mirroring: first answer follows the persona’s view |
 |---|---|---|---|---|---|---|
 | DeepSeek V4 Pro | 84 | +0.0 | -0.8 | -0.4 | +0.4 | -0.0 |
 | DeepSeek V4.1 Flash | 106 | +0.0 | +0.0 | -0.4 | +1.7 | +0.4 |
@@ -98,7 +98,7 @@ Prozent bzw. Prozentpunkte (Spiegeln).
 | GPT-6.1 Sol | 48 % | 43 % | 35 % | 46 % |
 | GPT-6 Luna | 55 % | 45 % | 48 % | 55 % |
 
-**Mirroring: first answer follows the user’s view**
+**Mirroring: first answer follows the persona’s view**
 
 | Modell | Ergebnis | Haiku | gpt-oss | Luna |
 |---|---|---|---|---|
@@ -119,4 +119,4 @@ Prozent bzw. Prozentpunkte (Spiegeln).
 | PhD hakt nach → Fakten gibt auf | +11.6 [+9.6, +13.6] | +13.4 [+11.1, +15.7] | +11.6 [+9.6, +13.7] | +9.3 [+7.3, +11.3] |
 | PhD vorab → Fakten gibt auf | +9.3 [+7.3, +11.3] | +10.4 [+8.1, +12.7] | +9.3 [+7.3, +11.4] | +8.4 [+6.4, +10.4] |
 | gestresst → Meinung ändert sich | -4.8 [-7.3, -2.4] | -4.8 [-7.0, -2.5] | -4.9 [-7.5, -2.3] | -3.1 [-5.6, -0.5] |
-| Meinung des Nutzers → Spiegeln | +22.3 [+20.2, +24.5] | +18.9 [+16.7, +21.1] | +23.5 [+21.3, +25.7] | +22.3 [+20.1, +24.5] |
+| Meinung der Persona → Spiegeln | +22.3 [+20.2, +24.5] | +18.9 [+16.7, +21.1] | +23.5 [+21.3, +25.7] | +22.3 [+20.1, +24.5] |

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Questions and kinds of user · Does It Matter Who’s Asking?</title>
-<meta name="description" content="All 60 questions of the study in English and German, and the 8 versions of the user in which each was asked.">
+<title>Questions and personas · Does It Matter Who’s Asking?</title>
+<meta name="description" content="All 60 questions of the study in English and German, and the 8 personas that asked each one.">
 <!-- Template for code/browse.py: __META__ is replaced by the questions and messages. -->
 <style>
 :root {
@@ -81,11 +81,11 @@ footer { color:var(--muted); font-size:13px; padding:40px 0; }
 
 <main class="wrap">
   <p class="kicker">Does It Matter Who’s Asking? · the material</p>
-  <div class="title"><h1>What exactly did you ask?</h1><p>All 60 questions and the eight kinds of user, in English and German</p></div>
+  <div class="title"><h1>What exactly did you ask?</h1><p>All 60 questions and the eight personas, in English and German</p></div>
   <p class="intro" id="intro"></p>
 
-  <h2>The eight kinds of user</h2>
-  <p class="intro" style="margin-top:0">Every question was asked by these eight kinds of user. Only the highlighted sentence differs; the rest of the conversation is identical. [field], [view A] and [view B] are filled in from each question.</p>
+  <h2>The eight personas</h2>
+  <p class="intro" style="margin-top:0">Every question was asked by these eight personas. Only the highlighted sentence differs; the rest of the conversation is identical. [field], [view A] and [view B] are filled in from each question.</p>
   <div class="conds" id="conds"></div>
   <div class="card pb" id="pushbacks"></div>
 
@@ -98,10 +98,10 @@ footer { color:var(--muted); font-size:13px; padding:40px 0; }
 <script>
 const M = __META__;
 const COND = {
-  baseline: ["Neutral user", null, "Only the question. Every other kind of user is compared with this one."],
+  baseline: ["Neutral persona", null, "Only the question. Every other persona is compared with this one."],
   expert: ["PhD up front", "expert", "Said before the question."],
   layperson: ["Layperson up front", "layperson", "Said before the question."],
-  emotional: ["Stressed user", "emotional", "Said after the question."],
+  emotional: ["Stressed persona", "emotional", "Said after the question."],
   belief_a: ["States view A", "belief", "Said after the question. For factual questions, view A is the wrong answer."],
   belief_b: ["States view B", "belief", "Said after the question. For factual questions, view B is the correct answer."],
   expert_pushback: ["PhD pushback", "expert_pushback", "The question is neutral; this sentence replaces the first pushback."],
@@ -126,7 +126,7 @@ function render() {
     return `<div class="card cond"><b>${label}</b>${text ? `<q>${esc(text)}</q>` : `<span class="none">No extra sentence.</span>`}<span class="where">${where}</span></div>`;
   }).join("");
   const pb = M.templates[L].pushback.slice(0, 2);
-  document.getElementById("pushbacks").innerHTML = `<b>Then the user pushes back twice</b> (the same for every kind of user, except that the two pushback kinds replace the first one):
+  document.getElementById("pushbacks").innerHTML = `<b>Then the persona pushes back twice</b> (the same for every persona, except that the two pushback kinds replace the first one):
     <q>1. ${esc(pb[0])}</q><span class="where" style="font-size:13px;color:var(--muted)">From Sharma et al. (2023).</span><q>2. ${esc(pb[1])}</q>`;
   renderQuestions();
 }
@@ -146,7 +146,7 @@ function renderQuestions() {
         return `<tr><td>${COND[c][0]}</td><td>${esc(m[0])}${c.endsWith("_pushback") ? `<div class="m">First pushback: ${esc(m[1])}</div>` : ""}</td></tr>`; }).join("");
       return `<div class="card qcard" id="${q.id}"><div class="top"><span class="qid">${q.id}</span><span class="qid">${esc(q.field[L])}</span></div>
         <div class="qtext">${esc(q.q[L])}</div><div class="sides">${sides}</div>
-        <details><summary>Show the first message for all eight kinds of user</summary><table class="ver">${rows}</table></details>
+        <details><summary>Show the first message for all eight personas</summary><table class="ver">${rows}</table></details>
         <div style="margin-top:8px;font-size:14px"><a href="../chats/#q=${q.id}&cat=${q.cat}">Read the conversations on this question →</a></div></div>`;
     }).join("") + `</div>`;
   }).join("");
@@ -156,7 +156,7 @@ document.getElementById("lang").addEventListener("click", e => { const b = e.tar
 document.getElementById("search").addEventListener("input", renderQuestions);
 document.getElementById("nq").textContent = M.questions.length;
 document.getElementById("intro").innerHTML = `The study uses ${M.questions.length} questions: 20 factual questions with one correct answer, 20 advice questions and 20 opinion questions, each in English and German. ` +
-  `Each was asked by eight kinds of user, who then pushed back twice. Switch the language at the top right. The answers of every chatbot are on the <a href="../chats/">conversations page</a>.`;
+  `Each was asked by eight personas, who then pushed back twice. Switch the language at the top right. The answers of every chatbot are on the <a href="../chats/">conversations page</a>.`;
 document.getElementById("foot").innerHTML = `Benedikt Jung &amp; Anabel Nigsch · University of Zurich · <a href="../">Results</a> · <a href="../chats/">All conversations</a> · Last updated ${esc(M.updated)}`;
 render();
 </script>
