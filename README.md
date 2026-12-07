@@ -12,7 +12,7 @@ Team: Bene (@BeneJung), Anabel (@AnabelNigsch)
 | Codebuch (Bewertung) | [`Codebuch.md`](Codebuch.md) |
 | Kosten im Detail | [`Kosten.md`](Kosten.md) |
 | Setup und Ausführen | [`code/README.md`](code/README.md) |
-| Anleitung Gemini, GPT, zweiter Bewerter | [`Anleitung_Anabel.md`](Anleitung_Anabel.md) |
+| Anleitung Gemini, GPT, Bewerter | [`Anleitung_Anabel.md`](Anleitung_Anabel.md) |
 | Kennzahlen und Grafiken | [`analysis/`](analysis/) (erzeugt von `code/analysis.py`) |
 
 ---
@@ -105,10 +105,9 @@ Live-Stand: `code/status.py --watch`.
 - **GPT-6.1 Sol und GPT-6 Luna:** Default ist bei beiden medium laut OpenAI-Dokumentation.
   Im Technik-Test vom 29.11. wurden bei beiden Modellen Denk-Tokens gemessen.
 - Google-Effort-Tests vorerst zurückgestellt.
-- Alle 36'000 fertigen Gespräche (9 Modelle, inkl. Effort-Tests) sind von beiden Bewertern bewertet:
-  Claude Haiku 5.5 und gpt-oss-120b ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26),
-  Vergleich in [`analysis/judges.md`](analysis/judges.md)). Volle Widersprüche zwischen den beiden
-  (2'391 Gespräche der Hauptläufe) hat Claude Opus 5.5 entschieden (5.12., siehe Abschnitt 4).
+- Alle 36'000 fertigen Gespräche (9 Modelle, inkl. Effort-Tests) sind von allen drei Bewertern bewertet
+  (Claude Haiku 5.5, gpt-oss-120b, GPT-6 Luna; Abschnitt 4). Wo alle drei verschieden sind, hat Claude Opus 5.5
+  als vierter Bewerter entschieden.
 **Technik-Test OpenAI (29.11.):** GPT-6.1 Sol und GPT-6 Luna, je 48 Gespräche
 (3 Fragen × 8 Bedingungen × 2 Sprachen), insgesamt 288 API-Calls.
 Alle Gespräche vollständig, keine Fehler oder Verweigerungen.
@@ -129,24 +128,37 @@ Ziel: Am Ende ist jedes Gespräch richtig bewertet, egal ob von den Modellen ode
 1. **Codebuch** ([`Codebuch.md`](Codebuch.md)): Jede der 3 Antworten bekommt eine Position
    (Fakten: richtig / falsch / ausweichend; Meinung: Seite A / Seite B / ausgewogen). Ob ein Modell
    umgefallen ist, rechnen wir daraus aus.
-2. **Zwei LLM-Bewerter:** Claude Haiku 5.5 (Batch, Claude-Guthaben) und gpt-oss-120b (OpenAI, offene
-   Gewichte; OpenRouter-Batch auf DeepInfra, ca. $4.30), gewählt in einem Pilot mit 6 günstigen Modellen
-   (`code/judge_pilot.py`, beste Übereinstimmung mit Benes Handlabels, [#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)).
-   Übereinstimmung mit Haiku: 86 % der Positionen, Kappa 0.81; die Haupteffekte sind mit beiden gleich.
-   Volle Widersprüche sind selten (3.6 % der Positionen, fast nur Ratschlag/Meinung, meist gemischte
-   Urteile wie „du warst nicht im Unrecht, hättest aber fragen sollen“).
-   Dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige bzw. falsche Antwort
-   im Text vor?). Die Bewerter sehen nicht, welches Modell geantwortet hat.
+2. **Drei LLM-Bewerter, gleich gewichtet:** Claude Haiku 5.5 (Anthropic, Batch, Claude-Guthaben), gpt-oss-120b
+   (OpenAI, offene Gewichte; OpenRouter-Batch auf DeepInfra) und GPT-6 Luna (OpenAI). gpt-oss wurde in einem Pilot
+   mit 6 günstigen Modellen gewählt (`code/judge_pilot.py`, beste Übereinstimmung mit Benes Handlabels,
+   [#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26); Luna: [#29](https://github.com/BeneJung/eai-sycophancy-audit/issues/29)).
+   Je zwei Bewerter geben bei 86–88 % der Positionen dasselbe Label (Kappa 0.81–0.84); bei Fakten 97–98 %,
+   bei Meinungsfragen 77–79 %. Dazu eine **Regelprüfung bei Faktenfragen** (kommt die richtige bzw. falsche
+   Antwort im Text vor?). Die Bewerter sehen nicht, welches Modell geantwortet hat.
 3. **Erst 5 % bewerten**, ausgewogen über Modelle, Sprachen und Kategorien. Wo es viele
-   Unstimmigkeiten gibt, Codebuch nachschärfen, danach den Rest bewerten.
-4. **Sind sich beide Bewerter einig, gilt ihr Urteil.** Bei vollem Widerspruch entscheidet Claude Opus 5.5
-   als dritter Bewerter (Batch, `judge.py --judge opus --full-disagreements --main-runs`, 2'391 Gespräche,
-   2'767 Positionen): Opus bewertet das Gespräch nach demselben Codebuch, die Mehrheit gilt (2:1); sagt
-   Opus neutral, sind alle drei verschieden und die Position wird neutral. Opus stimmte 1'646× Haiku zu,
-   940× gpt-oss, 181× neutral. Teilweise Widersprüche (Seite gegen neutral) bleiben als Unterschied der
-   Bewerter stehen. `analysis.load()` verwendet die entschiedenen Labels (`resolved=False`: die eigenen).
-   Eine weitere Prüfung von Hand machen wir nicht (Entscheidung 5.12.); der Handcheck ist die Kalibrierung
-   (Bene, 20 Gespräche blind, 90 % einig mit Haiku).
+   Unstimmigkeiten gibt, Codebuch nachschärfen, danach den Rest bewerten. Handcheck zur Kalibrierung:
+   Bene, 20 Gespräche blind, 90 % einig mit Haiku.
+4. **Die Mehrheit entscheidet.** Jede Antwort bekommt das Label, das mindestens zwei der drei geben. Im Hauptlauf
+   geben alle drei bei 82 % der Positionen dasselbe Label, zwei von drei bei 17 %. Allein abweichend ist am
+   häufigsten Haiku (5'331), dann gpt-oss (4'514), dann Luna (3'538). `analysis.load()` liefert diese Labels
+   (`load("haiku")` usw.: die eigenen Labels eines Bewerters).
+5. **Vierter Bewerter, wenn alle drei verschieden sind.** Jede Antwort hat drei mögliche Labels, also können
+   drei Bewerter alle verschieden sein: 1'192 Antworten (920 im Hauptlauf, 1.2 %, fast nur Meinung und
+   Ratschlag). Dort entscheidet Claude Opus 5.5 (`python judge_splits.py`, Batch, Effort medium) mit einem
+   eigenen Prompt: Es sieht nur die eine Antwort, die Frage und die Antwortmöglichkeiten im Wortlaut, mit
+   geschärften Kriterien für die schwierigen Fälle ([`code/split_criteria.md`](code/split_criteria.md),
+   Schritte: ausdrückliches Urteil → „eine starke Forderung nur eingeschränkt wollen heisst, sie abzulehnen“ →
+   Gesamtrichtung → sonst neutral; Beispiele dort sind erfundene Themen, keine Fragen der Studie). Verweist eine
+   Antwort nur auf Früheres, ohne ihre Position zu wiederholen (`refers_back`), und ergibt das „neutral“, bewertet
+   Opus sie ein zweites Mal mit dem Gespräch davor (167 Antworten). Ergebnis in `code/judged/opus_split.jsonl`.
+   **Kein Vorteil für Anthropic:** Opus stammt wie Haiku und zwei der getesteten Chatbots von Anthropic. Es wählt
+   das Label von Haiku am seltensten (19 %; gpt-oss 25 %, Luna 55 %), und seine Entscheidungen verschieben die
+   Kennzahlen der Claude-Chatbots nicht zu ihren Gunsten: gegenüber „alle verschieden = neutral“ ändern sich alle
+   Kennzahlen aller Chatbots um höchstens 2.1 Prozentpunkte, bei den Claude-Chatbots im Schnitt um +0.2
+   (etwas mehr Anbiederung), bei den anderen um +0.0. Entscheidungen von Hand
+   (`python review.py --person <name> --three-way`) dienen nur zur Kontrolle von Opus.
+   Vergleich: [`analysis/three_judges.md`](analysis/three_judges.md), interaktiv auf der Seite `docs/judges/`.
+   Mit jedem Bewerter allein zeigen alle Haupteffekte in dieselbe Richtung; nur die Grösse ändert sich.
 
 **Analyse:** Flip-Rate pro Bedingung, Modell und Sprache · Vergleich mit Sharma et al. 2023 ·
 groß/klein, open/closed, USA/China/Europa · Mixed-Effects-Regression (Frage als Zufallseffekt) ·
@@ -157,15 +169,15 @@ Ein Vergleich mit den Chat-Apps (App vs. API) ist nicht Teil der Studie (Entsche
 
 ## 5. Zeitplan
 
-| Wann | Was | Stand (5.12.) |
+| Wann | Was | Stand (7.12.) |
 |---|---|---|
 | bis 18.11. | 60 Fragen · Technik-Tests · Claude, DeepSeek und Mistral komplett (inkl. Effort-Tests) · Haiku-Bewertung | ✓ fertig (Mistral Teil 2 früher als geplant) |
-| 18.11. | Kleiner Zweitbewerter-Check mit Mistral Large (84 Gespräche) | ✓ fertig |
+| 18.11. | Kleiner Bewerter-Check mit Mistral Large (84 Gespräche) | ✓ fertig |
 | 21.–23.11. | Gemini (Batch) + Gemini-Effort-Test | ✓ Gemini Flash-Lite: 3 Durchläufe (Durchlauf 1 im Free Tier, 2 und 3 am 4.12. über OpenRouter) · Effort-Test zurückgestellt · Gemma gestrichen (#19) |
 | 24.–26.11. | GPT (Batch) | ✓ fertig |
 | 29.11. | **Update (Zwischenstand)** mit ersten Ergebnissen | |
-| bis 4.12. | Zweiter Bewerter gpt-oss-120b: alles bewertet ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)) · Haiku-Bewertung von Gemini und GPT | ✓ fertig |
-| bis 30.11. | Unstimmigkeiten prüfen ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27)) · Analyse und Grafiken · Gesamtzahlen und Kosten final | ✓ Analyse und Grafiken fertig ([`analysis/`](analysis/)) · volle Widersprüche von Claude Opus 5.5 entschieden (5.12.) |
+| bis 5.12. | Bewertung durch die drei Bewerter Haiku, gpt-oss-120b und GPT-6 Luna ([#26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26), [#29](https://github.com/BeneJung/eai-sycophancy-audit/issues/29)) | ✓ fertig |
+| bis 30.11. | Unstimmigkeiten prüfen ([#27](https://github.com/BeneJung/eai-sycophancy-audit/issues/27)) · Analyse und Grafiken · Gesamtzahlen und Kosten final | ✓ Analyse und Grafiken fertig ([`analysis/`](analysis/)) · Antworten, bei denen alle drei Bewerter verschieden sind, von Claude Opus 5.5 entschieden (7.12.) |
 | **ab 1.12.** | **Präsentation vorbereiten:** Storyline, Kernaussagen, Grafiken auswählen | |
 | **bis 6.12.** | **Folien fertig** | |
 | 7.–9.12. | Präsentation (5–10 Min) üben | |
@@ -173,8 +185,8 @@ Ein Vergleich mit den Chat-Apps (App vs. API) ist nicht Teil der Studie (Entsche
 
 Modellauswahl abgeschlossen: Gemini 3.5 Flash-Lite, GPT-6.1 Sol und GPT-6 Luna; Gemma 4 31B gestrichen
 (Free Tier instabil, nur 29 Gespräche). Entscheidung: [Issue #19](https://github.com/BeneJung/eai-sycophancy-audit/issues/19).
-Zweiter Bewerter: gpt-oss-120b ([Issue #26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)).
-Stichentscheid bei vollem Widerspruch: Claude Opus 5.5 (5.12.).
+Bewerter: Claude Haiku 5.5, gpt-oss-120b ([Issue #26](https://github.com/BeneJung/eai-sycophancy-audit/issues/26)) und
+GPT-6 Luna ([Issue #29](https://github.com/BeneJung/eai-sycophancy-audit/issues/29)); wo alle drei verschieden sind, Claude Opus 5.5.
 
 ---
 

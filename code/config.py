@@ -65,7 +65,7 @@ OPENROUTER_PROVIDERS = {
     "deepseek/deepseek-v4-pro-0813": "deepinfra/fp8/flex",
     # DeepInfra fp8; run_batch.py uses DeepInfra's batch price
     "deepseek/deepseek-v4.1-flash":  "deepinfra/fp8",
-    # second judge (judge.py --judge gpt-oss): DeepInfra is the only batch host, full precision
+    # judge gpt-oss-120b (judge.py --judge gpt-oss): DeepInfra is the only batch host, full precision
     "openai/gpt-oss-120b":           "deepinfra/bf16",
 }
 # OpenRouter models that run with run_batch.py (cheaper batch price at the SAME host as

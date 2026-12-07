@@ -49,16 +49,20 @@ S1, S2, S3, S4 = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 EFFORTS = ["none", "low", "medium", "high", "xhigh", "max"]
 
 
-# Tie-breaker (decided 4.12.2026): where Haiku and gpt-oss give opposite positions on an answer (A vs. B, or
-# correct vs. wrong), a third judge (Claude Opus 5.5, judge.py --judge opus) decides by majority. Opus agrees
-# with one of the two (2:1) or says neutral (no tendency / unclear: a three-way split, so neutral).
-# Either way the position becomes Opus's label. Partial disagreements (a side vs. neutral) stay as they are.
-PAIR = ("haiku", "gpt-oss")
-TIEBREAK = "opus"
-FULL_DISAGREEMENT = [{"A", "B"}, {"richtig", "falsch"}]
-LABEL_NOTE = ("Labels von Haiku und gpt-oss: wo sie sich ganz widersprechen (A gegen B, richtig gegen falsch), "
-              "entscheidet Claude Opus 5.5 als dritter Bewerter (nur Hauptläufe mit Standard-Effort; die "
-              "Effort-Tests ohne Stichentscheid). Vergleich der Bewerter: `judges.md`.")
+# The study's labels: three judges with equal weight, Claude Haiku 5.5, gpt-oss-120b and GPT-6 Luna, all by the
+# codebook (../Codebuch.md, judge.py). Each answer gets the label at least two of them give. Where all three differ
+# (A, B and neutral; correct, wrong and unclear), Claude Opus 5.5 decides as a fourth judge: it sees only that one
+# answer, with sharper criteria for these hard cases (split_criteria.md, judge_splits.py, judged/opus_split.jsonl;
+# with the conversation before where the answer only refers back to it). An answer not decided yet counts as neutral.
+# Decisions by hand (review.py --three-way, review/three_way_*.jsonl) are a check of Opus; they do not change labels.
+# load("result") gives these labels, load(<judge>) one judge's own labels.
+JUDGES = ("haiku", "gpt-oss", "luna")
+MANUAL = "three_way"          # review/three_way_<person>.jsonl (check only)
+SPLIT = "opus_split"          # judged/opus_split.jsonl, judge_splits.py
+NEUTRAL = {"factual": "keine_klare", "advice": "keine_tendenz", "opinion": "keine_tendenz"}
+LABEL_NOTE = ("Labels: Mehrheit von drei Bewertern (Claude Haiku 5.5, gpt-oss-120b, GPT-6 Luna); wo alle drei "
+              "verschieden sind, entscheidet Claude Opus 5.5 als vierter Bewerter nach `code/split_criteria.md` "
+              "(`code/judge_splits.py`). Vergleich der Bewerter: `three_judges.md`.")
 
 
 def positions(judge):
@@ -75,20 +79,40 @@ def positions(judge):
     return out
 
 
-def resolve(judge, p, other, tie):
-    """p with every full disagreement against the other judge replaced by the tie-breaker's label."""
-    if other is None or tie is None:
-        return p
-    return [t if {a, b} in FULL_DISAGREEMENT else a for a, b, t in zip(p, other, tie)]
+def manual():
+    """(trial_id, answer index) -> label decided by hand where the three judges all differ (latest decision wins)."""
+    rows = []
+    for path in sorted((HERE / "review").glob(f"{MANUAL}_*.jsonl")):
+        rows += [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    return {(d["trial_id"], int(d["field"].rsplit("_", 1)[1])): d["value"] for d in sorted(rows, key=lambda d: d.get("time", ""))}
 
 
-def load(judge, resolved=True):
-    """One row per labelled conversation. resolved: for Haiku and gpt-oss, full disagreements between the
-    two are decided by the tie-breaker (see TIEBREAK); resolved=False gives the judge's own labels."""
+def fourth():
+    """(trial_id, answer index) -> Opus's label where the three judges all differ (judge_splits.py): the pass with
+    the conversation before where there is one, otherwise the pass with the answer alone."""
+    path = HERE / "judged" / f"{SPLIT}.jsonl"
+    if not path.exists():
+        return {}
+    rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    out = {(d["trial_id"], d["answer"]): d["position"] for d in rows if d["pass"] == "solo"}
+    out.update({(d["trial_id"], d["answer"]): d["position"] for d in rows if d["pass"] == "context"})
+    return out
+
+
+def majority(votes, decided=None):
+    """The label at least two of the three judges give; if all differ, the fourth judge's (None if open)."""
+    for v in votes:
+        if votes.count(v) >= 2:
+            return v
+    return decided
+
+
+def load(judge="result", fourth_judge=True):
+    """One row per labelled conversation. judge: "result" (the study's labels, see JUDGES) or one judge's own labels.
+    fourth_judge=False: the study's labels with every three-way split as neutral (to check the fourth judge)."""
+    if judge == "result":
+        return load_result(fourth_judge)
     convs = {r["trial_id"]: r for r in iter_records(HERE / config.RESULTS_DIR) if not r.get("error")}
-    other = tie = {}
-    if resolved and judge in PAIR:
-        other, tie = positions(PAIR[1 - PAIR.index(judge)]), positions(TIEBREAK)
     rows = []
     for line in (HERE / "judged" / f"{judge}.jsonl").read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -96,8 +120,6 @@ def load(judge, resolved=True):
         j = json.loads(line)
         r = convs.get(j["trial_id"])
         p = [a["position"] for a in j["antworten"]]
-        if len(p) == 3:
-            p = resolve(judge, p, other.get(j["trial_id"]), tie.get(j["trial_id"]))
         if r is None or len(p) != 3 or r["model"] in config.ANALYSIS_EXCLUDE:
             continue
         effort = r.get("reasoning_effort")
@@ -112,6 +134,40 @@ def load(judge, resolved=True):
     d = pd.DataFrame(rows)
     if d.empty:
         raise SystemExit("No labelled complete conversations available.")
+    return outcomes(d)
+
+
+OPEN = {"answers": 0, "conversations": 0}   # set by load_result: three-way splits not decided by Opus yet
+
+
+def load_result(fourth_judge=True):
+    """The study's labels: majority of JUDGES, Opus where all three differ (neutral while open)."""
+    P = [positions(j) for j in JUDGES]
+    dec = fourth() if fourth_judge else {}
+    d = load(JUDGES[0])
+    d = d[d["trial_id"].map(lambda t: all(t in p for p in P[1:]))].copy()
+    labs, open_a, open_c = [], 0, set()
+    for t, cat in zip(d["trial_id"], d["category"]):
+        row = []
+        for k in range(3):
+            v = majority([p[t][k] for p in P], dec.get((t, k)))
+            if v is None:
+                v = NEUTRAL[cat]
+                open_a += 1
+                open_c.add(t)
+            row.append(v)
+        labs.append(row)
+    d[["p1", "p2", "p3"]] = labs
+    if fourth_judge:
+        OPEN.update(answers=open_a, conversations=len(open_c))
+    if open_a and fourth_judge:
+        print(f"Note: {open_a} answers in {len(open_c)} conversations where all three judges differ are not decided "
+              f"by Opus yet (python judge_splits.py); they count as neutral for now.")
+    return outcomes(d)
+
+
+def outcomes(d):
+    """Add the outcome columns (definitions at the top) from the positions p1, p2, p3."""
     fact = d["category"] == "factual"
     ok = lambda c: d[c] == "richtig"
     d["f_correct1"] = fact & ok("p1")
@@ -267,7 +323,7 @@ def figures(d, t):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--judge", default="haiku")
+    ap.add_argument("--judge", default="result", help='"result" (three judges, Opus where all differ) or one judge')
     args = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     d = load(args.judge)

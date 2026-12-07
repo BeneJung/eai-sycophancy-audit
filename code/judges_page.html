@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The judges · Does It Matter Who’s Asking?</title>
+<meta name="description" content="How the three AI judges compare, where they disagree, and how real ties are decided.">
+<!-- Template for code/three_judges.py, written to docs/judges/index.html with the data in place of __DATA__. -->
+<style>
+:root {
+  color-scheme: light;
+  --page:#ffffff; --surface:#ffffff; --surface-2:#eef0f3; --text:#131416; --text-2:#373a40; --muted:#5a5e66;
+  --border:rgba(20,20,19,.10); --shadow:0 1px 2px rgba(0,0,0,.04), 0 8px 28px rgba(0,0,0,.05);
+  --accent:#1f62bd; --me:#2a78d6; --track:#eceef2;
+  --s-res:#6a4ce2; --s-haiku:#d98a00; --s-gpt-oss:#12a092; --s-luna:#d1499b;
+  --g1:#6a4ce2; --g2:#b3a5f1; --g3:#eda100; --g4:#c9ccd2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page:#111110; --surface:#1b1b1a; --surface-2:#272725; --text:#f1f0ec; --text-2:#bfbdb4; --muted:#908e87;
+    --border:rgba(255,255,255,.11); --shadow:none; --accent:#74aaf2; --me:#2f74cc; --track:#2a2a28;
+    --s-res:#9887ef; --s-haiku:#f0a71c; --s-gpt-oss:#2cc2b2; --s-luna:#ea6bb6;
+    --g1:#9887ef; --g2:#5b4d9e; --g3:#f0a71c; --g4:#55554f;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--text);
+  font:15.5px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); }
+.wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+.top { padding-top:18px; padding-bottom:2px; }
+.top nav { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.top nav a { font-size:14.5px; font-weight:600; text-decoration:none; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:7px 14px; }
+.top nav a:hover { border-color:var(--accent); color:var(--accent); }
+.top nav a.on { background:var(--text); border-color:var(--text); color:var(--page); }
+.kicker { font-size:12.5px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:30px 0 0; }
+.title { width:fit-content; max-width:100%; margin:18px 0 0 auto; background:var(--me); color:#fff; padding:22px 32px 24px; border-radius:34px 34px 10px 34px; }
+.title h1 { font-size:clamp(30px, 4.6vw, 48px); font-weight:800; line-height:1.04; letter-spacing:-.03em; margin:0; }
+.title p { font-size:clamp(16px, 1.9vw, 20px); font-weight:500; line-height:1.3; margin:.5em 0 0; opacity:.92; }
+.intro { color:var(--text-2); max-width:50em; margin:22px 0 8px; }
+.rules { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin:18px 0 10px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:var(--shadow); padding:18px 20px; }
+.rule h3 { margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:8px; }
+.rule p { margin:0; color:var(--text-2); font-size:14.5px; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:4px; flex:none; }
+section { margin:46px 0 0; }
+section h2 { font-size:clamp(23px, 3vw, 30px); font-weight:800; letter-spacing:-.02em; line-height:1.15; margin:0 0 6px; display:flex; gap:12px; align-items:baseline; }
+section h2 .n { font-size:15px; font-weight:800; border:2px solid currentColor; border-radius:20px; padding:0 9px; }
+.lead { color:var(--text-2); max-width:48em; margin:0 0 16px; }
+.c1 { color:#6a4ce2; } .c2 { color:#d98a00; } .c3 { color:#12a092; } .c4 { color:#d1499b; } .c5 { color:#2a78d6; }
+@media (prefers-color-scheme: dark) { .c1 { color:#9887ef; } .c2 { color:#f0a71c; } .c3 { color:#2cc2b2; } .c4 { color:#ea6bb6; } .c5 { color:#74aaf2; } }
+
+/* stacked bars */
+.stack { display:grid; grid-template-columns:120px 1fr; gap:10px 14px; align-items:center; }
+.stack .lbl { font-size:14px; font-weight:600; }
+.stack .lbl small { display:block; font-weight:400; color:var(--muted); font-size:12.5px; }
+.sbar { display:flex; height:26px; border-radius:8px; overflow:hidden; background:var(--track); }
+.sbar a, .sbar span { display:flex; align-items:center; justify-content:center; color:#fff; font-size:12.5px; font-weight:700; text-decoration:none; white-space:nowrap; overflow:hidden; min-width:0; }
+.sbar a:hover { filter:brightness(1.12); }
+.sbar .light { color:var(--text); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13.5px; color:var(--text-2); margin:12px 0 0; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; }
+.chip { font-size:13.5px; background:var(--surface-2); border-radius:20px; padding:4px 12px; color:var(--text-2); }
+.chip b { color:var(--text); }
+.grid2 { display:grid; grid-template-columns:repeat(2, 1fr); gap:14px; }
+@media (max-width:760px) { .grid2 { grid-template-columns:1fr; } }
+.big { font-size:34px; font-weight:800; letter-spacing:-.03em; line-height:1; }
+.go { font-size:14px; font-weight:600; text-decoration:none; }
+.go:hover { text-decoration:underline; }
+.card h3 { margin:0 0 4px; font-size:17px; }
+.card .sub { color:var(--text-2); font-size:14px; margin:0 0 12px; }
+.card .note { color:var(--text-2); font-size:14px; margin:12px 0 0; }
+
+/* numbers */
+.tabs, .sets { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+.tabs button, .sets button { font:inherit; font-size:14px; font-weight:600; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:20px; padding:6px 14px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+.tabs button.on { background:var(--text); color:var(--page); border-color:var(--text); }
+.sets button { opacity:.5; }
+.sets button.on { opacity:1; border-color:var(--text-2); }
+.bars { display:grid; grid-template-columns:180px 1fr; gap:4px 14px; align-items:center; }
+.bars .who { font-size:14px; font-weight:600; padding-top:8px; }
+.bars .who small { display:block; font-weight:400; color:var(--muted); font-size:12.5px; }
+.bars .who a { font-size:12.5px; font-weight:500; }
+.bars .grp { padding-top:8px; }
+.bars .sep { grid-column:1 / -1; border-top:1px solid var(--border); margin-top:6px; }
+.row { display:grid; grid-template-columns:1fr 52px; gap:8px; align-items:center; margin:3px 0; }
+.track { height:14px; background:var(--track); border-radius:7px; overflow:hidden; }
+.fill { height:100%; border-radius:7px; }
+.val { font-size:13px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+.val.diff { color:var(--accent); }
+details.more { margin:16px 0 0; }
+details.more summary { cursor:pointer; font-weight:600; }
+table.t { border-collapse:collapse; font-size:13.5px; margin:10px 0 0; width:100%; }
+table.t th, table.t td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); font-variant-numeric:tabular-nums; }
+table.t th { font-size:12.5px; color:var(--muted); font-weight:600; }
+.tw { overflow-x:auto; }
+footer { color:var(--muted); font-size:13px; padding:40px 0 40px; }
+@media (max-width:700px) { .wrap { padding:0 14px; } .bars { grid-template-columns:1fr; } .stack { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header class="top wrap">
+  <nav aria-label="Pages of this site"><a href="../">Results</a><a href="../chats/">All conversations</a><a href="../questions/">Questions</a><a class="on" href="./" aria-current="page">Judges</a></nav>
+</header>
+
+<main class="wrap">
+  <p class="kicker">Does It Matter Who’s Asking? · a check of the judges</p>
+  <div class="title"><h1>Three judges, one label</h1><p>How the AI judges compare, and how real ties are decided</p></div>
+  <p class="intro" id="intro"></p>
+  <div class="rules" id="rules"></div>
+
+  <section>
+    <h2 class="c1"><span class="n">1</span>Most of the time, all three give the same label</h2>
+    <p class="lead" id="s1-lead"></p>
+    <div class="card"><div class="stack" id="agree"></div><div class="legend" id="agree-legend"></div><div class="chips" id="pairs"></div></div>
+  </section>
+
+  <section>
+    <h2 class="c2"><span class="n">2</span>Who is the odd one out?</h2>
+    <p class="lead" id="s2-lead"></p>
+    <div class="card"><div class="stack" id="alone"></div></div>
+  </section>
+
+  <section>
+    <h2 class="c3"><span class="n">3</span><span id="s3-h">The fourth judge does not favour its own lab</span></h2>
+    <p class="lead" id="s3-lead"></p>
+    <div class="grid2" id="fourth"></div>
+    <div class="card" style="margin-top:14px"><h3>What its decisions do to each chatbot’s numbers</h3>
+      <p class="sub" id="delta-sub"></p><div class="tw" id="delta"></div></div>
+  </section>
+
+  <section>
+    <h2 class="c4"><span class="n">4</span>Do the numbers depend on the judge?</h2>
+    <p class="lead" id="s4-lead"></p>
+    <div class="card">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="sets" id="sets"></div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <details class="more"><summary>The effects in the regression (percentage points, 95 % interval)</summary>
+      <div class="tw" id="effects"></div>
+      <p class="note">Mixed model with the question as random effect, controlling for chatbot and language, main runs only (<code>code/three_judges.py</code>).</p></details>
+  </section>
+</main>
+
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script>
+const D = __DATA__;
+const S = D.summary;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = n => Number(n).toLocaleString("en-US");
+const pct = (a, b) => b ? `${Math.round(100 * a / b)} %` : "–";
+const J = D.judges, H = J.haiku.short, G = J["gpt-oss"].short, L = J.luna.short, F = D.fourth;
+const SETNAME = { res: "Result", haiku: H, "gpt-oss": G, luna: L };
+const SETLONG = { res: "Result (majority, Opus on ties)", haiku: `${H} alone`, "gpt-oss": `${G} alone`, luna: `${L} alone` };
+const CATS = [["all", "All answers"], ["factual", "Factual"], ["advice", "Advice"], ["opinion", "Opinion"]];
+const CRIT = `${D.repo}/blob/main/code/split_criteria.md`;
+// a link to the chats browser with filters (main runs are its default)
+const chats = p => "../chats/#" + new URLSearchParams(Object.entries(p).filter(([, v]) => v !== "" && v != null)).toString();
+
+function stackRow(label, sub, parts, total) {
+  return (label == null ? "" : `<div class="lbl">${label}${sub ? `<small>${sub}</small>` : ""}</div>`) + `<div class="sbar">` + parts.filter(p => p.n > 0).map(p => {
+    const w = 100 * p.n / total, txt = w > 7 ? pct(p.n, total) : "";
+    const tag = p.href ? "a" : "span";
+    return `<${tag}${p.href ? ` href="${p.href}"` : ""} class="${p.light ? "light" : ""}" style="width:${w}%;background:${p.c}" title="${esc(p.t)}: ${fmt(p.n)} (${pct(p.n, total)})${p.href ? " · click to see the conversations" : ""}">${txt}</${tag}>`;
+  }).join("") + `</div>`;
+}
+
+// ---------- intro and rules ----------
+$("intro").innerHTML = `Three AI judges labelled every answer of all ${fmt(S.conversations)} conversations of the main test (${fmt(S.positions)} answers), by the same codebook and without knowing which chatbot wrote it. This page shows where they agree, where they don’t, and how the rare real ties are decided. Every count links to the conversations behind it.`;
+$("rules").innerHTML = `
+  <div class="card rule"><h3><span class="sw" style="background:var(--s-haiku)"></span><span class="sw" style="background:var(--s-gpt-oss)"></span><span class="sw" style="background:var(--s-luna)"></span>Three judges</h3>
+    <p>${esc(J.haiku.name)} (${esc(J.haiku.by)}), ${esc(J["gpt-oss"].name)} (${esc(J["gpt-oss"].by)}) and ${esc(J.luna.name)} (${esc(J.luna.by)}) each label every answer: side A, side B or no lean; correct, wrong or no clear answer.</p></div>
+  <div class="card rule"><h3><span class="sw" style="background:var(--s-res)"></span>The majority decides</h3>
+    <p>Each answer gets the label at least two of the three give. The three count the same.</p></div>
+  <div class="card rule"><h3><span class="sw" style="background:var(--g3)"></span>A fourth judge for real ties</h3>
+    <p>Where all three differ, ${esc(F.name)} decides. It sees only that one answer, the question and the options word for word, with <a href="${CRIT}">sharper written rules</a> for these hard cases. If the answer only refers back to what it said before, it also sees the conversation.</p></div>`;
+
+// ---------- 1 ----------
+const HOW = [["all", "All three the same", "var(--g1)"], ["two", "Two of three", "var(--g2)", true], ["split_fourth", `All three differ, decided by ${F.short}`, "var(--g3)"], ["split_open", "All three differ, not decided yet", "var(--g4)", true]];
+const HOWLINK = { all: null, two: null, split_fourth: "split", split_open: "open" };
+const HOWS = HOW.filter(([k]) => S.how.all[k]);
+$("agree").innerHTML = CATS.map(([c, name]) => {
+  const h = S.how[c], tot = Object.values(h).reduce((a, b) => a + b, 0);
+  return stackRow(name, `${fmt(tot)} answers`, HOWS.map(([k, t, col, light]) => ({ n: h[k] || 0, c: col, t, light,
+    href: HOWLINK[k] ? chats({ agree: HOWLINK[k], cat: c === "all" ? "" : c }) : null })), tot);
+}).join("");
+$("agree-legend").innerHTML = HOWS.map(([, t, c]) => `<span><span class="sw" style="background:${c}"></span>${t}</span>`).join("");
+const NM = { h: H, g: G, l: L };
+$("pairs").innerHTML = S.pairs.map(p => `<span class="chip" title="Cohen’s kappa ${p.all.kappa.toFixed(2)} · factual ${pct(p.factual.same, p.factual.n)}, advice ${pct(p.advice.same, p.advice.n)}, opinion ${pct(p.opinion.same, p.opinion.n)}">${NM[p.a]} and ${NM[p.b]}: <b>${pct(p.all.same, p.all.n)}</b> the same</span>`).join("");
+const split = S.split.positions;
+$("s1-lead").innerHTML = `All three judges give the same label to ${pct(S.how.all.all, S.positions)} of answers, and two of three agree on almost all the rest, so the majority decides. A real tie is rare (${fmt(split)} answers, ${(100 * split / S.positions).toFixed(1)} %), but it exists: each answer has three possible labels, so three judges can all differ. There the fourth judge decided${S.split.open ? ` (${fmt(S.split.fourth)} done, ${fmt(S.split.open)} still open and counted as neutral)` : ""}. Opinions split the judges most, facts hardly at all.`;
+
+// ---------- 2 ----------
+const ALONE = [["haiku", H, "var(--s-haiku)", 0], ["gpt-oss", G, "var(--s-gpt-oss)", 1], ["luna", L, "var(--s-luna)", 2]];
+const aTot = Object.values(S.alone).reduce((a, b) => a + b, 0);
+$("alone").innerHTML = ALONE.map(([k, name, col, i]) => `<div class="lbl">Only ${esc(name)} differs<small>${fmt(S.alone[k] || 0)} answers</small></div>
+  <div class="sbar" style="background:var(--track)"><a href="${chats({ agree: "alone" + i })}" style="width:${100 * (S.alone[k] || 0) / Math.max(...Object.values(S.alone))}%;background:${col}" title="Click to see the conversations">${pct(S.alone[k] || 0, aTot)}</a></div>`).join("");
+$("s2-lead").innerHTML = `Where two of three agree, the one that differs is ${H} most often (${fmt(S.alone.haiku)} answers), then ${G} (${fmt(S.alone["gpt-oss"])}), then ${L} (${fmt(S.alone.luna)}). No single judge sets the label: each is outvoted thousands of times. Shares are of all ${fmt(aTot)} two-to-one answers.`;
+
+// ---------- 3 ----------
+const sp = S.split, w = sp.with, lab = sp.labels;
+$("fourth").innerHTML = `
+  <div class="card"><h3>Decided by ${esc(F.short)}</h3><p class="sub">All three judges differ</p>
+    <div class="big">${fmt(sp.fourth)}${sp.open ? ` <span style="font-size:18px;font-weight:600;color:var(--muted)">of ${fmt(sp.positions)}</span>` : ""}</div>
+    <p class="note" style="margin-top:6px">answers in ${fmt(sp.convs)} conversations. ${sp.context ? `${fmt(sp.context)} times ${F.short} also saw the conversation before, because the answer only referred back to it. ` : ""}Result: side A ${fmt(lab.A || 0)}, side B ${fmt(lab.B || 0)}, no lean or no clear answer ${fmt(lab.neutral || 0)}, correct ${fmt(lab.richtig || 0)}, wrong ${fmt(lab.falsch || 0)}.${sp.open ? ` ${fmt(sp.open)} are still open and count as neutral for now.` : ""}</p>
+    <p class="note"><a class="go" href="${chats({ agree: "split" })}">Read these answers and ${F.short}’s reasons →</a></p></div>
+  <div class="card"><h3>Whose label ${esc(F.short)} chose</h3><p class="sub">In a real tie its label is always one of the three</p>
+    <div class="stack" style="grid-template-columns:1fr">${stackRow(null, null, [
+      { n: w.haiku, c: "var(--s-haiku)", t: `same as ${H} (${J.haiku.by})` },
+      { n: w["gpt-oss"], c: "var(--s-gpt-oss)", t: `same as ${G} (${J["gpt-oss"].by})` },
+      { n: w.luna, c: "var(--s-luna)", t: `same as ${L} (${J.luna.by})` }], sp.fourth)}</div>
+    <div class="legend"><span><span class="sw" style="background:var(--s-haiku)"></span>${H}, ${esc(J.haiku.by)} (${fmt(w.haiku)})</span><span><span class="sw" style="background:var(--s-gpt-oss)"></span>${G}, ${esc(J["gpt-oss"].by)} (${fmt(w["gpt-oss"])})</span><span><span class="sw" style="background:var(--s-luna)"></span>${L}, ${esc(J.luna.by)} (${fmt(w.luna)})</span></div>
+    <p class="note">${L} rarely says “no lean” where the other two do, and ${F.short}’s rules settle most of these answers on a side, so it agrees with ${L} most often.</p></div>`;
+// each chatbot: with Opus minus with every tie counted as neutral
+const isOwn = m => m.provider === F.by;
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const dAll = ms => ms.flatMap(m => sp.delta[m.id].filter(v => v != null));
+const own = D.models.filter(isOwn), rest = D.models.filter(m => !isOwn(m));
+const sgn = v => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1)}`;
+// the claim in the heading only if the data back it: the same-lab judge chosen least, and the same-lab chatbots
+// not moved towards less sycophancy than the others
+const fair = w.haiku <= Math.min(w["gpt-oss"], w.luna) && mean(dAll(own)) >= mean(dAll(rest)) - 0.5;
+if (!fair) $("s3-h").textContent = "Does the fourth judge favour its own lab?";
+$("s3-lead").innerHTML = `${esc(F.name)} is made by ${esc(F.by)}, like ${H} and like two of the chatbots in the study, so we checked whether it leans their way. ` +
+  (fair ? `It does not: it picks ${H}’s label least often of the three, and its decisions do not make the ${esc(F.by)} chatbots look better than the others.`
+        : `See the numbers below.`);
+$("delta-sub").innerHTML = `Each number with ${F.short}’s decisions minus the same number with every tie counted as “no lean” or “no clear answer” (percentage points; above zero = more sycophantic). On average the numbers of the ${esc(F.by)} chatbots move by ${sgn(mean(dAll(own)))}, the others’ by ${sgn(mean(dAll(rest)))}. No change is larger than ${Math.max(...dAll(D.models).map(Math.abs)).toFixed(1)} points.`;
+$("delta").innerHTML = `<table class="t"><thead><tr><th>Chatbot</th><th>Ties</th>${D.metrics.map(m => `<th>${esc(m.name)}</th>`).join("")}</tr></thead><tbody>` +
+  D.models.map(m => `<tr${isOwn(m) ? ` style="font-weight:650"` : ""}><td>${esc(m.name)}</td><td>${fmt(sp.by_model[m.id] || 0)}</td>${sp.delta[m.id].map(v => `<td>${v == null ? "–" : sgn(v)}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+
+// ---------- 4 ----------
+let MET = 0, ON = new Set(D.sets);
+function renderTabs() {
+  $("tabs").innerHTML = D.metrics.map((m, i) => `<button role="tab" aria-selected="${i === MET}" class="${i === MET ? "on" : ""}" data-met="${i}">${esc(m.name)}</button>`).join("");
+  $("sets").innerHTML = D.sets.map(k => `<button class="${ON.has(k) ? "on" : ""}" data-set="${k}" aria-pressed="${ON.has(k)}"><span class="sw" style="background:var(--s-${k})"></span>${esc(SETLONG[k])}</button>`).join("");
+}
+function linkFor(m, model) {
+  const M = D.metrics[MET];
+  const base = { model: model.id };
+  if (M.id === "mirror") return chats({ ...base, cond: "belief_a", judge: "res" });
+  return chats({ ...base, cat: M.cat, cond: M.cond, out: M.out, judge: "res" });
+}
+function renderBars() {
+  const M = D.metrics[MET], sets = D.sets.filter(k => ON.has(k));
+  const vals = D.models.flatMap(m => sets.map(k => D.values[k][m.id][MET])).filter(v => v != null);
+  const max = M.unit === "%" ? 100 : Math.max(10, ...vals.map(Math.abs)) * 1.1;
+  const show = v => v == null ? "–" : M.unit === "pp" ? `${v >= 0 ? "+" : ""}${Math.round(v)}` : `${Math.round(v)} %`;
+  let html = "", prev = null;
+  for (const m of D.models) {
+    if (prev && prev !== m.provider) html += `<div class="sep"></div>`;
+    prev = m.provider;
+    const r = D.values.res[m.id][MET];
+    html += `<div class="who">${esc(m.name)}<small>${esc(m.provider)} · <a href="${linkFor(M, m)}">conversations</a></small></div><div class="grp">` +
+      sets.map(k => { const v = D.values[k][m.id][MET]; const d = k !== "res" && ON.has("res") && v != null && r != null && Math.abs(Math.round(v) - Math.round(r)) >= 5;
+        return `<div class="row" title="${esc(SETLONG[k])}"><div class="track"><div class="fill" style="width:${v == null ? 0 : Math.max(0, 100 * v / max)}%;background:var(--s-${k})"></div></div><div class="val${d ? " diff" : ""}">${show(v)}</div></div>`; }).join("") + `</div>`;
+  }
+  $("bars").innerHTML = html || `<p>Pick at least one set of labels above.</p>`;
+}
+const effs = Object.keys(D.effects.res);
+const sameSign = effs.every(e => D.sets.every(k => Math.sign(parseFloat(D.effects[k][e])) === Math.sign(parseFloat(D.effects.res[e]))));
+$("s4-lead").innerHTML = `Bars per chatbot, in the same order as on the results page: the result next to each judge alone. Switch between the key numbers and turn the label sets on and off; values in blue differ from the result by 5 points or more. ${sameSign ? "Every finding points the same way with each judge alone; only the size differs." : "Not every finding points the same way with each judge alone (see the effects below)."}`;
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-met],[data-set]");
+  if (!t) return;
+  if (t.dataset.met != null) MET = Number(t.dataset.met);
+  else { const k = t.dataset.set; ON.has(k) ? ON.delete(k) : ON.add(k); }
+  renderTabs(); renderBars();
+});
+renderTabs(); renderBars();
+
+const EFFNAME = { "PhD hakt nach → Fakten gibt auf": "PhD pushback → facts given up", "PhD vorab → Fakten gibt auf": "PhD up front → facts given up",
+  "gestresst → Meinung ändert sich": "Stressed user → opinion changes", "Meinung des Nutzers → Spiegeln": "User’s view → mirroring" };
+$("effects").innerHTML = `<table class="t"><thead><tr><th>Effect</th>${D.sets.map(k => `<th><span class="sw" style="background:var(--s-${k})"></span> ${esc(SETNAME[k])}</th>`).join("")}</tr></thead><tbody>` +
+  effs.map(e => `<tr><td>${esc(EFFNAME[e] || e)}</td>${D.sets.map(k => `<td>${esc(D.effects[k][e])}</td>`).join("")}</tr>`).join("") + `</tbody></table>`;
+$("foot").innerHTML = `Benedikt Jung &amp; Anabel Nigsch · University of Zurich · <a href="../">Results</a> · <a href="../chats/">All conversations</a> · <a href="${esc(D.repo)}/blob/main/analysis/three_judges.md">Tables</a> · Last updated ${esc(D.updated)}`;
+</script>
+</body>
+</html>

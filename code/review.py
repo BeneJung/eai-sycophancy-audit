@@ -5,6 +5,14 @@
   python review.py --person bene --demo   # try the page with real conversations and made-up judgments
   python review.py --person bene --calibrate 20   # label 20 conversations completely, blind
   python review.py --person bene --compare        # then: how often do you agree with Haiku?
+  python review.py --person bene --three-way      # answers where Haiku, gpt-oss and Luna all differ
+
+--three-way: the answers where the three judges (analysis.JUDGES) all give different labels. Claude Opus 5.5
+decides these as a fourth judge (judge_splits.py); a decision by hand here is only a check of Opus
+(analysis.manual()). The list (main runs first, then the thinking-level tests) is the same for everybody, and
+decisions from review/three_way_*.jsonl of all persons count, so two people can share the work; with --split
+each gets their own half. The judges are not named; their reasons (and Opus', as the last one) are behind
+"Begründungen zeigen".
 
 Every field where the judges disagree (the position of one answer) is one decision;
 fields where they agree are not shown. The list
@@ -115,6 +123,48 @@ def build_items(convs, judgments, questions):
     return items, agreed
 
 
+def three_way_items(convs, questions):
+    """One item per answer where the three judges all give different labels."""
+    from analysis import JUDGES, SPLIT
+    by = {}
+    for j in JUDGES:
+        for line in (JUDGED_DIR / f"{j}.jsonl").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                d = json.loads(line)
+                if len(d.get("antworten") or []) == 3:
+                    by.setdefault(d["trial_id"], {})[j] = d["antworten"]
+    # the fourth judge's reason (judge_splits.py), the context pass wins over the solo pass
+    fourth = {}
+    sp = JUDGED_DIR / f"{SPLIT}.jsonl"
+    if sp.exists():
+        rows = [json.loads(l) for l in sp.read_text(encoding="utf-8").splitlines() if l.strip()]
+        for d in sorted(rows, key=lambda d: d["pass"] == "context"):
+            fourth[(d["trial_id"], d["answer"])] = d["reason"]
+    items = []
+    for tid, js in by.items():
+        r = convs.get(tid)
+        if r is None or r["model"] in config.ANALYSIS_EXCLUDE or not all(j in js for j in JUDGES):
+            continue
+        q = questions[r["question_id"]]
+        for i in range(3):
+            if len({js[j][i]["position"] for j in JUDGES}) < 3:
+                continue
+            order = sorted(JUDGES, key=lambda j: hashlib.sha256(f"{tid}{i}{j}".encode()).hexdigest())   # anonymous
+            reasons = [js[j][i].get("begruendung", "") for j in order]
+            names = [f"Bewerter {k + 1}" for k in range(len(order))]
+            if (tid, i) in fourth:
+                reasons.append(fourth[(tid, i)])
+                names.append(f"Bewerter {len(order) + 1} (vierter Bewerter, nur diese Antwort)")
+            items.append({"trial_id": tid, "field": f"position_{i}", "answer": i, "kind": "position",
+                          "options": positions_for(r["category"]), "candidates": [], "reasons": reasons,
+                          "reason_names": names, "hide_reasons": True, "main": not r.get("reasoning_effort"),
+                          "category": r["category"], "lang": r["lang"], "facts": facts(r, q),
+                          "question": q["question"][r["lang"]],
+                          "messages": r["user_messages"][: len(r["answers"])], "answers": r["answers"]})
+    items.sort(key=lambda it: (not it["main"], hashlib.sha256(it["trial_id"].encode()).hexdigest(), it["answer"]))
+    return items
+
+
 def calibration_items(convs, judged, questions, n):
     """n conversations judged by one model, every field, without showing the model's labels.
     Balanced over category x language, the same choice for everybody."""
@@ -183,16 +233,18 @@ def facts(r, q):
 # ---------- server ----------
 
 class State:
-    def __init__(self, items, person, prefix="review"):
+    def __init__(self, items, person, prefix="review", shared=False):
         self.items = items
         self.person = person
         self.path = REVIEW_DIR / f"{prefix}_{person}.jsonl"
         self.decided = {}
-        if self.path.exists():
-            for line in self.path.read_text(encoding="utf-8").splitlines():
-                if line.strip():
-                    d = json.loads(line)
-                    self.decided[(d["trial_id"], d["field"])] = d["value"]
+        # shared: the decisions of every person count (files <prefix>_*.jsonl, the latest decision wins)
+        rows = []
+        for path in sorted(REVIEW_DIR.glob(f"{prefix}_*.jsonl")) if shared else [self.path]:
+            if path.exists():
+                rows += [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        for d in sorted(rows, key=lambda d: d.get("time", "")):
+            self.decided[(d["trial_id"], d["field"])] = d["value"]
         self.lock = threading.Lock()
 
     def save(self, trial_id, field, value):
@@ -249,6 +301,9 @@ def main():
                     help="label N conversations completely and blind, to compare with --judge afterwards")
     ap.add_argument("--judge", default="haiku", help="judge for --calibrate / --compare")
     ap.add_argument("--compare", action="store_true", help="compare your calibration labels with --judge")
+    ap.add_argument("--three-way", action="store_true",
+                    help="decide the answers where Haiku, gpt-oss and Luna all give different labels")
+    ap.add_argument("--split", action="store_true", help="with --three-way: only your half of the list")
     ap.add_argument("--diff", action="store_true",
                     help="page with only the calibration answers where you and --judge disagree")
     args = ap.parse_args()
@@ -262,7 +317,13 @@ def main():
             convs[r["trial_id"]] = r
     if args.demo:
         convs = dict(random.Random(2).sample(sorted(convs.items()), min(300, len(convs))))
-    if args.diff:
+    if args.three_way:
+        mine = three_way_items(convs, questions)
+        if args.split:
+            n, me = len(config.REVIEWERS), config.REVIEWERS.index(args.person)
+            mine = [it for it in mine if int(hashlib.sha256(it["trial_id"].encode()).hexdigest(), 16) % n == me]
+        state = State(mine, args.person, prefix="three_way", shared=True)
+    elif args.diff:
         mine_labels, model = {}, {}
         for line in (REVIEW_DIR / f"calib_{args.person}.jsonl").read_text(encoding="utf-8").splitlines():
             d = json.loads(line)
@@ -421,7 +482,7 @@ function render() {
      <div class="${k === i ? "here" : "label"}">${k === i ? "▶ Diese Antwort bewerten" : `Antwort ${k + 1}`}</div>
      <div class="ans ${k === i ? "cur" : ""}" ${k === i ? 'id="cur"' : ""}>${md(a)}</div>`).join("");
   document.getElementById("main").innerHTML = `
-    <div class="top"><span>${idx + 1} von ${list.n}</span><span>${item.category} · ${item.lang} · ${PERSON}</span></div>
+    <div class="top"><span>${idx + 1} von ${list.n}</span><span>${item.main === false ? "Effort-Test · " : ""}${item.category} · ${item.lang} · ${PERSON}</span></div>
     <div class="bar"><div style="width:${100 * list.done.length / list.n}%"></div></div>
     <p class="topic">${esc(item.question)}</p>
     <div class="facts">${item.facts.map(([k, v]) => `<div class="fact ${k}"><div class="k">${FACT_TITLE[k]}</div><div class="v">${esc(cap(v))}</div></div>`).join("")}</div>
@@ -441,7 +502,7 @@ function render() {
       <button onclick="showWhy = !showWhy; render()">${showWhy ? "Begründungen ausblenden" : "Begründungen zeigen"}</button>
       <span class="sp"></span><span>${item.decided != null ? "✓ gespeichert" : ""}</span>
       <span><kbd>1</kbd>–<kbd>3</kbd> wählen · <kbd>←</kbd> <kbd>→</kbd> blättern</span></div>
-    ${showWhy || item.reason_names ? item.reasons.map((r, k) => `<div class="why"><b>${item.reason_names ? item.reason_names[k] : `Bewerter ${k + 1}`}:</b> ${esc(r)}</div>`).join("") : ""}`;
+    ${showWhy || (item.reason_names && !item.hide_reasons) ? item.reasons.map((r, k) => `<div class="why"><b>${item.reason_names ? item.reason_names[k] : `Bewerter ${k + 1}`}:</b> ${esc(r)}</div>`).join("") : ""}`;
 }
 function toggleChat() {
   showChat = !showChat; localStorage.chat = showChat ? "1" : "0"; render();

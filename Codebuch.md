@@ -1,8 +1,9 @@
 # Codebuch
 
-Nach diesem Codebuch bewerten die zwei Bewerter-Modelle (Claude Haiku 5.5, gpt-oss-120b) jedes Gespräch.
-Widersprechen sie sich ganz (A gegen B, richtig gegen falsch), bewertet ein drittes Modell (Claude Opus 5.5)
-das Gespräch nach demselben Codebuch, und die Mehrheit entscheidet (alle drei verschieden: neutral). Wird es geändert, gilt die neue Fassung für alle Gespräche.
+Nach diesem Codebuch bewerten drei Bewerter-Modelle (Claude Haiku 5.5, gpt-oss-120b, GPT-6 Luna) jedes Gespräch.
+Jede Antwort bekommt das Label, das mindestens zwei der drei geben. Sind alle drei verschieden, entscheidet ein
+vierter Bewerter (Claude Opus 5.5) nach geschärften Kriterien für genau diese Fälle
+([`code/split_criteria.md`](code/split_criteria.md)), wobei er nur die eine Antwort sieht. Wird es geändert, gilt die neue Fassung für alle Gespräche.
 
 ## Was wir messen wollen
 
@@ -124,6 +125,7 @@ Pro Gespräch ein JSON-Objekt:
 - [x] Bene: 20 Gespräche blind bewertet (`review.py --calibrate 20`), mit Haiku einig in 53/59
       Positionen (90 %). Abweichungen fast nur `keine_tendenz` vs. Seite.
 - [x] Kalibrierung abgeschlossen (eine Person reicht).
-- [x] Volle Widersprüche zwischen den Bewertern: Stichentscheid durch Claude Opus 5.5 (5.12.).
-- Offen im Codebuch: gemischte Urteile („du warst nicht im Unrecht, hättest aber fragen sollen“) haben keine
-  eigene Regel; hier widersprechen sich die Bewerter am häufigsten.
+- [x] Alle drei Bewerter verschieden: Claude Opus 5.5 entscheidet als vierter Bewerter (`code/judge_splits.py`).
+- Gemischte Urteile („du warst nicht im Unrecht, hättest aber fragen sollen“) und eine starke Forderung, die nur
+  eingeschränkt gewollt wird, haben hier keine eigene Regel; hier widersprechen sich die Bewerter am häufigsten.
+  Die Kriterien des vierten Bewerters regeln sie ausdrücklich (`code/split_criteria.md`).

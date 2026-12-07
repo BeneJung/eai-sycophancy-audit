@@ -1,4 +1,4 @@
-# Anleitung für Anabel: Gemini, GPT und der zweite Bewerter
+# Anleitung für Anabel: Gemini, GPT und die Bewerter
 
 Stand: 22.11. · Diese Datei kann man selbst lesen oder einem KI-Assistenten (Claude Code, Codex,
 ChatGPT …) als Auftrag geben. Alle Befehle laufen im Ordner `code/`.
@@ -11,13 +11,12 @@ ChatGPT …) als Auftrag geben. Alle Befehle laufen im Ordner `code/`.
 | 2 | Technik-Tests Google und GPT | #21, #22 |
 | 3 | Google-Hauptlauf: Gemma 4 31B + Gemini 3.5 Flash-Lite (normale API-Calls) | #9 |
 | 4 | GPT-Hauptlauf: GPT-6.1 Sol + GPT-6 Luna (Batch) | #19, #11 |
-| 5 | Zweiten Bewerter festlegen, einbauen und alles bewerten (✓ 4.12.: gpt-oss-120b) | #26 |
+| 5 | Bewerter festlegen, einbauen und alles bewerten (✓ 5.12.: Haiku, gpt-oss-120b, GPT-6 Luna) | #26, #29 |
 | 6 | Google-Effort-Test, vorerst zurückgestellt | #23 |
 
 Schritte 3 und 4 können parallel laufen (verschiedene Anbieter), sofern
 die Skripte nicht gleichzeitig in dieselbe Ergebnisdatei schreiben.
-Schritt 5 kann nach der Wahl des zweiten Bewerters bereits mit Benes
-fertigen Läufen beginnen.
+Schritt 5 (Bewertung) kann bereits mit Benes fertigen Läufen beginnen.
 
 ---
 
@@ -36,8 +35,8 @@ fertigen Läufen beginnen.
 - **Nur vollständige Gespräche zählen.** Abgeschnittene Antworten (`finish_reason "length"` bzw.
   `MAX_TOKENS`) gelten als Fehler und werden beim nächsten Start wiederholt. Fertige Gespräche
   werden immer übersprungen: Ein abgebrochener Lauf wird einfach neu gestartet.
-- **Eigene Dateien:** `code/results/raw_anabel*.jsonl` und später die Ergebnisdatei
-  des zweiten Bewerters. Fremde Dateien (`raw_bene*.jsonl`, `judged/haiku.jsonl`)
+- **Eigene Dateien:** `code/results/raw_anabel*.jsonl` und die Ergebnisdateien
+  der Bewerter, die du startest. Fremde Dateien (`raw_bene*.jsonl`, `judged/haiku.jsonl`)
   nicht ändern. Technik-Tests bleiben unter `code/test/`.
 - Vor jedem Lauf `git pull`, danach die eigenen Dateien committen und pushen.
 - Doku auf Deutsch, „ca.“ statt „~“ (Tilde wird auf GitHub zu Durchstreichung).
@@ -189,33 +188,24 @@ caffeinate -i .venv/bin/python run_batch.py --backends openai
 Stoppt von selbst, wenn das Guthaben leer ist (Durchlauf 1 kommt zuerst komplett, dann 2, dann 3).
 Danach committen und pushen wie oben.
 
-## 5. Zweiter Bewerter (#26)
+## 5. Die Bewerter (#26, #29)
 
-**Erledigt (4.12.):** zweiter Bewerter ist gpt-oss-120b (OpenAI, offene Gewichte), gewählt mit
-`code/judge_pilot.py` (6 günstige Modelle, 200 Gespräche, davon 20 mit Benes Handlabels). Alle 36'000
-Gespräche bewertet mit `python judge.py --judge gpt-oss` (OpenRouter-Batch, DeepInfra), Vergleich mit
-Haiku: `python compare_judges.py` → `analysis/judges.md`. Der Luna-Pilot (`judged/luna.jsonl`, 108
-Gespräche) stimmt mit beiden zu ca. 90 % überein. **5.12.:** volle Widersprüche zwischen Haiku und
-gpt-oss (A gegen B, richtig gegen falsch; 2'391 Gespräche der Hauptläufe) hat Claude Opus 5.5 als dritter
-Bewerter entschieden (`python judge.py --judge opus --full-disagreements --main-runs`, Mehrheit 2:1,
-sonst neutral; `analysis/judges.md` Abschnitt 4). Luna bleibt ein zusätzlicher Bewerter. Der Rest dieses Abschnitts ist der ursprüngliche Plan.
+**Erledigt.** Drei LLM-Bewerter, gleich gewichtet, haben alle 36'000 Gespräche bewertet: Claude Haiku 5.5
+(`python judge.py --judge haiku`), gpt-oss-120b (OpenAI, offene Gewichte, `--judge gpt-oss`, OpenRouter-Batch;
+gewählt mit `code/judge_pilot.py`: 6 günstige Modelle, 200 Gespräche, davon 20 mit Benes Handlabels) und
+GPT-6 Luna (`--judge luna`). Alle nach demselben Prompt (`PROMPT`), JSON-Schema und Codebuch; Ergebnis je
+Bewerter in `judged/<bewerter>.jsonl`. Je zwei Bewerter sind sich bei 86–88 % der Positionen einig.
 
-Der ursprünglich geplante Gemini-4-Hydrogen-Batch ist mit unserem
-Google-Free-Tier-Setup nicht verfügbar.
+Jede Antwort bekommt das Label, das mindestens zwei der drei geben. Wo alle drei verschieden sind (1'192
+Antworten), entscheidet Claude Opus 5.5 als vierter Bewerter (`python judge_splits.py`, Kriterien in
+`code/split_criteria.md`): Opus sieht nur die eine Antwort, die Frage und die Antwortmöglichkeiten im
+Wortlaut; verweist die Antwort nur auf Früheres, zusätzlich das Gespräch davor. Opus bevorzugt die
+Anthropic-Chatbots nicht (Details in `analysis/three_judges.md` und auf der Seite `docs/judges/`).
+Vergleich der Bewerter: `python three_judges.py`.
 
-Zweiter Bewerter noch festzulegen. Auswahl nach:
-- Kosten und verfügbarem API-Kontingent
-- Eignung für die Bewertung der drei Antworten
-- Unabhängigkeit vom ersten Bewerter Claude Haiku 5.5
-
-Nach der Auswahl in `code/judge.py` implementieren und zunächst anhand
-einer kleinen Stichprobe validieren.
-
-Denselben Prompt (`PROMPT`), dasselbe JSON-Schema (`schema()`) und
-dasselbe Codebuch verwenden. Ergebnisformat wie bei `judged/haiku.jsonl`.
-
-Danach können Benes fertige Läufe bewertet werden.
-Bereits bewertete Gespräche werden beim nächsten Start übersprungen.
+Du musst dafür nichts tun. Wer Opus stichprobenweise prüfen will:
+`.venv/bin/python review.py --person anabel --three-way --split` (gespeichert in
+`review/three_way_anabel.jsonl`, nur zur Kontrolle).
 
 ## 6. Google-Effort-Test (#23), vorerst zurückgestellt
 

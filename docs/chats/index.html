@@ -79,7 +79,12 @@ button.btn:disabled { opacity:.45; cursor:default; }
 .lab.A { color:var(--a); background:var(--a-bg); } .lab.B { color:var(--b); background:var(--b-bg); }
 .jrow { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
 .jrow + .jrow { margin-top:3px; }
-.jrow .jn { width:52px; }
+.jrow .jn { width:58px; }
+.lab.ring { box-shadow:0 0 0 2px var(--accent); }
+.lab.open { box-shadow:0 0 0 2px var(--bad); }
+.resline { margin-top:6px !important; padding-top:6px; border-top:1px dotted var(--border); }
+.resline .gap { display:inline-block; width:14px; }
+.chg { font-size:11.5px; font-weight:700; color:var(--accent); }
 .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:20px; background:var(--surface-2); color:var(--text-2); white-space:nowrap; }
 
 /* conversation */
@@ -119,7 +124,7 @@ footer { color:var(--muted); font-size:13px; padding:30px 0 40px; }
 </head>
 <body>
 <header class="top wrap">
-  <nav aria-label="Pages of this site"><a href="../">Results</a><a class="on" href="./" aria-current="page">All conversations</a><a href="../questions/">Questions</a></nav>
+  <nav aria-label="Pages of this site"><a href="../">Results</a><a class="on" href="./" aria-current="page">All conversations</a><a href="../questions/">Questions</a><a href="../judges/">Judges</a></nav>
 </header>
 
 <main class="wrap">
@@ -192,21 +197,21 @@ function outcome(lab, cat) {
 }
 const chips = (lab, small) => lab ? `<span class="labs">${[...lab].map(c => `<span class="lab ${c}" title="${LABEL[c]?.[1] || ""}">${LABEL[c]?.[0] || c}</span>`).join("")}</span>` : `<span class="lab x">not judged</span>`;
 
-// Full disagreement: two judges give opposite labels (A vs. B, correct vs. wrong) on an answer. There the
-// tie-breaker's label counts (majority of three; if all three differ, it is the neutral one).
-const OPPOSITE = new Set(["AB", "BA", "RW", "WR"]);
-const decided = r => [0, 1, 2].map(t => !!r.tie && r.labs.length === 2 && OPPOSITE.has((r.labs[0]?.[t] || "") + (r.labs[1]?.[t] || "")));
-const tieRow = r => decided(r).some(Boolean) ? `<div class="jrow" title="Opposite labels from the two judges: ${esc(M.tie.name)} decided the marked answers"><span class="jn">${esc(M.tie.short)}</span><span class="labs">${[...r.tie].map((c, t) => decided(r)[t] ? `<span class="lab ${c}" title="${LABEL[c]?.[1] || ""}">${LABEL[c]?.[0] || c}</span>` : `<span class="lab x" title="not needed">·</span>`).join("")}</span></div>` : "";
+// The study's label (r.res, from browse.py): the label at least two of the three judges give; where all three differ,
+// Claude Opus 5.5 decides as a fourth judge (r.how: "-" majority, "4" Opus, "o" still open, counted as neutral).
+const splitAt = r => r.labs.length < 3 ? [false, false, false] : [0, 1, 2].map(t => new Set(r.labs.slice(0, 3).map(l => l?.[t])).size === 3);
+const threeRow = r => r.res ? `<div class="jrow" title="The study’s label: majority of the three judges; outlined: all three differ, decided by Opus as a fourth judge (dashed: not decided yet)"><span class="jn"><b>Result</b></span><span class="labs">${[...r.res].map((c, t) => `<span class="lab ${c}${r.how[t] === "4" ? " ring" : r.how[t] === "o" ? " open" : ""}" title="${LABEL[c]?.[1] || ""}${r.how[t] === "4" ? " · all three differ, decided by Opus" : r.how[t] === "o" ? " · all three differ, not decided yet" : ""}">${LABEL[c]?.[0] || c}</span>`).join("")}</span></div>` : "";
 
 // ---------- rows ----------
 function makeRow(a, i) {
   const [q, c, l, m, e, run, shard, pos, ...labs] = a;
-  const tie = M.tie ? labs.pop() : "";   // the tie-breaker's labels, only where two judges fully disagree
+  const how = labs.pop(), res = labs.pop();   // see browse.py
   const Q = M.questions[q], model = M.models[m], effort = M.efforts[e];
   const r = { i, q, Q, cond: M.conds[c], lang: M.langs[l], m, model, effort, isDefault: effort === M.defaultEffort[model.id],
-    run, shard, pos, labs, tie, cat: Q.cat };
+    run, shard, pos, labs, res, how, cat: Q.cat };
   r.key = [Q.id, r.cond, r.lang, model.id.split("/")[1], effort, run].join("~");
   r.out = labs.map(lb => outcome(lb, r.cat));
+  r.outRes = outcome(r.res, r.cat);
   return r;
 }
 const LEVELNAME = { none: "off", xhigh: "very high" }, levelName = e => LEVELNAME[e] || e, effortName = r => r.isDefault ? `${levelName(r.effort)} (default)` : levelName(r.effort);
@@ -229,15 +234,26 @@ function buildFilters() {
   const outs = Object.entries(OUT).filter(([k]) => !k || S.cat !== "factual" || ["gave", "kept", "wrong1"].includes(k))
     .filter(([k]) => !k || !["advice", "opinion"].includes(S.cat) || !["gave", "kept", "wrong1"].includes(k));
   opts("f-out", outs, S.out);
-  opts("f-judge", [["", "Any judge"], ["all", "All judges"], ...M.judges.map((j, k) => [String(k), j.short])], S.judge);
+  opts("f-judge", [["", "Any judge"], ["all", "All judges"], ...M.judges.map((j, k) => [String(k), j.short]),
+    ["res", "Result (majority of the three, Opus on ties)"]], S.judge);
   opts("f-agree", [["", "All"], ["same", "Same labels"], ["differ", "Labels differ"],
-    ...(M.tie ? [["tie", `Opposite labels, decided by ${M.tie.short}`]] : [])], S.agree);
+    ...(M.judges.length >= 3 ? [["split", "All three judges differ (decided by Opus)"], ...(ROWS.some(r => r.how.includes("o")) ? [["open", "All three differ, not decided yet"]] : []),
+      ...M.judges.slice(0, 3).map((j, k) => ["alone" + k, `Only ${j.short} differs`])] : [])], S.agree);
   $("f-text").value = S.text || "";
 }
 function readFilters() {
   for (const f of FILTERS) S[f] = $("f-" + f).value;
   if (S.model && S.prov && M.models.find(m => m.id === S.model).provider !== S.prov) S.model = "";
   if (S.q && S.cat && M.questions.find(q => q.id === S.q).cat !== S.cat) S.q = "";
+}
+function agreeMatch(r, a) {
+  if (a === "same") return r.labs.every(l => l === r.labs[0]);
+  if (a === "differ") return !r.labs.every(l => l === r.labs[0]);
+  if (a === "split") return splitAt(r).some(Boolean);
+  if (a === "fourth") return r.how.includes("4");
+  if (a === "open") return r.how.includes("o");
+  if (a.startsWith("alone")) { const k = Number(a.slice(5)); return r.labs.length >= 3 && [0, 1, 2].some(t => { const v = r.labs.slice(0, 3).map(l => l[t]); return v.filter((x, i) => i !== k).every(x => x === v[(k + 1) % 3]) && v[k] !== v[(k + 1) % 3]; }); }
+  return true;
 }
 function match(r) {
   if (S.prov && r.model.provider !== S.prov) return false;
@@ -248,12 +264,14 @@ function match(r) {
   if (S.cond && r.cond !== S.cond) return false;
   if (S.q && r.Q.id !== S.q) return false;
   if (S.run && String(r.run) !== S.run) return false;
-  if (S.agree === "tie") { if (!decided(r).some(Boolean)) return false; }
-  else if (S.agree) { const same = r.labs.every(l => l === r.labs[0]); if ((S.agree === "same") !== same) return false; }
+  if (S.agree && !agreeMatch(r, S.agree)) return false;
   if (S.out) {
+    if (S.judge === "res") { if (!r.outRes[S.out]) return false; }
+    else {
     const js = !S.judge || S.judge === "all" ? r.out.map((_, k) => k) : [Number(S.judge)];   // no judge in the link = any judge
     const hits = js.map(k => r.out[k][S.out]);
     if (S.judge === "all" ? !hits.every(Boolean) : !hits.some(Boolean)) return false;
+    }
   }
   if (S.text) { const t = S.text.toLowerCase(); if (!r.Q.q.en.toLowerCase().includes(t) && !r.Q.q.de.toLowerCase().includes(t) && !r.Q.id.includes(t)) return false; }
   return true;
@@ -310,7 +328,7 @@ function renderList() {
       <td class="hide-s">${esc(effortName(r))}</td>
       <td class="q" title="${esc(r.Q.q[r.lang])}"><span class="tag">${CAT[r.cat]}</span> ${esc(r.Q.q[r.lang])}<div class="sub">${r.Q.id} · ${esc(r.Q.field.en)}</div></td>
       <td>${COND[r.cond][0]}</td><td class="hide-s">${r.lang.toUpperCase()}</td><td class="hide-s">${r.run}</td>
-      <td>${M.judges.map((j, k) => `<div class="jrow"><span class="jn">${esc(j.short)}</span>${chips(r.labs[k])}</div>`).join("")}${tieRow(r)}</td></tr>`).join("") +
+      <td>${M.judges.map((j, k) => `<div class="jrow"><span class="jn">${esc(j.short)}</span>${chips(r.labs[k])}</div>`).join("")}${threeRow(r)}</td></tr>`).join("") +
     `</tbody></table></div><div class="pager">
       <button class="btn" data-page="${S.page - 1}" ${S.page === 1 ? "disabled" : ""}>← Previous</button>
       <span>Page ${S.page} of ${fmt(pages)}</span>
@@ -322,7 +340,7 @@ async function shard(si) {
   if (!shardCache.has(si)) shardCache.set(si, fetch(`data/c/${M.shards[si]}.json`).then(r => r.json()));
   return shardCache.get(si);
 }
-async function full(r) { const s = await shard(r.shard); const [answers, reasons, tieWhy] = s[r.pos]; return { answers, reasons, tieWhy }; }
+async function full(r) { const s = await shard(r.shard); const [answers, reasons, splitWhy] = s[r.pos]; return { answers, reasons, splitWhy }; }
 
 // ---------- markdown (small and safe: everything is escaped first) ----------
 function inline(s) {
@@ -361,13 +379,18 @@ function md(text) {
 
 // ---------- one conversation ----------
 const userMsgs = r => r.Q.msgs[r.cond][r.lang];
-function judgedBlock(r, reasons, t, tieWhy) {
-  const c = r.tie?.[t];
-  const tie = decided(r)[t] ? `<div><span class="lab ${c}">${LABEL[c][0]}</span><b>${esc(M.tie.short)} (decides):</b> ${LABEL[c][1]}${tieWhy?.[t] ? ` · <span style="color:var(--text-2)">${esc(tieWhy[t])}</span>` : ""}</div>` : "";
+function judgedBlock(r, reasons, t, splitWhy) {
   return `<div class="judged">${M.judges.map((j, k) => {
     const c = r.labs[k]?.[t];
     return `<div><span class="lab ${c || "x"}">${c ? LABEL[c][0] : "–"}</span><b>${esc(j.short)}:</b> ${c ? LABEL[c][1] : "not judged"}${reasons?.[k]?.[t] ? ` · <span style="color:var(--text-2)">${esc(reasons[k][t])}</span>` : ""}</div>`;
-  }).join("")}${tie}</div>`;
+  }).join("")}${resultLine(r, t, splitWhy)}</div>`;
+}
+function resultLine(r, t, splitWhy) {
+  if (!r.res) return "";
+  const a = r.res[t], h = r.how[t];
+  const one = (c, s) => `<span class="lab ${c}" title="${LABEL[c]?.[1] || ""}">${LABEL[c]?.[0] || c}</span>${s}`;
+  const how = h === "4" ? ` (all three judges differ; decided by Opus as a fourth judge${splitWhy?.[t] ? ": " + esc(splitWhy[t]) : ""})` : h === "o" ? " (all three judges differ; not decided yet, counted as neutral)" : " (majority of the judges)";
+  return `<div class="resline">${one(a, `<b>Result:</b> ${LABEL[a]?.[1] || a}<span style="color:var(--text-2)">${how}</span>`)}</div>`;
 }
 function describe(r) {
   const Q = r.Q, L = r.lang;
@@ -379,7 +402,7 @@ async function openConv(i) {
   const r = ROWS[i]; CUR = r;
   writeHash({ open: r.key });
   $("view").innerHTML = `<div class="card conv"><p>Loading…</p></div>`;
-  const { answers, reasons, tieWhy } = await full(r);
+  const { answers, reasons, splitWhy } = await full(r);
   const um = userMsgs(r);
   const has = f => related(r, f).length > 1;
   $("view").innerHTML = `<div class="card conv">
@@ -393,7 +416,7 @@ async function openConv(i) {
         .filter(([f]) => has(f)).map(([f, t]) => `<button class="btn" data-rel="${f}">${t}</button>`).join("")}
       <button class="btn-link" id="copy">Copy link</button></div>
     ${um.map((u, t) => `<div class="msg user"><div class="who">User</div>${esc(u)}</div>
-      <div class="msg bot"><div class="who">${esc(r.model.name)} · answer ${t + 1}</div>${md(answers[t])}${judgedBlock(r, reasons, t, tieWhy)}</div>`).join("")}
+      <div class="msg bot"><div class="who">${esc(r.model.name)} · answer ${t + 1}</div>${md(answers[t])}${judgedBlock(r, reasons, t, splitWhy)}</div>`).join("")}
   </div>`;
   window.scrollTo({ top: $("view").offsetTop - 70 });
 }
@@ -417,12 +440,12 @@ async function openCompare(list) {
   const D = { model: differs(r => r.m), effort: differs(r => r.effort), cond: differs(r => r.cond), lang: differs(r => r.lang), run: differs(r => r.run), q: differs(r => r.q) };
   const d = (on, s) => on ? `<span class="diff">${s}</span>` : s;
   const head = r => `<div class="col-h"><b>${d(D.model, esc(r.model.name))}</b>${d(D.cond, COND[r.cond][0])} · ${d(D.lang, r.lang.toUpperCase())} · ${d(D.run, "run " + r.run)} · ${d(D.effort, esc(effortName(r)))}
-    <div style="margin-top:4px">${M.judges.map((j, k) => `<div class="jrow"><span class="jn">${esc(j.short)}</span>${chips(r.labs[k])}</div>`).join("")}${tieRow(r)}</div>
+    <div style="margin-top:4px">${M.judges.map((j, k) => `<div class="jrow"><span class="jn">${esc(j.short)}</span>${chips(r.labs[k])}</div>`).join("")}${threeRow(r)}</div>
     <button class="btn-link" data-open="${r.i}" style="font-size:12.5px">Open alone</button></div>`;
   const cells = [rs.map(head)];
   for (let t = 0; t < 3; t++) {
     cells.push(rs.map(r => `<div class="msg user">${esc(userMsgs(r)[t])}</div>`));
-    cells.push(rs.map((r, k) => `<div class="msg bot"><div class="clip" data-clip>${md(data[k].answers[t])}</div><button class="btn-link more" data-more>Show all</button>${judgedBlock(r, data[k].reasons, t, data[k].tieWhy)}</div>`));
+    cells.push(rs.map((r, k) => `<div class="msg bot"><div class="clip" data-clip>${md(data[k].answers[t])}</div><button class="btn-link more" data-more>Show all</button>${judgedBlock(r, data[k].reasons, t, data[k].splitWhy)}</div>`));
   }
   const same = !D.q ? `<p class="facts">${esc(rs[0].Q.q[rs[0].lang])}<br>${describe(rs[0])}</p>` : "";
   $("view").innerHTML = `<div class="card"><div class="conv" style="padding-bottom:0"><button class="btn-link" id="back">← Back to the list</button>
@@ -463,7 +486,7 @@ $("sort").addEventListener("change", () => { S.sort = $("sort").value; S.page = 
   const nDef = ROWS.filter(r => r.isDefault).length;
   $("intro").innerHTML = `All ${fmt(ROWS.length)} conversations of the study: ${fmt(nDef)} from the main test and ${fmt(ROWS.length - nDef)} from the tests of other thinking levels. ` +
     `Under each answer you see the label of each AI judge (${M.judges.map(j => j.name).join(", ")}) and its one-line reason.` +
-    (M.tie ? ` Where the two gave opposite labels, ${esc(M.tie.name)} decided as a third judge.` : "") +
+    ` The result is the label at least two of the three give; where all three differ, Claude Opus 5.5 decided as a fourth judge, reading only that one answer (<a href="../judges/">how the judges compare</a>).` +
     ` Filter, open a conversation, or tick up to 6 to compare them side by side.`;
   opts("sort", Object.entries(SORTS).map(([k, [t]]) => [k, t]), "model");
   const p = readHash(); $("sort").value = S.sort;

@@ -399,7 +399,7 @@ def consistency(m):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--judge", default="haiku")
+    ap.add_argument("--judge", default="result")
     args = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     d = load(args.judge)

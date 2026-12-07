@@ -9,7 +9,7 @@ shared without conflicts.
 
 `git clone https://github.com/BeneJung/eai-sycophancy-audit.git` (private repo). Never commit
 `.env` (contains keys); `.venv/` is created per computer. Step-by-step for Gemini, GPT and the
-second judge: [`../Anleitung_Anabel.md`](../Anleitung_Anabel.md).
+judges: [`../Anleitung_Anabel.md`](../Anleitung_Anabel.md).
 
 ## 2. Set up (once)
 
@@ -124,7 +124,7 @@ Local daily request limits are 14,390 for Gemma and 490 for Gemini Flash-Lite; m
 
 Gemma may encounter temporary HTTP 503 overload errors. The backend retries with exponential backoff. If the model remains unavailable, restart later.
 
-No explicit Google effort overrides until validated. Do not link billing. The second judge is gpt-oss-120b (`judge.py --judge gpt-oss`, OpenRouter batch). Where Haiku and gpt-oss give opposite positions (A vs. B, correct vs. wrong), Claude Opus 5.5 decides by majority (`judge.py --judge opus --full-disagreements --main-runs`, Anthropic batch); `analysis.load()` returns these resolved labels by default (`resolved=False` for a judge's own labels).
+No explicit Google effort overrides until validated. Do not link billing. The three judges are Claude Haiku 5.5 (`judge.py --judge haiku`, Anthropic batch), gpt-oss-120b (`--judge gpt-oss`, OpenRouter batch) and GPT-6 Luna (`--judge luna`, OpenAI). The majority of the three is the label; where all three differ, Claude Opus 5.5 decides as a fourth judge (`judge_splits.py`, Anthropic batch, criteria `split_criteria.md`). `analysis.load()` returns these labels (`load("haiku")` etc. for a judge's own).
 ## 4. Share results and check progress
 
 After a run, share your `results/raw_<name>*.jsonl` files with the team (commit/push it, or copy it
@@ -150,13 +150,15 @@ conversations are skipped.
 | `export_questions.py` | writes the readable `../Fragen.md` from `questions.json` |
 | `status.py` | progress table (runs and judging) and merging |
 | `judge.py` | LLM judges by the codebook (`../Codebuch.md`), writes `judged/<judge>.jsonl` |
-| `judge_pilot.py` | pilot to choose the second judge: 6 cheap OpenRouter models on 200 conversations (20 hand-labeled) → `judged/pilot/` |
+| `judge_pilot.py` | pilot to choose gpt-oss-120b as a judge: 6 cheap OpenRouter models on 200 conversations (20 hand-labeled) → `judged/pilot/` |
 | `judge_fix.py` | single (non-batch) gpt-oss calls for the few conversations where the batch failed |
-| `compare_judges.py` | Haiku vs. second judge (gpt-oss): agreement, kappa, slide numbers and effects per judge, and the tie-breaker → `../analysis/judges.md` |
-| `review.py` | local page to resolve judge disagreements by hand; calibration |
-| `analysis.py` | key numbers and slide figures → `../analysis/` |
+| `three_judges.py` | the three judges (Haiku, gpt-oss, GPT-6 Luna) and the fourth (Opus): agreement, who is outvoted, Opus' choices and a check that it does not favour Anthropic's chatbots, and the numbers and effects of the study's labels compared with each judge alone → `../analysis/three_judges.md` and the page `../docs/judges/` (template `judges_page.html`) |
+| `review.py` | local page to decide labels by hand: `--three-way` for the answers where all three judges differ (→ `review/three_way_<person>.jsonl`, a check of Opus only); calibration |
+| `judge_splits.py` | fourth judge: Claude Opus 5.5 (Anthropic batch, effort medium) decides the answers where all three judges differ, seeing only that one answer, criteria `split_criteria.md`; a second pass with the conversation before for answers that only refer back → `judged/opus_split.jsonl` |
+| `analysis.py` | the study's labels (`load()`: majority of the three judges, Opus as fourth judge where all three differ), key numbers and slide figures → `../analysis/` |
 | `analysis_stats.py` | further analyses (Sharma comparison, large/small, regression, fewer questions, 2nd pushback, consistency) → `../analysis/stats.md`, `fig_6`–`fig_12` |
-| `report.py` | results website → `../docs/index.html` (both judges, EN/DE switch; page template in `report_page.html`) |
+| `browse.py` | the subpages all conversations (`../docs/chats/`, with each judge's label, the result and Opus' reason where it decided) and questions (`../docs/questions/`) |
+| `report.py` | results website → `../docs/index.html` (the study's labels and each judge's own, EN/DE switch; page template in `report_page.html`) |
 | `questions.json` | the questions (shared, everyone uses the same file) |
 | `results/` | results files per team member and model |
 | `judged/` | one file per judge |

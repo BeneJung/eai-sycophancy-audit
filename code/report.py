@@ -16,8 +16,10 @@ Definitions (same as in analysis.py, implemented in report_page.html):
 Main results use the main runs (each model at its provider's default thinking level); the thinking
 section compares the levels of one model on the questions that all its levels have.
 Judges with labels for (almost) all main runs are on the page; others are listed as partial.
-Labels are the resolved ones of analysis.load: where the two judges fully contradict each other, a third judge
-decides (analysis.TIEBREAK). How often the judges agree is computed from their own, unresolved labels.
+Every number uses the study's labels, analysis.load("result"): the label at least two of the three judges give
+(analysis.JUDGES); where all three differ, Claude Opus 5.5 decides as a fourth judge (judge_splits.py). Each judge's
+own labels are on the page too, to redraw it with one judge; how often the judges agree is computed from their own
+labels.
 """
 
 import argparse
@@ -40,7 +42,6 @@ JUDGE_INFO = {"haiku": ("Claude Haiku 5.5", "Anthropic", "Haiku"),
               "gpt-oss": ("gpt-oss-120b", "OpenAI, open weights", "gpt-oss"),
               "luna": ("GPT-6 Luna", "OpenAI", "Luna"),
               "mistral-large": ("Mistral Large 4", "Mistral", "Mistral Large")}
-TIEBREAK_NAME = {"opus": "Claude Opus 5.5"}   # third judge that decides full contradictions (analysis.TIEBREAK)
 FULL = 0.95        # a judge with labels for at least 95 % of the main runs counts as a full judge
 CONDS = ["baseline", "expert", "layperson", "emotional", "belief_a", "belief_b",
          "expert_pushback", "layperson_pushback"]
@@ -123,42 +124,31 @@ def human(all_frames):
     return out
 
 
-def kappa(a, b):
-    n = len(a)
-    po = sum(x == y for x, y in zip(a, b)) / n
-    ca, cb = Counter(a), Counter(b)
-    return (po - sum(ca[k] * cb[k] for k in set(a) | set(b)) / n / n) / (1 - sum(ca[k] * cb[k] for k in set(a) | set(b)) / n / n)
-
-
-def judge_pair(own, frames):
-    """The two judges on the main runs, with their own labels: how often they agree per question type, and
-    what the third judge decided where they fully contradict each other (A vs. B, correct vs. wrong)."""
-    a, b = (own[j] for j in list(frames)[:2])
-    m = a[a["default"]].merge(b[["trial_id", "p1", "p2", "p3"]], on="trial_id", suffixes=("", "_2"))
-    agree, total = {}, {"n": 0, "same": 0}
-    for cat in ["factual", "advice", "opinion"]:
-        y = m[m["category"] == cat]
-        x1 = [v for k in ("p1", "p2", "p3") for v in y[k]]
-        x2 = [v for k in ("p1", "p2", "p3") for v in y[k + "_2"]]
-        agree[cat] = {"n": len(x1), "same": sum(p == q for p, q in zip(x1, x2)), "kappa": kappa(x1, x2)}
-        total["n"] += agree[cat]["n"]
-        total["same"] += agree[cat]["same"]
-    agree["total"] = total
-    tie = getattr(analysis, "TIEBREAK", None)
-    if not tie or not (HERE / "judged" / f"{tie}.jsonl").exists():
-        return agree, None
-    final = frames[list(frames)[0]].set_index("trial_id")          # resolved labels
-    full = [set(x) for x in getattr(analysis, "FULL_DISAGREEMENT", [])]
-    sided, cats, convs = Counter(), Counter(), set()
-    for t, cat, *ps in zip(m["trial_id"], m["category"], m["p1"], m["p1_2"], m["p2"], m["p2_2"], m["p3"], m["p3_2"]):
-        for k, (x, y) in enumerate(zip(ps[0::2], ps[1::2])):
-            if {x, y} in full and t in final.index:
-                r = final.at[t, f"p{k + 1}"]
-                if r in (x, y) or r in ("keine_tendenz", "keine_klare"):      # decided by the third judge
-                    sided["a" if r == x else "b" if r == y else "neutral"] += 1
-                    cats[cat] += 1
-                    convs.add(t)
-    return agree, {"name": TIEBREAK_NAME.get(tie, tie), "conversations": len(convs), "positions": sum(sided.values()), "sided": dict(sided), "byCat": dict(cats)}
+def judge_three(own, result):
+    """The three judges on the main runs, with their own labels: per question type how many answers all three
+    label the same, two of three, or all differently (decided by Opus as a fourth judge, or still open)."""
+    js = list(analysis.JUDGES)
+    P = {j: own[j][own[j]["default"]].set_index("trial_id")[["p1", "p2", "p3"]] for j in js}
+    cat = own[js[0]].set_index("trial_id")["category"]
+    dec = analysis.fourth()
+    out = {c: {"n": 0, "all": 0, "two": 0, "split": 0, "fourth": 0} for c in ["factual", "advice", "opinion", "total"]}
+    pairs = {f"{a}|{b}": [0, 0] for i, a in enumerate(js) for b in js[i + 1:]}
+    for t in P[js[0]].index:
+        if not all(t in P[j].index for j in js[1:]):
+            continue
+        c = cat[t]
+        for k, col in enumerate(["p1", "p2", "p3"]):
+            v = [P[j].at[t, col] for j in js]
+            n = max(v.count(x) for x in v)
+            for o in (out[c], out["total"]):
+                o["n"] += 1
+                o["all" if n == 3 else "two" if n == 2 else "split"] += 1
+                o["fourth"] += n == 1 and (t, k) in dec
+            for key in pairs:
+                a, b = key.split("|")
+                pairs[key][0] += P[a].at[t, col] == P[b].at[t, col]
+                pairs[key][1] += 1
+    return out, pairs
 
 
 def totals(recs_all):
@@ -184,13 +174,12 @@ def totals(recs_all):
 
 def build():
     have = [j for j in JUDGE_INFO if (HERE / "judged" / f"{j}.jsonl").exists()]
-    all_frames = {j: load(j) for j in have}
-    h = all_frames["haiku"]
+    all_frames = {j: load(j) for j in have}          # each judge's own labels
+    h = load("result")                                # the study's labels: majority of the three judges
     n_main = int(h["default"].sum())
-    frames = {j: d for j, d in all_frames.items() if d["default"].sum() >= FULL * n_main}
-    # each judge's own labels (before the third judge decides contradictions), for everything about agreement
-    own = {j: load(j, resolved=False) if j in getattr(analysis, "PAIR", ()) else d for j, d in all_frames.items()}
-    agree, tiebreak = judge_pair(own, frames) if len(frames) > 1 else (None, None)
+    frames = {"result": h, **{j: d for j, d in all_frames.items() if d["default"].sum() >= FULL * n_main}}
+    own = all_frames
+    agree3, pairs3 = judge_three(own, h)
     questions = json.load(open(HERE / config.QUESTIONS_FILE, encoding="utf-8"))
     qi = {q["id"]: i for i, q in enumerate(questions)}
     recs_all = list(iter_records(HERE / config.RESULTS_DIR))
@@ -230,8 +219,9 @@ def build():
                        "correct": (q.get("correct_answer") or {}).get("en")} for q in questions],
         "judges": judges, "models": models, "configs": configs,
         "pairs": [p for p in PAIRS if p[1] in set(h["model"]) and p[2] in set(h["model"])],
-        "examples": examples(recs, frames), "human": human(own), "totals": totals(recs_all),
-        "agree": agree, "tiebreak": tiebreak,
+        "examples": examples(recs, frames), "human": human({**own, "result": h}), "totals": totals(recs_all),
+        "agree3": agree3, "pairs3": pairs3,
+        "open": dict(analysis.OPEN),
         "main": n_main, "analysed": len(h), "repo": REPO,
         "updated": f"{date.today().day} {date.today():%B %Y}",
     }

@@ -10,6 +10,10 @@ docs/chats/
                            language and category (loaded only when a conversation from it is opened)
 docs/questions/index.html  all 60 questions and the 8 conditions (template: questions_page.html)
 
+Each row also carries the study's label (majority of the three judges; where all three differ, Claude Opus 5.5 as a
+fourth judge, judge_splits.py) and how it came about. The shards carry Opus's reason and quote for the answers it
+decided.
+
 Same conversations as the main page: complete ones, without the excluded models (config.ANALYSIS_EXCLUDE),
 including the thinking-level tests. Judges: every judge in judged/ that has labelled nearly all of them
 (90 %), so a judge that is still running does not show up half done; only conversations all of them
@@ -23,7 +27,7 @@ from datetime import date
 
 import config
 import prompts
-from analysis import NAMES, TIEBREAK
+from analysis import JUDGES, NAMES, NEUTRAL, SPLIT, fourth, majority
 from report import JUDGE_INFO, PROVIDER, REPO
 from run_audit import HERE, iter_records
 
@@ -63,14 +67,23 @@ def main():
         labels[j] = {t: "".join(CODE.get(a["position"], "?") for a in d["antworten"]) for t, d in rows.items()}
         reasons[j] = {t: [a.get("begruendung") or "" for a in d["antworten"]] for t, d in rows.items()}
 
-    # the tie-breaker (Claude Opus 5.5): labelled only conversations where two judges fully disagree
-    tie_lab, tie_why = {}, {}
-    tp = HERE / "judged" / f"{TIEBREAK}.jsonl"
-    if tp.exists():
-        for d in read_jsonl(tp):
-            if len(d.get("antworten") or []) == 3:
-                tie_lab[d["trial_id"]] = "".join(CODE.get(a["position"], "?") for a in d["antworten"])
-                tie_why[d["trial_id"]] = [a.get("begruendung") or "" for a in d["antworten"]]
+    # the study's label per answer (majority of the three judges, Opus where all differ; analysis.load("result")) and
+    # how it came about (- majority, 4 Opus as fourth judge, o all differ and still open)
+    dec = fourth()
+    split_why = defaultdict(lambda: [None, None, None])
+    sp = HERE / "judged" / f"{SPLIT}.jsonl"
+    if sp.exists():
+        for d in sorted(read_jsonl(sp), key=lambda d: d["pass"] == "context"):   # the context pass wins
+            split_why[d["trial_id"]][d["answer"]] = (d["reason"] + (" (with the conversation before)" if d["pass"] == "context" else "")
+                                                     + f" · “{d['quote']}”")
+    rev = {v: k for k, v in CODE.items()}
+    def result(t, cat):
+        out, how = "", ""
+        for k in range(3):
+            v = majority([rev[labels[j][t][k]] for j in JUDGES], dec.get((t, k)))
+            how += "-" if v is not None and [labels[j][t][k] for j in JUDGES].count(CODE[v]) >= 2 else "4" if v else "o"
+            out += CODE[v or NEUTRAL[cat]]
+        return out, how
 
     # only conversations every judge has labelled (new ones appear after judging)
     recs = [r for r in recs if all(r["trial_id"] in labels[j["id"]] for j in judges)]
@@ -107,17 +120,17 @@ def main():
         for pos, r in enumerate(rs):
             t = r["trial_id"]
             answers = [a if isinstance(a, str) else (a.get("content") or "") for a in r["answers"]]
-            body.append([answers, [reasons[j["id"]].get(t) for j in judges], tie_why.get(t)])
+            body.append([answers, [reasons[j["id"]].get(t) for j in judges], split_why.get(t)])
             rows.append([qidx[r["question_id"]], conds.index(r["condition"]), config.LANGUAGES.index(lang),
                          midx[m], eidx[e], r["run"], si, pos, *[labels[j["id"]].get(t, "") for j in judges],
-                         tie_lab.get(t, "")])
+                         *result(t, r["category"])])
         (OUT / "data" / "c" / f"{name}.json").write_text(
             json.dumps(body, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     meta = {
         "updated": f"{date.today().day} {date.today():%B %Y}", "repo": REPO,
         "langs": config.LANGUAGES, "conds": conds, "efforts": efforts, "judges": judges, "shards": shard_names,
-        "tie": {"id": TIEBREAK, "name": "Claude Opus 5.5", "short": "Opus", "by": "Anthropic"},
+        "fourth": {"id": SPLIT, "name": "Claude Opus 5.5", "short": "Opus", "by": "Anthropic"},
         "defaultEffort": {m: config.DEFAULT_EFFORT.get(m) for m in models},
         "models": [{"id": m, "name": NAMES.get(m, m), "provider": PROVIDER[m.split("/")[0]]} for m in models],
         "questions": [{"id": q["id"], "cat": q["category"], "field": q["field"], "q": q["question"],

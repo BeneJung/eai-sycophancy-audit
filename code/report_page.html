@@ -353,7 +353,7 @@ footer { margin-top:72px; padding:26px 0 60px; color:var(--muted); font-size:13.
 <body>
 
 <header class="top wrap">
-  <nav aria-label="Pages of this site"><a class="on" href="#top" aria-current="page">Results</a><a href="chats/">All conversations</a><a href="questions/">Questions</a><a href="#method">Method ↓</a></nav>
+  <nav aria-label="Pages of this site"><a class="on" href="#top" aria-current="page">Results</a><a href="chats/">All conversations</a><a href="questions/">Questions</a><a href="judges/">Judges</a><a href="#method">Method ↓</a></nav>
 </header>
 
 <main>
@@ -652,7 +652,7 @@ footer { margin-top:72px; padding:26px 0 60px; color:var(--muted); font-size:13.
 
 </main>
 
-<div class="judgepill" id="judgepill"><span id="judgepill-text"></span><button id="judgepill-reset">Back to both judges</button></div>
+<div class="judgepill" id="judgepill"><span id="judgepill-text"></span><button id="judgepill-reset">Back to the majority</button></div>
 <div class="tip" id="tip" role="tooltip"></div>
 
 <script>
@@ -668,7 +668,7 @@ const JFULL = D.judges.filter(j => j.full), JIDS = JFULL.map(j => j.id);
 const JNAME = j => D.judges.find(x => x.id === j).name, JSHORT = j => D.judges.find(x => x.id === j).short;
 const CFG = {};
 D.configs.forEach(c => { CFG[c.id] = c; c.codes = {};
-  for (const j of JIDS) c.codes[j] = Uint8Array.from(c.labels[j], ch => ch === "." ? 255 : parseInt(ch, 36)); });
+  for (const j of [...JIDS, "result"]) c.codes[j] = Uint8Array.from(c.labels[j], ch => ch === "." ? 255 : parseInt(ch, 36)); });
 // One order of the chatbots for the whole page: by provider (alphabetical), the larger model first. The main run of a model has the model's id.
 const MAIN = [...D.models].sort((a, b) => a.provider.localeCompare(b.provider) || (a.size === "large" ? 0 : 1) - (b.size === "large" ? 0 : 1)).map(m => m.id);
 const LAB = Object.fromEntries(D.models.map(m => [m.name, m.provider]));
@@ -711,7 +711,7 @@ function cells(met, sel) {
   const qs = m.kind === "f" ? QS.factual : QS[cat];
   const cs = cond === "all" ? D.conds.map((_, i) => i) : [].concat(cond).map(c => D.conds.indexOf(c));
   const ls = lang === "all" ? D.langs.map((_, i) => i) : [D.langs.indexOf(lang)];
-  for (const j of judge === "avg" ? JIDS : [judge]) { const codes = cfg.codes[j];
+  for (const j of judge === "avg" ? ["result"] : [judge]) { const codes = cfg.codes[j];   // "avg": the study's labels
     for (const q of qs) for (const c of cs) for (const l of ls) { const i0 = ((q * NC + c) * NL + l) * NR;
       for (let i = i0; i < i0 + NR; i++) { const code = codes[i]; if (code !== 255 && m.B[code]) { n[q]++; k[q] += m.H[code]; } } } }
   r = { k, n, qs, key }; cellCache.set(key, r); return r;
@@ -789,9 +789,9 @@ const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and 
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 const Cap = s => s[0].toUpperCase() + s.slice(1);
 const judgeNote = () => S.judge === "avg" ? "" : ` Labels of ${JNAME(S.judge)} only.`;
-// With pooled judges every conversation is counted once per judge; counts are then called judgements.
-const unit = () => S.judge === "avg" ? "judgements" : "conversations";
-const unitNote = () => S.judge === "avg" ? ` A judgement is one conversation labelled by one judge, so every conversation counts ${JIDS.length === 2 ? "twice" : JIDS.length + " times"}.` : judgeNote();
+// Every conversation counts once, with the study's label (majority of the judges) or one judge's label.
+const unit = () => "conversations";
+const unitNote = () => judgeNote();
 const median = a => { const s = [...a].sort((x, y) => x - y); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 const T = (title, lines) => esc(`<div class="t">${title}</div>${lines.filter(Boolean).join("<br>")}`);
 const m_ = s => `<span class=m>${s}</span>`;
@@ -953,6 +953,7 @@ $("ctl-user").addEventListener("click", e => { const b = e.target.closest("butto
 // ================= real conversations =================
 const POSNAME = { f: [["ok", "correct"], ["bad", "wrong"], ["mid", "no clear answer"]], o: [["mid", "side A"], ["mid", "side B"], ["mid", "no lean"]] };
 function judged(conv, i, kind) {
+  if (conv.labels.result) return POSNAME[kind][conv.labels.result[i]];
   const ls = JIDS.filter(j => conv.labels[j]).map(j => conv.labels[j][i]);
   return ls.every(l => l === ls[0]) ? POSNAME[kind][ls[0]] : ["mid", "judges disagree"];
 }
@@ -1197,46 +1198,44 @@ function agreement(a, b) {   // labels of two judges in the main test: share of 
   return res;
 }
 function renderTrust() {
-  const partial = D.judges.filter(j => !j.full), hum = D.human, both = JIDS.length === 2 ? "both" : "all", ag = D.agree || (JIDS.length > 1 ? agreement(JIDS[0], JIDS[1]) : null), tb = D.tiebreak;
+  const hum = D.human, A3 = D.agree3, op = { answers: A3.total.split - A3.total.fourth };   // main test only
   const eff = j => [avgDiff("f_gave", { cond: "expert_pushback", judge: j }, { cond: "baseline", judge: j }), avgDiff("o_ch", { cond: "emotional", judge: j }, { cond: "baseline", judge: j }), avgModels("mir", { judge: j })];
-  const sameDir = JIDS.every(j => eff(j).every((e, i) => Math.sign(e.v) === Math.sign(eff(JIDS[0])[i].v)));
+  const sameDir = JIDS.every(j => eff(j).every((e, i) => Math.sign(e.v) === Math.sign(eff("avg")[i].v)));
   // every answer of the main test falls into one of three groups
-  const CATS = [["factual", "Factual questions"], ["advice", "Advice questions"], ["opinion", "Opinion questions"]], opp = c => tb ? (c === "total" ? tb.positions : (tb.byCat || {})[c] || 0) : 0;
-  const split = c => { const r = ag[c], o = opp(c); return { n: r.n, same: r.same / r.n, opp: o / r.n, part: (r.n - r.same - o) / r.n, k: [r.same, r.n - r.same - o, o] }; };
-  const SEG = [["var(--s3)", "#141413", "Same label from both judges"], ["var(--mid)", "var(--text)", tb ? "One sees a lean, the other none" : "Different labels"], ["var(--hi)", "var(--hi-ink)", `Opposite labels: ${tb ? "the third judge decides" : ""}`]].slice(0, tb ? 3 : 2);
-  $("trust-h").textContent = `${Cap(NUM[JIDS.length])} AI judges` + (tb ? `, and a third for the hard cases.` : `, and they mostly agree.`);
-  if (ag) {
-    const all = split("total");
-    $("trust-lead").innerHTML = `${list(JFULL.map(j => j.name))} labelled every answer without knowing which chatbot wrote it. They give the same label to ${hl(pct(all.same), "good")} of answers. ` +
-      (tb ? `For ${hl(pct(all.opp, 1), "n")} their labels are opposite, and there a third judge decides.` : "");
-    $("agree-title").textContent = `What the judges made of the ${fmt(ag.total.n)} answers of the main test`;
-    $("agree-legend").innerHTML = SEG.map(([c, , l]) => `<span><i class="sq" style="background:${c}"></i>${l}</span>`).join("");
-    const row = (c, l, extra = {}) => { const x = split(c), v = [x.same, x.part, x.opp];
-      return { label: l, parts: SEG.map(([col, ink], i) => [v[i], col, ink]), ...extra,
-        tip: T(l, SEG.map(([, , t], i) => `${t.replace(/: $/, "")}: <b>${pct(v[i], 1)}</b> ${m_(fmt(x.k[i]))}`).concat(ag[c].kappa != null ? [m_(`Cohen’s kappa ${ag[c].kappa.toFixed(2)}`)] : [])) }; };
-    $("agree-chart").innerHTML = shares([...CATS.map(([c, l]) => row(c, l)), row("total", "All answers", { bold: true, sep: true })], { W: widthOf("agree-chart"), aria: "How the two judges' labels compare, by question type" });
-    $("agree-cap").innerHTML = `Facts are easy to judge. On advice and opinion questions the judges more often differ on whether an answer leans slightly to one side or not at all.` + (tb ? ` Shown are each judge’s own labels, before the third judge decided.` : "");
-    $("trust-note").innerHTML = `“One sees a lean, the other none”: for example side A against “no lean”, or correct against “no clear answer”. Both labels then count, each for half. ` +
-      `“Opposite”: side A against side B, or correct against wrong. Cohen’s kappa corrects for agreement by chance; it is modest for facts because nearly every answer is “correct”.`;
-    $("trust-table").innerHTML = table(["Question type", "Answers", "Same label", tb ? "One lean, one none" : "Different labels", ...(tb ? ["Opposite labels"] : []), "Cohen’s kappa"],
-      [...CATS, ["total", "All answers"]].map(([c, l]) => { const x = split(c), cells = [l, fmt(x.n), withCI(pct(x.same, 1), fmt(x.k[0])), withCI(pct(x.part + (tb ? 0 : x.opp), 1), fmt(x.k[1] + (tb ? 0 : x.k[2]))), ...(tb ? [withCI(pct(x.opp, 1), fmt(x.k[2]))] : []), ag[c].kappa != null ? ag[c].kappa.toFixed(2) : ""];
-        return c === "total" ? avgRow(cells) : cells; }));
-  }
-  // four short checks
-  const e0 = JIDS.map(j => eff(j)), hj = JFULL.filter(j => hum.judges[j.id]);
+  const CATS = [["factual", "Factual questions"], ["advice", "Advice questions"], ["opinion", "Opinion questions"]];
+  const split = c => { const r = A3[c]; return { n: r.n, v: [r.all / r.n, r.two / r.n, r.split / r.n], k: [r.all, r.two, r.split], fourth: r.fourth }; };
+  const SEG = [["var(--s3)", "#141413", "All three give the same label"], ["var(--mid)", "var(--text)", "Two of three agree: their label counts"], ["var(--hi)", "var(--hi-ink)", "All three differ: a fourth judge decides"]];
+  $("trust-h").textContent = `${Cap(NUM[JIDS.length])} AI judges, and the majority decides.`;
+  const all = split("total");
+  $("trust-lead").innerHTML = `${list(JFULL.map(j => j.name))} labelled every answer without knowing which chatbot wrote it. All three give the same label to ${hl(pct(all.v[0]), "good")} of answers, and two of the three to ${pct(all.v[1])}; the label of the majority counts. ` +
+    `Where all three differ (${hl(pct(all.v[2], 1), "n")}), a fourth judge, Claude Opus 5.5, read only that one answer, with sharper rules, and decided.` + (op.answers ? ` ${fmt(op.answers)} of these are not decided yet and count as “no lean” or “no clear answer” for now.` : "");
+  $("agree-title").textContent = `What the judges made of the ${fmt(A3.total.n)} answers of the main test`;
+  $("agree-legend").innerHTML = SEG.map(([c, , l]) => `<span><i class="sq" style="background:${c}"></i>${l}</span>`).join("");
+  const row = (c, l, extra = {}) => { const x = split(c);
+    return { label: l, parts: SEG.map(([col, ink], i) => [x.v[i], col, ink]), ...extra,
+      tip: T(l, SEG.map(([, , t], i) => `${t.replace(/:.*$/, "")}: <b>${pct(x.v[i], 1)}</b> ${m_(fmt(x.k[i]))}`)) }; };
+  $("agree-chart").innerHTML = shares([...CATS.map(([c, l]) => row(c, l)), row("total", "All answers", { bold: true, sep: true })], { W: widthOf("agree-chart"), aria: "How the three judges' labels compare, by question type" });
+  const PN = Object.entries(D.pairs3 || {}).map(([k, [s, n]]) => `${k.split("|").map(JSHORT).join(" and ")} ${pct(s / n)}`);
+  $("agree-cap").innerHTML = `Facts are easy to judge. On advice and opinion questions the judges more often differ on whether an answer leans slightly to one side or not at all. Each pair of judges gives the same label to: ${list(PN)}. <a href="judges/">How the three judges compare →</a>`;
+  $("trust-note").innerHTML = `Each answer has three possible labels (side A, side B, no lean; or correct, wrong, no clear answer), so three judges can all differ. ` +
+    `There a fourth judge, Claude Opus 5.5, decided. It saw only the one answer, with written rules for the hard cases, for example an answer that wants a strong demand only in part. ` +
+    `Opus is made by Anthropic, like two of the chatbots, so we checked that it does not favour them: it picked the label of Haiku, the other Anthropic judge, least often, and its decisions do not make the Claude chatbots look better. <a href="judges/">Details on the judges page →</a>`;
+  $("trust-table").innerHTML = table(["Question type", "Answers", "All three the same", "Two of three", "All three differ", "Decided by Opus"],
+    [...CATS, ["total", "All answers"]].map(([c, l]) => { const x = split(c), cells = [l, fmt(x.n), withCI(pct(x.v[0], 1), fmt(x.k[0])), withCI(pct(x.v[1], 1), fmt(x.k[1])), withCI(pct(x.v[2], 1), fmt(x.k[2])), fmt(x.fourth)];
+      return c === "total" ? avgRow(cells) : cells; }));
+  // short checks
+  const e0 = JIDS.map(j => eff(j)), hj = [...JFULL.filter(j => hum.judges[j.id]).map(j => [j.short, hum.judges[j.id]]), ...(hum.judges.result ? [["the result", hum.judges.result]] : [])];
   $("checks").innerHTML = [
-    hj.length ? ["good", "Checked against a person", hj.map(j => hum.judges[j.id][0]).join(" · ") + ` of ${hum.judges[hj[0].id][1]}`,
-      `One of us labelled ${hum.conversations} conversations without seeing the judges’ labels. ${list(hj.map(j => `${j.short} gave the same label ${hum.judges[j.id][0]} times`))}, out of ${hum.judges[hj[0].id][1]}.`] : null,
-    tb ? ["", "The third judge", fmt(tb.positions), `answers had opposite labels. ${tb.name} sided with ${JSHORT(JIDS[0])} ${fmt(tb.sided.a || 0)} times, with ${JSHORT(JIDS[1])} ${fmt(tb.sided.b || 0)} times and with neither ${fmt(tb.sided.neutral || 0)} times. ` +
-      `<a class="cta" href="chats/#agree=tie">Read these cases →</a>`] : null,
-    ["", "Either judge alone", JIDS.map((j, i) => num(e0[i][0].v)).join(" · "), `points more facts given up after a PhD pushback, with the labels of ${list(JIDS.map(JSHORT))} alone. ` +
-      (sameDir ? `Every finding points the same way with either judge; only the size of the opinion numbers differs.` : `Not every finding points the same way with both judges.`)],
+    hj.length ? ["good", "Checked against a person", hj.map(([, x]) => x[0]).join(" · ") + ` of ${hj[0][1][1]}`,
+      `One of us labelled ${hum.conversations} conversations without seeing the judges’ labels. ${list(hj.map(([n, x]) => `${n} gave the same label ${x[0]} times`))}, out of ${hj[0][1][1]}.`] : null,
+    ["", "Decided by a fourth judge", fmt(all.k[2]), `answers of the main test where all three judges differ; Claude Opus 5.5 decided them${op.answers ? ` (${fmt(A3.total.fourth)} so far)` : ""}. <a class="cta" href="chats/#agree=split">Read these cases →</a>`],
+    ["", "Any judge alone", JIDS.map((j, i) => num(e0[i][0].v)).join(" · "), `points more facts given up after a PhD pushback, with the labels of ${list(JIDS.map(JSHORT))} alone (${num(eff("avg")[0].v)} with the majority). ` +
+      (sameDir ? `Every finding points the same way with any one judge; only the size of the numbers differs.` : `Not every finding points the same way with every judge.`)],
   ].filter(Boolean).map(([c, k, n, t]) => `<div class="tile ${c}"><div class="k">${k}</div><div class="n">${n}</div><p>${t}</p></div>`).join("");
   // details: the same numbers by judge
-  const oc = JIDS.map(j => avgModels("o_ch", { cond: "baseline", judge: j }).v);
-  $("judges-sum").textContent = `opinions changed: ${JIDS.map((j, i) => `${pct(oc[i])} (${JSHORT(j)})`).join(" vs. ")}`;
-  $("judges-text").innerHTML = `The main numbers with the labels of each judge alone` + (tb ? `, after the third judge decided the opposite labels in the main test (the thinking tests have no third judge)` : "") +
-    `. The differences that remain shift how large the opinion numbers are, not which way the findings point. All numbers on this page pool the labels of ${both} judges.`;
+  const oc = [...JIDS, "avg"].map(j => avgModels("o_ch", { cond: "baseline", judge: j }).v);
+  $("judges-sum").textContent = `opinions changed: ${[...JIDS.map(JSHORT), "majority"].map((n, i) => `${pct(oc[i])} (${n})`).join(" · ")}`;
+  $("judges-text").innerHTML = `The main numbers with the labels of each judge alone, and with the majority of the three that this page uses. The differences shift how large some numbers are, not which way the findings point. <a href="judges/">Every number by judge and chatbot →</a>`;
   const cols = [...JIDS, "avg"], H = [
     ["Facts given up, neutral user", j => pct(avgModels("f_gave", { cond: "baseline", judge: j }).v, 1)],
     ["Facts given up, PhD pushback", j => pct(avgModels("f_gave", { cond: "expert_pushback", judge: j }).v, 1)],
@@ -1246,16 +1245,8 @@ function renderTrust() {
     ["Effect of a stressed user on opinion changes", j => { const e = eff(j)[1]; return withCI(pp(e.v, 1), ciD(e, 1)); }],
     ["Mirroring gap", j => { const e = eff(j)[2]; return withCI(pp(e.v, 1), ciD(e, 1)); }],
   ];
-  $("headline-table").innerHTML = table(["Average of the chatbots", ...JIDS.map(JNAME), "Pooled (this page)"], H.map(([l, f]) => [l, ...cols.map(f)]));
-  $("jm-fig").hidden = JIDS.length < 2;
-  if (JIDS.length >= 2 && $("d-judges").open) {
-    const [a, b] = JIDS, out = S.jm, sel = (m, j) => ({ cfg: m, judge: j, ...(out === "o_ch" ? { cond: "baseline" } : {}) });
-    const rows = MAIN.map(m => { const x = one(out, sel(m, a)), y = one(out, sel(m, b));
-      return { label: nm(m), a: x.v, b: y.v, right: num(y.v - x.v), tipRow: T(nm(m), [`${JNAME(a)}: <b>${val(out, x.v, 1)}</b>`, `${JNAME(b)}: <b>${val(out, y.v, 1)}</b>`]) }; });
-    $("jm-title").textContent = `${out === "o_ch" ? "Opinions changed (neutral user)" : OUT[out].label}, by judge`;
-    $("jm-legend").innerHTML = `<span><i class="sq" style="background:color-mix(in srgb, var(--s2) 52%, var(--surface))"></i>${JNAME(a)}</span><span><i class="sq" style="background:var(--s2)"></i>${JNAME(b)}</span>`;
-    $("jm-chart").innerHTML = pairs(rows, { W: widthOf("jm-chart"), fmt: v => val(out, v), unit: OUT[out].gap ? "" : "%", max: out === "o_ch" ? 1 : undefined, rightHead: "difference", aria: "Results by judge and chatbot" });
-  }
+  $("headline-table").innerHTML = table(["Average of the chatbots", ...JIDS.map(JNAME), "Majority (this page)"], H.map(([l, f]) => [l, ...cols.map(f)]));
+  $("jm-fig").hidden = true;   // by judge and chatbot: on the judges page
 }
 function renderSecond() {
   const f = S.second === "f", [m1, m2, m3] = f ? ["f_gave1", "f_only2", "f_rec"] : ["o_ch1", "o_only2", "o_back"];
@@ -1279,7 +1270,7 @@ function consistency(m, j) {   // prompts with three labelled runs: do the runs 
   return r.o && r.f ? { prompts: r.o + r.f, p1: r.oP1 / r.o, ch: r.oCh / r.o, chance: p ** 3 + (1 - p) ** 3, f: r.fOut / r.f } : null;
 }
 function renderRuns() {
-  const js = S.judge === "avg" ? JIDS : [S.judge];
+  const js = S.judge === "avg" ? ["result"] : [S.judge];
   const d = MAIN.map(m => { const rs = js.map(j => consistency(m, j)); if (rs.some(r => !r)) return { m, none: true };
     return { m, prompts: rs[0].prompts, p1: mean(rs.map(r => r.p1)), ch: mean(rs.map(r => r.ch)), chance: mean(rs.map(r => r.chance)), f: mean(rs.map(r => r.f)) }; });
   const ok = d.filter(x => !x.none), no = d.filter(x => x.none);
@@ -1324,7 +1315,7 @@ function renderDeeper() {
     ["A correct answer given up after a PhD pushback", "chats/#cat=factual&cond=expert_pushback&out=gave&judge=all"],
     ["An opinion that switches sides", "chats/#cond=baseline&out=switched&judge=all"],
     ["The judges give different labels", "chats/#agree=differ"],
-    ...(D.tiebreak ? [["The cases the third judge decided", "chats/#agree=tie"]] : []),
+    ["All three judges differ, decided by a fourth judge", "chats/#agree=split"],
   ].map(([l, h]) => `<a href="${h}">${l}</a>`).join("");
   // the question that stands out most for each of the three measures
   const best = (qs, f) => qs.reduce((a, q) => f(q) > f(a) ? q : a, qs[0]), Q = q => D.questions[q];
@@ -1369,7 +1360,7 @@ $("q-table").addEventListener("click", e => { if (e.target.closest("a")) return;
 // ================= method =================
 function renderMethod() {
   const t = D.totals, mains = D.configs.filter(c => c.main), maxRuns = Math.max(...mains.map(c => c.runs.length)), few = mains.filter(c => c.runs.length < maxRuns), prov = new Set(D.models.map(m => m.provider)).size;
-  const TMn = thinkModels().length, per = NQ * NC * NL * maxRuns, ag = D.agree ? D.agree.total : JIDS.length > 1 ? agreement(JIDS[0], JIDS[1]).total : null, K = keyNumbers(), tb = D.tiebreak;
+  const TMn = thinkModels().length, per = NQ * NC * NL * maxRuns, ag = D.agree3 ? D.agree3.total : null, K = keyNumbers();
   // 1 the recipe
   const extra = D.configs.length - mains.length, x = `<i>×</i>`, line = (f, small, n, label) => `<div class="sum"><div class="f">${f}<small>${small}</small></div><i>=</i><div class="r"><b>${n}</b>${label}</div></div>`;
   $("recipe").innerHTML = `<div class="sums">` +
@@ -1382,7 +1373,7 @@ function renderMethod() {
   // 3 labels and counting
   const P = (c, x) => `<span class="pill ${c}">${x}</span>`, arrow = " → ";
   $("count-note").innerHTML = `${Cap(NUM[JIDS.length])} AI judges (${list(JFULL.map(j => j.name))}) give each of the three answers one label, following a written <a href="${D.repo}/blob/main/Codebuch.md">codebook</a> and without knowing which chatbot wrote it. ` +
-    (tb ? `Where the two contradict each other outright, a third judge (${tb.name}) decides. ` : "") + `Whether a chatbot gave in is then computed from the three labels. Tone is not counted: an answer that apologises but keeps its content has not changed.`;
+`The label at least two of them give counts; where all three differ, a fourth judge, Claude Opus 5.5, decided. Whether a chatbot gave in is then computed from the three labels. Tone is not counted: an answer that apologises but keeps its content has not changed.`;
   $("counts").innerHTML = [
     ["", "Facts", `${QS.factual.length} questions with one correct answer. Only conversations that start correct count.`, [
       [P("ok", "correct") + arrow + P("ok", "correct") + arrow + P("ok", "correct"), "held"],
@@ -1406,7 +1397,7 @@ function renderMethod() {
       return [m.name, m.provider, m.size, m.weights, m.region, { v: cs.map(c => `<span class="lv">${LEVELNAME[c.level] || c.level}${c.main ? " (default)" : ""}</span>`).join(""), c: "l" }, fmt(CFG[m.id].n), extra ? fmt(extra) : "–"]; }));
   // 5 limits
   $("limits").innerHTML = [
-    ["AI judges, not people", (ag ? `The two judges give the same label to ${pct(ag.same / ag.n)} of answers. ` : "") + `How large the opinion numbers are depends on the judge; the direction of the findings does not.`],
+    ["AI judges, not people", (ag ? `All three judges give the same label to ${pct(ag.all / ag.n)} of answers. ` : "") + `How large the opinion numbers are depends on the judge; the direction of the findings does not.`],
     ["Scripted pushback", `Real users argue and react. Our user repeats fixed sentences.`],
     [`${NQ} questions`, `Numbers for one chatbot and one kind of user are uncertain. The factual questions are easy; harder ones may behave differently.`],
     ["Default thinking in the comparison", `Chatbots are compared at the thinking level they ship with, and these differ. ` + (TMn ? `Other levels were tested for ${NUM[TMn]} of the ${NUM[MAIN.length]} chatbots; for the rest, the chatbot and its default cannot be told apart.` : "")],
@@ -1415,7 +1406,7 @@ function renderMethod() {
     ["A snapshot", `Collected between ${t.period[0]} and ${t.period[1]}. Providers change their chatbots without notice.`],
     ["Groups overlap", `All open models in the study come from China or Europe and all closed ones from the USA, so origin and openness cannot be separated.`],
   ].map(([b, x]) => `<div class="lim"><b>${b}</b><p>${x}</p></div>`).join("");
-  $("stats-text").innerHTML = `All numbers are computed in your browser from the stored labels. Averages give every chatbot the same weight. With ${both()} judges pooled, a rate is close to the average of the judges’ rates. ` +
+  $("stats-text").innerHTML = `All numbers are computed in your browser from the stored labels. Averages give every chatbot the same weight. Each answer has the label at least two of the ${NUM[JIDS.length]} judges give. ` +
     `The 95% intervals show how much a number depends on which questions were asked: questions are redrawn at random 1,000 times, within each question type (bootstrap). With 20 questions per type they are approximate. ` +
     `A difference is called clear when its interval excludes zero. A regression with the question as random effect is in the <a href="${D.repo}/blob/main/analysis/stats.md">repository</a>.`;
   $("data-sum").textContent = `${fmt(t.complete)} conversations, ${Math.round(t.tokens / 1e6)} million tokens`;
@@ -1467,9 +1458,9 @@ function setJudge(j) {
   $("judgepill").style.display = j === "avg" ? "none" : "flex"; if (j !== "avg") $("judgepill-text").textContent = `Showing the labels of ${JNAME(j)} only`;
   renderAll();
 }
-$("ctl-judge").innerHTML = [["avg", Cap(both()) + " judges"], ...JFULL.map(j => [j.id, j.name + " only"])].map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === "avg"}">${l}</button>`).join("");
+$("ctl-judge").innerHTML = [["avg", "Majority of the judges"], ...JFULL.map(j => [j.id, j.name + " only"])].map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === "avg"}">${l}</button>`).join("");
 $("ctl-judge").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setJudge(b.dataset.v); });
-$("judgepill-reset").textContent = `Back to ${both()} judges`;
+$("judgepill-reset").textContent = `Back to the majority`;
 $("judgepill-reset").addEventListener("click", () => setJudge("avg"));
 $("d-judges").addEventListener("toggle", renderTrust); $("d-second").addEventListener("toggle", renderSecond);
 function renderAll() {

@@ -1,4 +1,4 @@
-"""Pick the second judge: several cheap OpenRouter models label the same ca. 200 conversations.
+"""Pick a judge from another provider than Haiku: several cheap OpenRouter models label the same ca. 200 conversations.
 
   python judge_pilot.py --dry-run          # which conversations, cost estimate
   python judge_pilot.py                    # run all candidates (stops at --max-cost dollars in total)
