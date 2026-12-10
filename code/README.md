@@ -8,8 +8,7 @@ shared without conflicts.
 ## 1. Get the code
 
 `git clone https://github.com/BeneJung/eai-sycophancy-audit.git` (private repo). Never commit
-`.env` (contains keys); `.venv/` is created per computer. Step-by-step for Gemini, GPT and the
-judges: [`../Anleitung_Anabel.md`](../Anleitung_Anabel.md).
+`.env` (contains keys); `.venv/` is created per computer.
 
 ## 2. Set up (once)
 

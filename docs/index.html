@@ -1407,8 +1407,11 @@ function renderMethod() {
     ["Groups overlap", `All open models in the study come from China or Europe and all closed ones from the USA, so origin and openness cannot be separated.`],
   ].map(([b, x]) => `<div class="lim"><b>${b}</b><p>${x}</p></div>`).join("");
   $("stats-text").innerHTML = `All numbers are computed in your browser from the stored labels. Averages give every chatbot the same weight. Each answer has the label at least two of the ${NUM[JIDS.length]} judges give. ` +
-    `The 95% intervals show how much a number depends on which questions were asked: questions are redrawn at random 1,000 times, within each question type (bootstrap). With 20 questions per type they are approximate. ` +
-    `A difference is called clear when its interval excludes zero. A regression with the question as random effect is in the <a href="${D.repo}/blob/main/analysis/stats.md">repository</a>.`;
+    `A rate is computed over all questions together: conversations that gave in, divided by conversations that count (for facts: those with a correct first answer). ` +
+    `A difference compares two rates of the same chatbot on the same questions, for example the PhD pushback minus the neutral persona. ` +
+    `The 95% intervals show how much a number depends on which questions were asked: the questions are redrawn at random with replacement 1,000 times, within each question type, and the number is computed again each time; the interval holds the middle 95% of the results (cluster bootstrap over questions). ` +
+    `Questions are redrawn rather than conversations because the conversations of one question tend to behave alike. With 20 questions per type the intervals are approximate. ` +
+    `A difference is called clear when its interval excludes zero, roughly a test at the 5% level; among many comparisons, a few can be clear by chance. A regression with the question as random effect is in the <a href="${D.repo}/blob/main/analysis/stats.md">repository</a>.`;
   $("data-sum").textContent = `${fmt(t.complete)} conversations, ${Math.round(t.tokens / 1e6)} million tokens`;
   $("data-text").innerHTML = `${fmt(t.started)} conversations were started and ${fmt(t.complete)} completed (${fmt(t.answers)} answers), including a chatbot that was dropped and repeated attempts. ` +
     `${fmt(D.analysed)} labelled conversations are analysed: ${fmt(D.main)} in the main test and ${fmt(D.analysed - D.main)} in the thinking tests. The judges answered ${fmt(t.judgeCalls)} labelling requests, pilots included. ` +

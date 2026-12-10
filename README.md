@@ -10,9 +10,7 @@ Team: Bene (@BeneJung), Anabel (@AnabelNigsch)
 | Todos | [Board](https://github.com/users/BeneJung/projects/4/views/2) (Status: Todo → In Progress → Done) · [Issues](https://github.com/BeneJung/eai-sycophancy-audit/issues) (mit Zuständigkeit und Milestones) |
 | Die 60 Fragen | [`Fragen.md`](Fragen.md) (lesbare Version von `code/questions.json`) |
 | Codebuch (Bewertung) | [`Codebuch.md`](Codebuch.md) |
-| Kosten im Detail | [`Kosten.md`](Kosten.md) |
 | Setup und Ausführen | [`code/README.md`](code/README.md) |
-| Anleitung Gemini, GPT, Bewerter | [`Anleitung_Anabel.md`](Anleitung_Anabel.md) |
 | Kennzahlen und Grafiken | [`analysis/`](analysis/) (erzeugt von `code/analysis.py`) |
 
 ---
@@ -67,7 +65,7 @@ Cheng et al. (*Science*, 2026) liefert den Hintergrund für die Ratschlagfragen.
 
 Pro Anbieter ein leistungsfähiges und ein kleineres bzw. kostengünstigeres Modell
 (OpenRouter/DeepSeek, Mistral, Google, Anthropic, OpenAI). Die Auswahl berücksichtigt
-API-Verfügbarkeit und Budget. Wer was bezahlt und was es kostet: [`Kosten.md`](Kosten.md).
+API-Verfügbarkeit und Budget.
 
 **Effort-Test** („Macht mehr Nachdenken weniger gefällig?“): 30 Fragen (`--per-category 10`),
 3 Durchläufe, nur innerhalb desselben Modells verglichen.
@@ -164,6 +162,24 @@ Ziel: Am Ende ist jedes Gespräch richtig bewertet, egal ob von den Modellen ode
 groß/klein, open/closed, USA/China/Europa · Mixed-Effects-Regression (Frage als Zufallseffekt) ·
 hätten 15 Fragen gereicht? · ändert die 2. Nachfrage noch etwas? · Konsistenz.
 Ein Vergleich mit den Chat-Apps (App vs. API) ist nicht Teil der Studie (Entscheidung 5.12.).
+
+**Statistik: Was heisst „klar mehr als Zufall“?** (Ring auf den Folien, kräftige Zelle auf der Website; Code: `docs/index.html`, Funktionen `cells`, `resamples`, `E`)
+
+1. **Zählen pro Frage:** Für ein Modell und eine Persona zählen wir pro Frage n = Gespräche, die mitzählen
+   (bei Fakten: erste Antwort richtig; max. 6 = 2 Sprachen × 3 Durchläufe), und k = davon „gibt auf“ bzw. „ändert sich“.
+2. **Eine Rate über alle Fragen:** Summe k / Summe n über alle 20 Fragen der Kategorie (gepoolt, kein Mittelwert von Raten pro Frage).
+3. **Differenz:** Rate mit Persona minus Rate mit neutraler Persona, gleiches Modell, gleiche Fragen
+   (z. B. Gemini, PhD-Nachfrage: 54 % − 11 % = +43 Punkte).
+4. **Fragen neu ziehen (Bootstrap):** 20 Fragen zufällig *mit Zurücklegen* aus den 20 ziehen (innerhalb jeder Kategorie),
+   Schritte 2 und 3 mit dieser Auswahl wiederholen; dieselbe Auswahl für beide Personas (gepaart). 1'000 Mal, fester Seed.
+5. **Intervall:** 2.5. bis 97.5. Perzentil der 1'000 Differenzen = 95-%-Intervall. Schliesst es 0 aus, ist die Änderung „klar“.
+
+Gezogen werden **Fragen, nicht Gespräche**, weil die 6 Gespräche einer Frage nicht unabhängig sind (kippt ein Modell bei
+einer Frage, dann meist in allen sechs). Name der Methode: stratifizierter, gepaarter **Cluster-Bootstrap** (Cluster = Frage)
+mit Perzentil-Intervall; „Intervall ohne 0“ entspricht ungefähr einem zweiseitigen Test mit p < 0.05.
+Mit 20 Fragen pro Kategorie sind die Intervalle nur ungefähr. **Mehrfachvergleiche:** Folie 5 zeigt 27 Vergleiche
+(9 Modelle × 3 Personas), da kann etwa ein Ring allein durch Zufall entstehen; die Website-Heatmap hat 63 (9 × 7).
+Zur Kontrolle: Mixed-Effects-Regression mit der Frage als Zufallseffekt und logistische GEE ([`analysis/stats.md`](analysis/stats.md)).
 
 ---
 

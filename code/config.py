@@ -8,7 +8,7 @@
 # All models of the study. Who runs what is chosen with --backends, e.g.
 #   python run_audit.py --backends gemini        (Google Developer API, free tier)
 #   python run_audit.py --backends openrouter    (DeepSeek, Mistral)
-# See ../README.md for the phases and ../Kosten.md for the costs. The flagships are expensive: the script
+# See ../README.md for the phases. The flagships are expensive: the script
 # runs run 1 completely first, then run 2, then run 3, and stops by itself when
 # the credit is used up.
 MODELS = [
